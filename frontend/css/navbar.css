@@ -1,0 +1,144 @@
+/* ======================================
+   Navbar
+   ====================================== */
+.navbar {
+  background-color: var(--white);
+  box-shadow: var(--shadow-sm);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.nav-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 70px;
+}
+
+.nav-brand a {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--primary-color);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-links {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.nav-link {
+  padding: 8px 16px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  border-radius: 6px;
+  transition: all 0.3s ease;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.nav-link:hover {
+  color: var(--primary-color);
+  background-color: var(--light-gray);
+}
+
+.nav-link.active {
+  color: var(--primary-color);
+}
+
+.btn-login {
+  color: var(--primary-color);
+  border: 1px solid var(--primary-color);
+}
+
+.btn-login:hover {
+  background-color: var(--primary-color);
+  color: var(--white);
+}
+
+.btn-register {
+  background-color: var(--primary-color);
+  color: var(--white);
+}
+
+.btn-register:hover {
+  background-color: var(--primary-hover);
+}
+
+.btn-logout {
+  background-color: var(--danger-color);
+  color: var(--white);
+}
+
+.btn-logout:hover {
+  background-color: #dc2626;
+}
+
+/* Navbar User Info */
+.nav-user-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 12px;
+  border-left: 1px solid var(--border-color);
+  margin-left: 8px;
+}
+
+.nav-user-name {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* ======================================
+   Navbar Responsive
+   ====================================== */
+@media (max-width: 768px) {
+  .nav-links {
+    gap: 4px;
+  }
+
+  .nav-link {
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+
+  .nav-user-info {
+    flex-direction: column;
+    gap: 4px;
+    padding-left: 8px;
+    margin-left: 4px;
+    align-items: flex-start;
+  }
+
+  .nav-user-name {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .nav-brand a {
+    font-size: 20px;
+  }
+
+  .nav-container {
+    flex-direction: column;
+    padding: 10px 20px;
+    gap: 10px;
+  }
+
+  .nav-links {
+    width: 100%;
+    justify-content: center;
+  }
+}

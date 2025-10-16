@@ -1,0 +1,402 @@
+/* ======================================
+   Register Page Specific Styles
+   ====================================== */
+
+/* Wider Auth Card for Register */
+.auth-card-wide {
+  max-width: 700px;
+  margin: 0 auto;
+}
+
+/* Role Selection */
+.role-selection {
+  margin-bottom: 30px;
+}
+
+.role-selection h3 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  color: var(--text-primary);
+  text-align: left;
+}
+
+.role-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.role-card {
+  position: relative;
+}
+
+.role-card input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.role-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px;
+  border: 2px solid var(--border-color);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  background-color: var(--white);
+  text-align: center;
+}
+
+.role-option:hover {
+  border-color: var(--primary-color);
+  background-color: rgba(79, 70, 229, 0.05);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.role-card input[type="radio"]:checked + .role-option {
+  border-color: var(--primary-color);
+  background-color: rgba(79, 70, 229, 0.1);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+.role-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+  line-height: 1;
+}
+
+.role-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.role-description {
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+/* Form Sections */
+.form-section {
+  background-color: var(--light-gray);
+  padding: 24px;
+  border-radius: 12px;
+  margin-bottom: 24px;
+}
+
+.form-section-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--border-color);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.form-row .form-group {
+  margin-bottom: 0;
+}
+
+/* Password Strength Indicator */
+.password-input-wrapper {
+  position: relative;
+}
+
+.password-strength {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.password-strength span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.strength-bars {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.strength-bar {
+  height: 4px;
+  flex: 1;
+  background-color: var(--border-color);
+  border-radius: 2px;
+  transition: all 0.3s ease;
+}
+
+.strength-bar.active-weak {
+  background-color: var(--danger-color);
+}
+
+.strength-bar.active-medium {
+  background-color: var(--warning-color);
+}
+
+.strength-bar.active-strong {
+  background-color: var(--secondary-color);
+}
+
+.strength-text {
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 6px;
+}
+
+.strength-text.weak {
+  color: var(--danger-color);
+}
+
+.strength-text.medium {
+  color: var(--warning-color);
+}
+
+.strength-text.strong {
+  color: var(--secondary-color);
+}
+
+.strength-requirements {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 6px;
+  line-height: 1.5;
+}
+
+/* Password Match Message */
+#password-match-message {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+#password-match-message span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+/* File Upload Styling */
+.file-upload-wrapper {
+  margin-top: 8px;
+}
+
+.file-input {
+  display: none;
+}
+
+.file-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 24px;
+  background-color: var(--white);
+  border: 2px dashed var(--border-color);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.file-label:hover {
+  border-color: var(--primary-color);
+  background-color: rgba(79, 70, 229, 0.05);
+}
+
+.file-icon {
+  font-size: 20px;
+}
+
+.file-text {
+  font-size: 14px;
+}
+
+/* Image Preview */
+.image-preview {
+  margin-top: 16px;
+}
+
+.preview-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+  background-color: var(--light-gray);
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+}
+
+.preview-container img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  box-shadow: var(--shadow-md);
+}
+
+.preview-container p {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.btn-remove-preview {
+  padding: 8px 16px;
+  background-color: var(--danger-color);
+  color: var(--white);
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.btn-remove-preview:hover {
+  background-color: #dc2626;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Quill Editor Styling */
+#quill-editor {
+  background-color: var(--white);
+  border-radius: 8px;
+  min-height: 200px;
+}
+
+.ql-container {
+  font-size: 16px;
+  font-family: inherit;
+}
+
+.ql-editor {
+  min-height: 150px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.ql-editor.ql-blank::before {
+  color: var(--gray-color);
+  font-style: normal;
+}
+
+/* Hidden Seller Fields */
+#seller-fields {
+  display: none;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Button Loading State */
+.btn-loading {
+  position: relative;
+  pointer-events: none;
+}
+
+.btn-loading::after {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  top: 50%;
+  right: 16px;
+  margin-top: -8px;
+  border: 2px solid transparent;
+  border-top-color: var(--white);
+  border-radius: 50%;
+  animation: spinner 0.6s linear infinite;
+}
+
+@keyframes spinner {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ======================================
+   Register Page Responsive
+   ====================================== */
+@media (max-width: 768px) {
+  .auth-card-wide {
+    padding: 30px 20px;
+  }
+
+  .role-options {
+    grid-template-columns: 1fr;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .form-row .form-group {
+    margin-bottom: 20px;
+  }
+
+  .form-section {
+    padding: 20px 16px;
+  }
+
+  .role-option {
+    padding: 20px;
+  }
+
+  .role-icon {
+    font-size: 40px;
+  }
+
+  .role-name {
+    font-size: 16px;
+  }
+
+  .role-description {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 480px) {
+  .auth-card-wide {
+    padding: 24px 16px;
+  }
+
+  .form-section-title {
+    font-size: 16px;
+  }
+
+  .file-label {
+    padding: 10px 16px;
+    font-size: 13px;
+  }
+
+  .btn {
+    padding: 12px 24px;
+  }
+}

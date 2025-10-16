@@ -1,0 +1,82 @@
+<?php
+
+class AuthMiddleware {
+    /**
+     * Check if user is logged in
+     */
+    public static function isAuthenticated() {
+        if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
+            return false;
+        }
+        
+        // Check session timeout
+        if (isset($_SESSION['login_time'])) {
+            $sessionAge = time() - $_SESSION['login_time'];
+            if ($sessionAge > SESSION_TIMEOUT) {
+                self::logout();
+                return false;
+            }
+        }
+        
+        return true;
+    }
+    
+    /**
+     * Require authentication - redirect if not authenticated
+     */
+    public static function requireAuth() {
+        if (!self::isAuthenticated()) {
+            header('Location: /login.html');
+            exit();
+        }
+    }
+    
+    /**
+     * Require specific role
+     */
+    public static function requireRole($role) {
+        self::requireAuth();
+        
+        if ($_SESSION['role'] !== $role) {
+            http_response_code(403);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Akses ditolak'
+            ]);
+            exit();
+        }
+    }
+    
+    /**
+     * Get current user info
+     */
+    public static function getCurrentUser() {
+        if (!self::isAuthenticated()) {
+            return null;
+        }
+        
+        return [
+            'user_id' => $_SESSION['user_id'] ?? null,
+            'email' => $_SESSION['email'] ?? null,
+            'role' => $_SESSION['role'] ?? null,
+            'name' => $_SESSION['name'] ?? null
+        ];
+    }
+    
+    /**
+     * Logout user
+     */
+    public static function logout() {
+        $_SESSION = [];
+        
+        if (ini_get("session.use_cookies")) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000,
+                $params["path"], $params["domain"],
+                $params["secure"], $params["httponly"]
+            );
+        }
+        
+        session_destroy();
+    }
+}

@@ -1,4 +1,4 @@
-version: '3.9'
+version: "3.9"
 
 services:
   php:
@@ -20,7 +20,8 @@ services:
     ports:
       - "8080:80"
     volumes:
-      - ./php:/var/www/html
+      - ./php:/var/www/html/php
+      - ./frontend:/var/www/html/frontend
     # deploy:
     #   resources:
     #     limits:
@@ -36,7 +37,7 @@ services:
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
     ports:
-      - "5432:5432"
+      - "5433:5432" # change to 5433, nabrak sama local gw
     volumes:
       - db_data:/var/lib/postgresql/data
       - ./db/init:/docker-entrypoint-initdb.d:ro
@@ -45,7 +46,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-  
+
   # adminer:
   #   image: adminer:4
   #   container_name: nimon-adminer
