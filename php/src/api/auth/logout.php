@@ -39,7 +39,7 @@ try {
     
     // For direct browser requests (from navbar link), redirect
     if (!$isAjax) {
-        header('Location: /frontend/index.php');
+        header('Location: /');
         exit();
     }
     

@@ -56,7 +56,7 @@ function initLoginForm() {
       formData.append("password", password);
 
       // Send request to API
-      const response = await fetch("/php/src/api/auth/login.php", {
+      const response = await fetch("/api/auth/login.php", {
         method: "POST",
         body: formData,
       });

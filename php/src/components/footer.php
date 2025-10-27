@@ -8,8 +8,8 @@
                 <div class="footer-section">
                     <h4>Tautan</h4>
                     <ul>
-                        <li><a href="/frontend/index.php">Beranda</a></li>
-                        <li><a href="/frontend/products.php">Produk</a></li>
+                        <li><a href="/">Beranda</a></li>
+                        <li><a href="/products.php">Produk</a></li>
                     </ul>
                 </div>
                 <div class="footer-section">
@@ -24,10 +24,10 @@
         </div>
     </footer>
 
-    <script src="/frontend/js/main.js"></script>
+    <script src="/public/js/main.js?v=<?= time() ?>"></script>
     <?php if (isset($additionalJS)): ?>
         <?php foreach ($additionalJS as $js): ?>
-            <script src="<?= htmlspecialchars($js) ?>"></script>
+            <script src="<?= htmlspecialchars($js) ?><?= strpos($js, '?') !== false ? '&' : '?' ?>v=<?= time() ?>"></script>
         <?php endforeach; ?>
     <?php endif; ?>
 </body>

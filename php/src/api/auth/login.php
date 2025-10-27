@@ -86,8 +86,8 @@ try {
 
     // Determine redirect URL
     $redirectTo = $user['role'] === 'SELLER' 
-        ? '/frontend/seller-dashboard.php' 
-        : '/frontend/buyer-dashboard.php';
+        ? '/seller-dashboard.php' 
+        : '/buyer-dashboard.php';
 
     // Success response
     send_json(200, [

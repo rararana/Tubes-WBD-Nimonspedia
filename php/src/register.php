@@ -2,8 +2,8 @@
 $pageTitle = 'Daftar';
 $pageCSS = ['auth', 'register']; // Load auth and register page CSS
 $useQuill = true; // Load Quill.js for rich text editor
-require_once $_SERVER['DOCUMENT_ROOT'] . '/php/src/components/header.php';
-require_once $_SERVER['DOCUMENT_ROOT'] . '/php/src/utils/auth.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/components/header.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/utils/auth.php';
 
 // Redirect if already logged in
 redirectIfAuthenticated();
@@ -168,7 +168,7 @@ redirectIfAuthenticated();
             </form>
 
             <p class="auth-footer">
-                Sudah punya akun? <a href="/frontend/login.php">Masuk di sini</a>
+                Sudah punya akun? <a href="/login.php">Masuk di sini</a>
             </p>
         </div>
     </div>
@@ -177,7 +177,7 @@ redirectIfAuthenticated();
 <?php
 $additionalJS = [
     'https://cdn.quilljs.com/1.3.6/quill.min.js',
-    '/frontend/js/register.js'
+    '/public/js/register.js'
 ];
-require_once $_SERVER['DOCUMENT_ROOT'] . '/php/src/components/footer.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/components/footer.php';
 ?>

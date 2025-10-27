@@ -1,15 +1,29 @@
 Options -Indexes
 
 RewriteEngine On
+RewriteBase /
 
-# Stop processing if already in the /api directory (for API endpoints)
+# Allow direct access to API endpoints
 
 RewriteRule ^api/ - [L]
 
-# Stop processing if already in the /public directory
+# Allow direct access to public directory (CSS, JS, images)
 
 RewriteRule ^public/ - [L]
 
-# Push every other request to index.php
+# Allow direct access to existing PHP files
 
-RewriteRule ^(.+)$ index.php [QSA]
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteCond %{REQUEST_FILENAME} \.php$
+RewriteRule ^ - [L]
+
+# Allow direct access to existing directories
+
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Only redirect to index.php if the requested file/directory doesn't exist
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.\*)$ index.php [QSA,L]

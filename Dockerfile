@@ -21,6 +21,9 @@ RUN { \
 } > /etc/apache2/conf-available/override.conf \
  && a2enconf override
 
+# Set DocumentRoot to php/src
+RUN sed -i 's|/var/www/html|/var/www/html/php/src|g' /etc/apache2/sites-available/000-default.conf
+
 WORKDIR /var/www/html
 
 EXPOSE 80

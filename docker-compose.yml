@@ -21,7 +21,6 @@ services:
       - "8080:80"
     volumes:
       - ./php:/var/www/html/php
-      - ./frontend:/var/www/html/frontend
     # deploy:
     #   resources:
     #     limits:

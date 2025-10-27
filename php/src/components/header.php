@@ -12,14 +12,14 @@ if (session_status() === PHP_SESSION_NONE) {
     <title><?= isset($pageTitle) ? htmlspecialchars($pageTitle) . ' - Nimonspedia' : 'Nimonspedia' ?></title>
     
     <!-- Base styles (always loaded) -->
-    <link rel="stylesheet" href="/frontend/css/base.css">
-    <link rel="stylesheet" href="/frontend/css/navbar.css">
-    <link rel="stylesheet" href="/frontend/css/footer.css">
+    <link rel="stylesheet" href="/public/css/base.css?v=<?= time() ?>">
+    <link rel="stylesheet" href="/public/css/navbar.css?v=<?= time() ?>">
+    <link rel="stylesheet" href="/public/css/footer.css?v=<?= time() ?>">
     
     <!-- Page-specific styles -->
     <?php if (isset($pageCSS) && is_array($pageCSS)): ?>
         <?php foreach ($pageCSS as $css): ?>
-            <link rel="stylesheet" href="/frontend/css/<?= htmlspecialchars($css) ?>.css">
+            <link rel="stylesheet" href="/public/css/<?= htmlspecialchars($css) ?>.css?v=<?= time() ?>">
         <?php endforeach; ?>
     <?php endif; ?>
     
@@ -29,4 +29,4 @@ if (session_status() === PHP_SESSION_NONE) {
     <?php endif; ?>
 </head>
 <body>
-    <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/php/src/components/navbar.php'; ?>
+    <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/components/navbar.php'; ?>

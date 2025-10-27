@@ -1,41 +1,75 @@
 <?php
-// Start session
-session_start();
+$pageTitle = 'Beranda';
+$pageCSS = ['landing']; // Load landing page CSS
+require_once $_SERVER['DOCUMENT_ROOT'] . '/components/header.php';
+?>
 
-// Include config
-require_once __DIR__ . '/config/config.php';
+<main>
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <div class="hero-content">
+                <h1 class="hero-title">Selamat Datang di Nimonspedia</h1>
+                <p class="hero-subtitle">Platform jual beli online terpercaya untuk segala kebutuhan Anda</p>
+                <div class="hero-buttons">
+                    <?php if (isset($_SESSION['user_id'])): ?>
+                        <?php if ($_SESSION['role'] === 'BUYER'): ?>
+                            <a href="/products.php" class="btn btn-primary">Mulai Belanja</a>
+                            <a href="/buyer-dashboard.php" class="btn btn-secondary">Dashboard</a>
+                        <?php else: ?>
+                            <a href="/seller-dashboard.php" class="btn btn-primary">Dashboard Toko</a>
+                            <a href="/products.php" class="btn btn-secondary">Produk Saya</a>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <a href="/register.php" class="btn btn-primary">Daftar Sekarang</a>
+                        <a href="/login.php" class="btn btn-secondary">Masuk</a>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </section>
 
-// Get the request URI
-$requestUri = $_SERVER['REQUEST_URI'];
+    <!-- Features Section -->
+    <section class="features">
+        <div class="container">
+            <h2 class="section-title">Mengapa Memilih Nimonspedia?</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">🛡️</div>
+                    <h3>Aman & Terpercaya</h3>
+                    <p>Transaksi Anda dijamin aman dengan sistem keamanan terbaik</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🚀</div>
+                    <h3>Pengiriman Cepat</h3>
+                    <p>Produk sampai dengan cepat ke tangan Anda</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">💰</div>
+                    <h3>Harga Terbaik</h3>
+                    <p>Dapatkan produk berkualitas dengan harga terjangkau</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🎯</div>
+                    <h3>Mudah Digunakan</h3>
+                    <p>Interface yang intuitif dan mudah dipahami</p>
+                </div>
+            </div>
+        </div>
+    </section>
 
-// Remove query string
-$requestUri = strtok($requestUri, '?');
+    <!-- CTA Section -->
+    <section class="cta">
+        <div class="container">
+            <h2>Siap Memulai?</h2>
+            <p>Bergabunglah dengan ribuan pengguna yang telah mempercayai Nimonspedia</p>
+            <?php if (!isset($_SESSION['user_id'])): ?>
+                <a href="/register.php" class="btn btn-cta">Daftar Gratis</a>
+            <?php endif; ?>
+        </div>
+    </section>
+</main>
 
-// Remove leading slash
-$requestUri = ltrim($requestUri, '/');
-
-// Define routes
-$routes = [
-    '' => 'views/home.php',
-    'login' => 'views/login.php',
-    'register' => 'views/register.php',
-];
-
-// Check if route exists
-if (array_key_exists($requestUri, $routes)) {
-    $file = __DIR__ . '/' . $routes[$requestUri];
-    if (file_exists($file)) {
-        require_once $file;
-    } else {
-        http_response_code(404);
-        echo "Page not found";
-    }
-} else {
-    // Default response
-    http_response_code(200);
-    echo json_encode([
-        'success' => true,
-        'message' => 'Nimonspedia API',
-        'version' => '1.0.0'
-    ]);
-}
+<?php
+require_once $_SERVER['DOCUMENT_ROOT'] . '/components/footer.php';
+?>

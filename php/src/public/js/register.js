@@ -356,7 +356,7 @@ function initRegisterForm() {
       }
 
       // Send request
-      const response = await fetch("/php/src/api/auth/register.php", {
+      const response = await fetch("/api/auth/register.php", {
         method: "POST",
         body: formData,
       });
@@ -368,9 +368,9 @@ function initRegisterForm() {
         setTimeout(() => {
           // Redirect based on role
           if (result.role === "SELLER" || role === "SELLER") {
-            window.location.href = "/frontend/seller-dashboard.php";
+            window.location.href = "/seller-dashboard.php";
           } else {
-            window.location.href = "/frontend/buyer-dashboard.php";
+            window.location.href = "/buyer-dashboard.php";
           }
         }, 1500);
       } else {

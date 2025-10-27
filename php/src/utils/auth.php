@@ -32,7 +32,7 @@ function getCurrentUser() {
  */
 function requireAuth() {
     if (!isAuthenticated()) {
-        header('Location: /frontend/login.php');
+        header('Location: /login.php');
         exit();
     }
 }
@@ -44,7 +44,7 @@ function requireRole($role) {
     requireAuth();
     
     if ($_SESSION['role'] !== $role) {
-        header('Location: /frontend/index.php');
+        header('Location: /');
         exit();
     }
 }
@@ -55,8 +55,8 @@ function requireRole($role) {
 function redirectIfAuthenticated() {
     if (isAuthenticated()) {
         $redirectTo = $_SESSION['role'] === 'SELLER' 
-            ? '/frontend/seller-dashboard.php' 
-            : '/frontend/buyer-dashboard.php';
+            ? '/seller-dashboard.php' 
+            : '/buyer-dashboard.php';
         header("Location: $redirectTo");
         exit();
     }

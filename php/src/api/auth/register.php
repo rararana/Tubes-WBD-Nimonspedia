@@ -154,7 +154,7 @@ try {
         $filename = 'store_' . uniqid() . '_' . time() . '.' . $extension;
         
         // Create upload directory if not exists
-        $uploadDir = __DIR__ . '/../../../../frontend/images/stores/';
+        $uploadDir = __DIR__ . '/../../../public/images/stores/';
         if (!is_dir($uploadDir)) {
             mkdir($uploadDir, 0755, true);
         }
@@ -163,7 +163,7 @@ try {
         
         // Move uploaded file
         if (move_uploaded_file($file['tmp_name'], $uploadPath)) {
-            $storeLogoPath = '/frontend/images/stores/' . $filename;
+            $storeLogoPath = '/public/images/stores/' . $filename;
         } else {
             send_json(500, ['success' => false, 'message' => 'Gagal mengupload logo toko']);
         }

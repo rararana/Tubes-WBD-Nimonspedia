@@ -1,8 +1,8 @@
 <?php
 $pageTitle = 'Dashboard Buyer';
 $pageCSS = ['dashboard']; // Load dashboard CSS
-require_once $_SERVER['DOCUMENT_ROOT'] . '/php/src/components/header.php';
-require_once $_SERVER['DOCUMENT_ROOT'] . '/php/src/utils/auth.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/components/header.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/utils/auth.php';
 
 // Require buyer authentication
 requireRole('BUYER');
@@ -45,30 +45,30 @@ $user = getCurrentUser();
             <div class="dashboard-card">
                 <h2>🛍️ Mulai Belanja</h2>
                 <p>Jelajahi berbagai produk berkualitas dari penjual terpercaya</p>
-                <a href="/frontend/products.php" class="btn btn-primary">Lihat Produk</a>
+                <a href="/products.php" class="btn btn-primary">Lihat Produk</a>
             </div>
 
             <div class="dashboard-card">
                 <h2>📋 Pesanan Saya</h2>
                 <p>Kelola dan lacak pesanan yang telah Anda buat</p>
-                <a href="/frontend/orders.php" class="btn btn-primary">Lihat Pesanan</a>
+                <a href="/orders.php" class="btn btn-primary">Lihat Pesanan</a>
             </div>
 
             <div class="dashboard-card">
                 <h2>🛒 Keranjang Belanja</h2>
                 <p>Item yang menunggu untuk dibeli</p>
-                <a href="/frontend/cart.php" class="btn btn-primary">Lihat Keranjang</a>
+                <a href="/cart.php" class="btn btn-primary">Lihat Keranjang</a>
             </div>
 
             <div class="dashboard-card">
                 <h2>⚙️ Pengaturan Akun</h2>
                 <p>Ubah profil dan pengaturan akun Anda</p>
-                <a href="/frontend/settings.php" class="btn btn-primary">Pengaturan</a>
+                <a href="/settings.php" class="btn btn-primary">Pengaturan</a>
             </div>
         </div>
     </div>
 </main>
 
 <?php
-require_once $_SERVER['DOCUMENT_ROOT'] . '/php/src/components/footer.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/components/footer.php';
 ?>

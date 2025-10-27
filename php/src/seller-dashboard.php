@@ -1,8 +1,8 @@
 <?php
 $pageTitle = 'Dashboard Seller';
 $pageCSS = ['dashboard']; // Load dashboard CSS
-require_once $_SERVER['DOCUMENT_ROOT'] . '/php/src/components/header.php';
-require_once $_SERVER['DOCUMENT_ROOT'] . '/php/src/utils/auth.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/components/header.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/utils/auth.php';
 
 // Require seller authentication
 requireRole('SELLER');
@@ -45,30 +45,30 @@ $user = getCurrentUser();
             <div class="dashboard-card">
                 <h2>🏪 Toko Saya</h2>
                 <p>Kelola informasi toko dan tampilan profil toko Anda</p>
-                <a href="/frontend/store.php" class="btn btn-primary">Kelola Toko</a>
+                <a href="/store.php" class="btn btn-primary">Kelola Toko</a>
             </div>
 
             <div class="dashboard-card">
                 <h2>📦 Produk</h2>
                 <p>Tambah, edit, dan kelola produk yang Anda jual</p>
-                <a href="/frontend/products.php" class="btn btn-primary">Kelola Produk</a>
+                <a href="/products.php" class="btn btn-primary">Kelola Produk</a>
             </div>
 
             <div class="dashboard-card">
                 <h2>🛍️ Pesanan</h2>
                 <p>Lihat dan proses pesanan dari pembeli</p>
-                <a href="/frontend/orders.php" class="btn btn-primary">Lihat Pesanan</a>
+                <a href="/orders.php" class="btn btn-primary">Lihat Pesanan</a>
             </div>
 
             <div class="dashboard-card">
                 <h2>📊 Laporan Penjualan</h2>
                 <p>Analisis performa penjualan toko Anda</p>
-                <a href="/frontend/reports.php" class="btn btn-primary">Lihat Laporan</a>
+                <a href="/reports.php" class="btn btn-primary">Lihat Laporan</a>
             </div>
         </div>
     </div>
 </main>
 
 <?php
-require_once $_SERVER['DOCUMENT_ROOT'] . '/php/src/components/footer.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/components/footer.php';
 ?>

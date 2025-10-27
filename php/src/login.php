@@ -1,8 +1,8 @@
 <?php
 $pageTitle = 'Masuk';
 $pageCSS = ['auth']; // Load auth page CSS
-require_once $_SERVER['DOCUMENT_ROOT'] . '/php/src/components/header.php';
-require_once $_SERVER['DOCUMENT_ROOT'] . '/php/src/utils/auth.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/components/header.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/utils/auth.php';
 
 // Redirect if already logged in
 redirectIfAuthenticated();
@@ -48,13 +48,13 @@ redirectIfAuthenticated();
             </form>
 
             <p class="auth-footer">
-                Belum punya akun? <a href="/frontend/register.php">Daftar di sini</a>
+                Belum punya akun? <a href="/register.php">Daftar di sini</a>
             </p>
         </div>
     </div>
 </main>
 
 <?php
-$additionalJS = ['/frontend/js/main.js', '/frontend/js/login.js'];
-require_once $_SERVER['DOCUMENT_ROOT'] . '/php/src/components/footer.php';
+$additionalJS = ['/public/js/main.js', '/public/js/login.js'];
+require_once $_SERVER['DOCUMENT_ROOT'] . '/components/footer.php';
 ?>
