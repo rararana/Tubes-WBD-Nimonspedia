@@ -1,7 +1,7 @@
 <?php
 $pageTitle = 'Beranda';
 $pageCSS = ['landing']; // Load landing page CSS
-require_once $_SERVER['DOCUMENT_ROOT'] . '/components/header.php';
+require_once __DIR__ . '/components/header.php';
 ?>
 
 <main>
@@ -71,5 +71,5 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/components/header.php';
 </main>
 
 <?php
-require_once $_SERVER['DOCUMENT_ROOT'] . '/components/footer.php';
+require_once __DIR__ . '/components/footer.php';
 ?>
