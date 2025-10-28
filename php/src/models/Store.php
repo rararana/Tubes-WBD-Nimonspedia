@@ -155,4 +155,39 @@ class Store {
             ];
         }
     }
+
+    /**
+     * Check if user owns store
+     */
+    public function isOwner($userId, $storeId) {
+        try {
+            $sql = "SELECT store_id FROM stores WHERE user_id = :user_id AND store_id = :store_id";
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([
+                ':user_id' => $userId,
+                ':store_id' => $storeId
+            ]);
+            
+            return $stmt->fetch() !== false;
+        } catch (PDOException $e) {
+            return false;
+        }
+    }
+
+    /**
+     * Get store details for an owner
+     */
+    public function getStoreForOwner($userId) {
+        try {
+            $sql = "SELECT store_id, user_id, store_name, store_description, store_logo_path, balance, created_at 
+                    FROM stores WHERE user_id = :user_id";
+            
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([':user_id' => $userId]);
+            
+            return $stmt->fetch();
+        } catch (PDOException $e) {
+            return null;
+        }
+    }
 }

@@ -62,6 +62,10 @@ class AuthMiddleware {
             'name' => $_SESSION['name'] ?? null
         ];
     }
+
+    public static function isSeller() {
+        return self::isAuthenticated() && ($_SESSION['role'] === 'SELLER');
+    }
     
     /**
      * Logout user
