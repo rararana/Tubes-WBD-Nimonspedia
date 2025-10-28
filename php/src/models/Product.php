@@ -1,0 +1,158 @@
+<?php
+
+require_once __DIR__ . '/../config/database.php';
+
+class Product {
+    private $db;
+
+    public function __construct() {
+        $this->db = Database::getInstance()->getConnection();
+    }
+
+    /**
+     * Create a new product for a store
+     */
+    public function create($storeId, $productName, $description, $price, $stock, $mainImagePath = null) {
+        try {
+            // Validate that store exists
+            if (!$this->validateStoreExists($storeId)) {
+                return [
+                    'success' => false,
+                    'message' => 'Store tidak ditemukan'
+                ];
+            }
+
+            // Validate user owns the store
+            if (! $this->validateUserOwnsStore(AuthMiddleware::getCurrentUser()['user_id'], $storeId)) {
+                return [
+                    'success' => false,
+                    'message' => 'User bukan pemilik store'
+                ];
+            }
+
+            // Insert product
+            $sql = "INSERT INTO products (store_id, product_name, description, price, stock, main_image_path, created_at, updated_at) 
+                    VALUES (:store_id, :product_name, :description, :price, :stock, :main_image_path, NOW(), NOW()) 
+                    RETURNING product_id, store_id, product_name, description, price, stock, main_image_path, created_at";
+            
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([
+                ':store_id' => $storeId,
+                ':product_name' => $productName,
+                ':description' => $description,
+                ':price' => $price,
+                ':stock' => $stock,
+                ':main_image_path' => $mainImagePath
+            ]);
+
+            $product = $stmt->fetch();
+
+            return [
+                'success' => true,
+                'message' => 'Produk berhasil dibuat',
+                'product' => $product
+            ];
+        } catch (PDOException $e) {
+            return [
+                'success' => false,
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Get store ID for the authenticated user
+     */
+    public function getStoreIdByUserId($userId) {
+        try {
+            $sql = "SELECT store_id FROM stores WHERE user_id = :user_id";
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([':user_id' => $userId]);
+            
+            $result = $stmt->fetch();
+            return $result ? $result['store_id'] : null;
+        } catch (PDOException $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Validate that user owns the store
+     */
+    public function validateUserOwnsStore($userId, $storeId) {
+        try {
+            $sql = "SELECT store_id FROM stores WHERE user_id = :user_id AND store_id = :store_id";
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([
+                ':user_id' => $userId,
+                ':store_id' => $storeId
+            ]);
+            
+            return $stmt->fetch() !== false;
+        } catch (PDOException $e) {
+            return false;
+        }
+    }
+
+    /**
+     * Validate that store exists
+     */
+    private function validateStoreExists($storeId) {
+        try {
+            $sql = "SELECT store_id FROM stores WHERE store_id = :store_id";
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([':store_id' => $storeId]);
+            
+            return $stmt->fetch() !== false;
+        } catch (PDOException $e) {
+            return false;
+        }
+    }
+
+    /**
+     * Get all products for a specific store
+     */
+    public function getProductsByStoreId($storeId) {
+        try {
+            $sql = "SELECT product_id, store_id, product_name, description, price, stock, main_image_path, created_at, updated_at 
+                    FROM products 
+                    WHERE store_id = :store_id AND deleted_at IS NULL 
+                    ORDER BY created_at DESC";
+            
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([':store_id' => $storeId]);
+            
+            return $stmt->fetchAll();
+        } catch (PDOException $e) {
+            return [];
+        }
+    }
+
+    /**
+     * Get product by ID (with store validation for security)
+     */
+    public function getProductById($productId, $storeId = null) {
+        try {
+            $sql = "SELECT p.product_id, p.store_id, p.product_name, p.description, p.price, p.stock, p.main_image_path, 
+                           p.created_at, p.updated_at, s.store_name 
+                    FROM products p 
+                    JOIN stores s ON p.store_id = s.store_id 
+                    WHERE p.product_id = :product_id AND p.deleted_at IS NULL";
+            
+            $params = [':product_id' => $productId];
+            
+            // Add store validation if provided
+            if ($storeId !== null) {
+                $sql .= " AND p.store_id = :store_id";
+                $params[':store_id'] = $storeId;
+            }
+            
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute($params);
+            
+            return $stmt->fetch();
+        } catch (PDOException $e) {
+            return null;
+        }
+    }
+}
