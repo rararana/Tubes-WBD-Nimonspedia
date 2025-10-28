@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../middleware/AuthMiddleware.php';
 
 class Product {
     private $db;
@@ -22,11 +23,28 @@ class Product {
                 ];
             }
 
-            // Validate user owns the store
-            if (! $this->validateUserOwnsStore(AuthMiddleware::getCurrentUser()['user_id'], $storeId)) {
+            // Additional validation: make sure current user owns this store
+            $currentUser = AuthMiddleware::getCurrentUser();
+            if (!$currentUser || !$this->validateUserOwnsStore($currentUser['user_id'], $storeId)) {
                 return [
                     'success' => false,
                     'message' => 'User bukan pemilik store'
+                ];
+            }
+
+            // Validate price constraint (minimum 1000)
+            if ($price < 1000) {
+                return [
+                    'success' => false,
+                    'message' => 'Harga minimal Rp 1.000'
+                ];
+            }
+
+            // Validate stock constraint (non-negative)
+            if ($stock < 0) {
+                return [
+                    'success' => false,
+                    'message' => 'Stok tidak boleh negatif'
                 ];
             }
 
@@ -121,6 +139,24 @@ class Product {
             
             $stmt = $this->db->prepare($sql);
             $stmt->execute([':store_id' => $storeId]);
+            
+            return $stmt->fetchAll();
+        } catch (PDOException $e) {
+            return [];
+        }
+    }
+
+    public function getProductsBySeller($sellerId) {
+        try {
+            $sql = "SELECT p.product_id, p.store_id, p.product_name, p.description, p.price, p.stock, p.main_image_path, 
+                           p.created_at, p.updated_at, s.store_name 
+                    FROM products p 
+                    JOIN stores s ON p.store_id = s.store_id 
+                    WHERE s.user_id = :seller_id AND p.deleted_at IS NULL 
+                    ORDER BY p.created_at DESC";
+            
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([':seller_id' => $sellerId]);
             
             return $stmt->fetchAll();
         } catch (PDOException $e) {
