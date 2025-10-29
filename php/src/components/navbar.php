@@ -33,7 +33,7 @@ function escapeHtml($text) {
                 <?php elseif ($user['role'] === 'SELLER'): ?>
                     <a href="/seller-dashboard.php" class="nav-link <?= strpos($currentPage, 'seller-dashboard') !== false ? 'active' : '' ?>">Dashboard</a>
                     <a href="/store.php" class="nav-link <?= $currentPage === 'store.php' ? 'active' : '' ?>">Toko Saya</a>
-                    <a href="/products.php" class="nav-link <?= $currentPage === 'products.php' ? 'active' : '' ?>">Produk</a>
+                    <a href="/products.php" class="nav-link <?= $currentPage === 'products.php' ? 'active' : '' ?>">Kelola Produk</a>
                 <?php endif; ?>
                 
                 <div class="nav-user-info">
