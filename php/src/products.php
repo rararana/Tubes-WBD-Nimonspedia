@@ -1,0 +1,694 @@
+<?php
+// Start session with consistent parameters
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+$pageTitle = 'Kelola Produk';
+$pageCSS = ['dashboard']; // Load dashboard CSS untuk styling yang konsisten
+$useQuill = true; // Enable rich text editor for product description
+require_once $_SERVER['DOCUMENT_ROOT'] . '/components/header.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/utils/auth.php';
+
+// Require seller authentication
+requireRole('SELLER');
+
+$user = getCurrentUser();
+?>
+
+<main>
+    <div class="container">
+        <div class="dashboard-header">
+            <h1>Kelola Produk</h1>
+            <p>Kelola produk toko Anda dengan mudah</p>
+        </div>
+
+        <!-- Form Tambah/Edit Produk -->
+        <div class="dashboard-card">
+            <h2 id="form-title">Tambah Produk Baru</h2>
+            <form id="productForm" class="product-form">
+                <input type="hidden" id="product_id" name="product_id">
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="product_name">Nama Produk *</label>
+                        <input type="text" id="product_name" name="product_name" required maxlength="200" 
+                               placeholder="Masukkan nama produk">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Deskripsi Produk *</label>
+                    <div id="description" style="height: 150px;"></div>
+                    <input type="hidden" id="description_hidden" name="description">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="price">Harga (Rp) *</label>
+                        <input type="number" id="price" name="price" required min="1000" step="1" 
+                               placeholder="Minimal Rp 1.000">
+                        <small>Harga minimal Rp 1.000</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="stock">Stok *</label>
+                        <input type="number" id="stock" name="stock" required min="0" step="1" 
+                               placeholder="Jumlah stok">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="main_image_path">URL Gambar Produk</label>
+                    <input type="url" id="main_image_path" name="main_image_path" 
+                           placeholder="https://contoh.com/gambar.jpg">
+                    <small>Opsional: Link gambar produk dari internet</small>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <span id="submit-text">Simpan Produk</span>
+                    </button>
+                    <button type="button" id="cancelEdit" class="btn btn-secondary" style="display: none;">
+                        Batal Edit
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Daftar Produk -->
+        <div class="dashboard-card">
+            <div class="card-header-with-action">
+                <h2>Daftar Produk Anda</h2>
+                <button id="refreshProducts" class="btn btn-secondary">Refresh</button>
+            </div>
+            
+            <div id="loadingProducts" class="loading-state">
+                <p>Memuat produk...</p>
+            </div>
+            
+            <div id="productsList" class="products-grid">
+                <!-- Products will be loaded here by JavaScript -->
+            </div>
+            
+            <div id="emptyState" class="empty-state" style="display: none;">
+                <h3>Belum Ada Produk</h3>
+                <p>Anda belum memiliki produk. Mulai dengan menambahkan produk pertama Anda!</p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Delete Confirmation Modal -->
+<div id="deleteModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <h3>Konfirmasi Hapus</h3>
+        <p>Apakah Anda yakin ingin menghapus produk ini? Tindakan ini tidak dapat dibatalkan.</p>
+        <div class="modal-actions">
+            <button id="confirmDelete" class="btn btn-danger">Hapus</button>
+            <button id="cancelDelete" class="btn btn-secondary">Batal</button>
+        </div>
+    </div>
+</div>
+
+<!-- Success/Error Message -->
+<div id="messageContainer" class="message-container"></div>
+
+<style>
+/* Product Management Specific Styles */
+.product-form {
+    background: #f9f9f9;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+.form-row {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 15px;
+}
+
+.form-group {
+    flex: 1;
+    margin-bottom: 15px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 500;
+    color: #333;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.form-group small {
+    color: #666;
+    font-size: 12px;
+}
+
+.form-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.card-header-with-action {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.products-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+}
+
+.product-card {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.product-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.product-image {
+    width: 100%;
+    height: 200px;
+    background: #f5f5f5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+.product-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.no-image {
+    color: #999;
+    font-size: 14px;
+}
+
+.product-details {
+    padding: 15px;
+}
+
+.product-name {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #333;
+}
+
+.product-description {
+    color: #666;
+    font-size: 14px;
+    margin-bottom: 10px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.product-price {
+    font-size: 18px;
+    font-weight: bold;
+    color: #e74c3c;
+    margin-bottom: 5px;
+}
+
+.product-stock {
+    color: #666;
+    font-size: 14px;
+    margin-bottom: 15px;
+}
+
+.product-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-edit, .btn-delete {
+    flex: 1;
+    padding: 8px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: background-color 0.2s;
+}
+
+.btn-edit {
+    background: #3498db;
+    color: white;
+}
+
+.btn-edit:hover {
+    background: #2980b9;
+}
+
+.btn-delete {
+    background: #e74c3c;
+    color: white;
+}
+
+.btn-delete:hover {
+    background: #c0392b;
+}
+
+.loading-state, .empty-state {
+    text-align: center;
+    padding: 40px;
+    color: #666;
+}
+
+.empty-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+}
+
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.modal-content {
+    background: white;
+    padding: 24px;
+    border-radius: 8px;
+    max-width: 400px;
+    width: 90%;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.message-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 1001;
+}
+
+.message {
+    padding: 12px 16px;
+    margin-bottom: 10px;
+    border-radius: 4px;
+    color: white;
+    font-weight: 500;
+    animation: slideIn 0.3s ease;
+}
+
+.message.success {
+    background: #27ae60;
+}
+
+.message.error {
+    background: #e74c3c;
+}
+
+@keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .form-row {
+        flex-direction: column;
+        gap: 0;
+    }
+    
+    .card-header-with-action {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+    
+    .products-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<script>
+// Product Management JavaScript
+class ProductManager {
+    constructor() {
+        this.apiBase = '/api/products/products.php';
+        this.currentEditId = null;
+        this.quill = null;
+        this.init();
+    }
+
+    async init() {
+        // Initialize Quill editor
+        this.quill = new Quill('#description', {
+            theme: 'snow',
+            placeholder: 'Masukkan deskripsi produk...',
+            modules: {
+                toolbar: [
+                    ['bold', 'italic', 'underline'],
+                    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                    ['link'],
+                    ['clean']
+                ]
+            }
+        });
+
+        // Bind event listeners
+        this.bindEvents();
+        
+        // Load products
+        await this.loadProducts();
+    }
+
+    bindEvents() {
+        // Form submission
+        document.getElementById('productForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.handleFormSubmit();
+        });
+
+        // Cancel edit
+        document.getElementById('cancelEdit').addEventListener('click', () => {
+            this.resetForm();
+        });
+
+        // Refresh products
+        document.getElementById('refreshProducts').addEventListener('click', () => {
+            this.loadProducts();
+        });
+
+        // Delete modal events
+        document.getElementById('confirmDelete').addEventListener('click', () => {
+            this.confirmDelete();
+        });
+
+        document.getElementById('cancelDelete').addEventListener('click', () => {
+            this.hideDeleteModal();
+        });
+    }
+
+    async loadProducts() {
+        try {
+            this.showLoading();
+            
+            const response = await fetch(this.apiBase);
+            const result = await response.json();
+
+            if (result.success) {
+                this.displayProducts(result.products);
+            } else {
+                this.showMessage('Gagal memuat produk: ' + result.message, 'error');
+            }
+        } catch (error) {
+            console.error('Error loading products:', error);
+            this.showMessage('Terjadi kesalahan saat memuat produk', 'error');
+        } finally {
+            this.hideLoading();
+        }
+    }
+
+    showLoading() {
+        document.getElementById('loadingProducts').style.display = 'block';
+        document.getElementById('productsList').style.display = 'none';
+        document.getElementById('emptyState').style.display = 'none';
+    }
+
+    hideLoading() {
+        document.getElementById('loadingProducts').style.display = 'none';
+        document.getElementById('productsList').style.display = 'grid';
+    }
+
+    displayProducts(products) {
+        const container = document.getElementById('productsList');
+        const emptyState = document.getElementById('emptyState');
+
+        if (products.length === 0) {
+            container.style.display = 'none';
+            emptyState.style.display = 'block';
+            return;
+        }
+
+        emptyState.style.display = 'none';
+        container.innerHTML = products.map(product => this.createProductCard(product)).join('');
+    }
+
+    createProductCard(product) {
+        const description = this.stripHtml(product.description);
+        const truncatedDesc = description.length > 100 ? description.substring(0, 100) + '...' : description;
+
+        return `
+            <div class="product-card" data-product-id="${product.product_id}">
+                <div class="product-image">
+                    ${product.main_image_path ? 
+                        `<img src="${product.main_image_path}" alt="${this.escapeHtml(product.product_name)}" onerror="this.parentElement.innerHTML='<div class=\\"no-image\\">❌ Gambar tidak tersedia</div>'">` :
+                        '<div class="no-image">Tidak ada gambar</div>'
+                    }
+                </div>
+                <div class="product-details">
+                    <div class="product-name">${this.escapeHtml(product.product_name)}</div>
+                    <div class="product-description">${this.escapeHtml(truncatedDesc)}</div>
+                    <div class="product-price">Rp ${this.formatPrice(product.price)}</div>
+                    <div class="product-stock">Stok: ${product.stock}</div>
+                    <div class="product-actions">
+                        <button class="btn-edit" onclick="productManager.editProduct(${product.product_id})">
+                            Edit
+                        </button>
+                        <button class="btn-delete" onclick="productManager.deleteProduct(${product.product_id})">
+                            Hapus
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    async handleFormSubmit() {
+        try {
+            const formData = this.getFormData();
+            
+            // Validate form data
+            if (!this.validateFormData(formData)) {
+                return;
+            }
+
+            const method = this.currentEditId ? 'PUT' : 'POST';
+            const url = this.apiBase;
+
+            console.log('Sending request:', { method, url, data: formData });
+
+            const response = await fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            });
+
+            console.log('Response status:', response.status);
+            console.log('Response headers:', response.headers);
+
+            // Get response text first to check if it's valid JSON
+            const responseText = await response.text();
+            console.log('Response text:', responseText);
+
+            let result;
+            try {
+                result = JSON.parse(responseText);
+            } catch (parseError) {
+                console.error('JSON Parse Error:', parseError);
+                console.error('Response was not valid JSON:', responseText);
+                this.showMessage('Server mengembalikan response yang tidak valid. Cek console untuk detail.', 'error');
+                return;
+            }
+
+            if (result.success) {
+                this.showMessage(result.message, 'success');
+                this.resetForm();
+                await this.loadProducts();
+            } else {
+                this.showMessage(result.message, 'error');
+            }
+        } catch (error) {
+            console.error('Error submitting form:', error);
+            this.showMessage('Terjadi kesalahan saat menyimpan produk', 'error');
+        }
+    }
+
+    getFormData() {
+        const formData = {
+            product_name: document.getElementById('product_name').value,
+            description: this.quill.root.innerHTML,
+            price: parseInt(document.getElementById('price').value),
+            stock: parseInt(document.getElementById('stock').value),
+            main_image_path: document.getElementById('main_image_path').value || null
+        };
+
+        if (this.currentEditId) {
+            formData.product_id = this.currentEditId;
+        }
+
+        return formData;
+    }
+
+    validateFormData(data) {
+        if (!data.product_name.trim()) {
+            this.showMessage('Nama produk harus diisi', 'error');
+            return false;
+        }
+
+        if (!data.description.trim() || data.description === '<p><br></p>') {
+            this.showMessage('Deskripsi produk harus diisi', 'error');
+            return false;
+        }
+
+        if (isNaN(data.price) || data.price < 1000) {
+            this.showMessage('Harga minimal Rp 1.000', 'error');
+            return false;
+        }
+
+        if (isNaN(data.stock) || data.stock < 0) {
+            this.showMessage('Stok tidak boleh negatif', 'error');
+            return false;
+        }
+
+        return true;
+    }
+
+    async editProduct(productId) {
+        try {
+            const response = await fetch(`${this.apiBase}?product_id=${productId}`);
+            const result = await response.json();
+
+            if (result.success) {
+                this.populateForm(result.product);
+                document.getElementById('form-title').textContent = 'Edit Produk';
+                document.getElementById('submit-text').textContent = 'Update Produk';
+                document.getElementById('cancelEdit').style.display = 'inline-block';
+                this.currentEditId = productId;
+                
+                // Scroll to form
+                document.getElementById('productForm').scrollIntoView({ behavior: 'smooth' });
+            } else {
+                this.showMessage('Gagal memuat data produk', 'error');
+            }
+        } catch (error) {
+            console.error('Error loading product for edit:', error);
+            this.showMessage('Terjadi kesalahan saat memuat data produk', 'error');
+        }
+    }
+
+    populateForm(product) {
+        document.getElementById('product_name').value = product.product_name;
+        this.quill.root.innerHTML = product.description;
+        document.getElementById('price').value = product.price;
+        document.getElementById('stock').value = product.stock;
+        document.getElementById('main_image_path').value = product.main_image_path || '';
+    }
+
+    deleteProduct(productId) {
+        this.currentDeleteId = productId;
+        this.showDeleteModal();
+    }
+
+    showDeleteModal() {
+        document.getElementById('deleteModal').style.display = 'flex';
+    }
+
+    hideDeleteModal() {
+        document.getElementById('deleteModal').style.display = 'none';
+        this.currentDeleteId = null;
+    }
+
+    async confirmDelete() {
+        try {
+            // IMPLEMENT
+            this.hideDeleteModal();
+        } catch (error) {
+            console.error('Error deleting product:', error);
+            this.showMessage('Terjadi kesalahan saat menghapus produk', 'error');
+        }
+    }
+
+    resetForm() {
+        document.getElementById('productForm').reset();
+        this.quill.setContents([]);
+        document.getElementById('form-title').textContent = 'Tambah Produk Baru';
+        document.getElementById('submit-text').textContent = 'Simpan Produk';
+        document.getElementById('cancelEdit').style.display = 'none';
+        this.currentEditId = null;
+    }
+
+    showMessage(message, type) {
+        const container = document.getElementById('messageContainer');
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${type}`;
+        messageDiv.textContent = message;
+        
+        container.appendChild(messageDiv);
+        
+        setTimeout(() => {
+            messageDiv.remove();
+        }, 5000);
+    }
+
+    formatPrice(price) {
+        return new Intl.NumberFormat('id-ID').format(price);
+    }
+
+    escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    stripHtml(html) {
+        const div = document.createElement('div');
+        div.innerHTML = html;
+        return div.textContent || div.innerText || '';
+    }
+}
+
+// Initialize when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    window.productManager = new ProductManager();
+});
+</script>
+
+<!-- Load Quill.js -->
+<script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+
+<?php
+require_once $_SERVER['DOCUMENT_ROOT'] . '/components/footer.php';
+?>

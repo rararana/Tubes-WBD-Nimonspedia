@@ -23,7 +23,6 @@ class Product {
                 ];
             }
 
-            // Additional validation: make sure current user owns this store
             $currentUser = AuthMiddleware::getCurrentUser();
             if (!$currentUser || !$this->validateUserOwnsStore($currentUser['user_id'], $storeId)) {
                 return [
@@ -69,6 +68,86 @@ class Product {
                 'success' => true,
                 'message' => 'Produk berhasil dibuat',
                 'product' => $product
+            ];
+        } catch (PDOException $e) {
+            return [
+                'success' => false,
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Update an existing product
+     */
+    public function update($productId, $productName, $description, $price, $stock, $mainImagePath = null) {
+        try {
+            $existingProduct = $this->getProductById($productId);
+            if (!$existingProduct) {
+                return [
+                    'success' => false,
+                    'message' => 'Produk tidak ditemukan'
+                ];
+            }
+
+            $currentUser = AuthMiddleware::getCurrentUser();
+            if (!$currentUser || !$this->validateUserOwnsStore($currentUser['user_id'], $existingProduct['store_id'])) {
+                return [
+                    'success' => false,
+                    'message' => 'Anda tidak memiliki akses untuk mengubah produk ini'
+                ];
+            }
+
+            // Validate price constraint (minimum 1000)
+            if ($price < 1000) {
+                return [
+                    'success' => false,
+                    'message' => 'Harga minimal Rp 1.000'
+                ];
+            }
+
+            // Validate stock constraint (non-negative)
+            if ($stock < 0) {
+                return [
+                    'success' => false,
+                    'message' => 'Stok tidak boleh negatif'
+                ];
+            }
+
+            // Update product
+            $sql = "UPDATE products 
+                    SET product_name = :product_name, 
+                        description = :description, 
+                        price = :price, 
+                        stock = :stock, 
+                        main_image_path = :main_image_path,
+                        updated_at = NOW()
+                    WHERE product_id = :product_id AND deleted_at IS NULL
+                    RETURNING product_id, store_id, product_name, description, price, stock, main_image_path, updated_at";
+            
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([
+                ':product_id' => $productId,
+                ':product_name' => $productName,
+                ':description' => $description,
+                ':price' => $price,
+                ':stock' => $stock,
+                ':main_image_path' => $mainImagePath
+            ]);
+
+            $updatedProduct = $stmt->fetch();
+            
+            if (!$updatedProduct) {
+                return [
+                    'success' => false,
+                    'message' => 'Gagal mengupdate produk'
+                ];
+            }
+
+            return [
+                'success' => true,
+                'message' => 'Produk berhasil diupdate',
+                'product' => $updatedProduct
             ];
         } catch (PDOException $e) {
             return [
@@ -165,7 +244,7 @@ class Product {
     }
 
     /**
-     * Get product by ID (with store validation for security)
+     * Get product by ID
      */
     public function getProductById($productId, $storeId = null) {
         try {
@@ -185,6 +264,29 @@ class Product {
             
             $stmt = $this->db->prepare($sql);
             $stmt->execute($params);
+            
+            return $stmt->fetch();
+        } catch (PDOException $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Get product by ID for current seller
+     */
+    public function getProductByIdForSeller($productId, $sellerId) {
+        try {
+            $sql = "SELECT p.product_id, p.store_id, p.product_name, p.description, p.price, p.stock, p.main_image_path, 
+                           p.created_at, p.updated_at, s.store_name 
+                    FROM products p 
+                    JOIN stores s ON p.store_id = s.store_id 
+                    WHERE p.product_id = :product_id AND s.user_id = :seller_id AND p.deleted_at IS NULL";
+            
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([
+                ':product_id' => $productId,
+                ':seller_id' => $sellerId
+            ]);
             
             return $stmt->fetch();
         } catch (PDOException $e) {
