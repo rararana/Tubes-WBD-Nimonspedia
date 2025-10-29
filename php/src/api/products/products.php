@@ -231,6 +231,41 @@ try {
             ]);
         }
 
+    } else if ($_SERVER['REQUEST_METHOD'] === 'DELETE') {
+        // Handle DELETE request to delete a product
+        
+        // Get product_id from query parameter
+        $productId = $_GET['product_id'] ?? null;
+        
+        if (!$productId) {
+            send_json(400, [
+                'success' => false,
+                'message' => 'Product ID is required'
+            ]);
+        }
+
+        if (!is_numeric($productId)) {
+            send_json(400, [
+                'success' => false,
+                'message' => 'Invalid Product ID'
+            ]);
+        }
+
+        // Delete product
+        $result = $product->delete($productId);
+
+        if ($result['success']) {
+            send_json(200, [
+                'success' => true,
+                'message' => 'Product deleted successfully'
+            ]);
+        } else {
+            send_json(400, [
+                'success' => false,
+                'message' => $result['message']
+            ]);
+        }
+
     } else {
         send_json(405, [
             'success' => false,

@@ -102,10 +102,13 @@ $user = getCurrentUser();
 <!-- Delete Confirmation Modal -->
 <div id="deleteModal" class="modal" style="display: none;">
     <div class="modal-content">
-        <h3>Konfirmasi Hapus</h3>
-        <p>Apakah Anda yakin ingin menghapus produk ini? Tindakan ini tidak dapat dibatalkan.</p>
+        <h3>Konfirmasi Hapus Produk</h3>
+        <p id="deleteModalText">Apakah Anda yakin ingin menghapus produk "<span id="deleteProductName"></span>"?</p>
+        <p style="color: #e74c3c; font-size: 14px; margin-top: 10px;">
+            <strong>Peringatan:</strong> Tindakan ini tidak dapat dibatalkan. Produk akan dihapus secara permanen.
+        </p>
         <div class="modal-actions">
-            <button id="confirmDelete" class="btn btn-danger">Hapus</button>
+            <button id="confirmDelete" class="btn btn-danger">Ya, Hapus Produk</button>
             <button id="cancelDelete" class="btn btn-secondary">Batal</button>
         </div>
     </div>
@@ -272,6 +275,7 @@ $user = getCurrentUser();
 
 .btn-delete:hover {
     background: #c0392b;
+    transform: scale(1.05);
 }
 
 .loading-state, .empty-state {
@@ -291,25 +295,68 @@ $user = getCurrentUser();
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0,0,0,0.5);
+    background: rgba(0,0,0,0.6);
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 1000;
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
 }
 
 .modal-content {
     background: white;
-    padding: 24px;
-    border-radius: 8px;
-    max-width: 400px;
+    padding: 30px;
+    border-radius: 12px;
+    max-width: 450px;
     width: 90%;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+    from { transform: scale(0.8) translateY(-20px); opacity: 0; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+.modal-content h3 {
+    margin-bottom: 15px;
+    color: #333;
 }
 
 .modal-actions {
     display: flex;
-    gap: 10px;
-    margin-top: 20px;
+    gap: 12px;
+    margin-top: 25px;
+    justify-content: flex-end;
+}
+
+.btn-danger {
+    background: #e74c3c;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.btn-danger:hover {
+    background: #c0392b;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(231, 76, 60, 0.3);
+}
+
+.btn-danger:disabled {
+    background: #bdc3c7;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
 }
 
 .message-container {
@@ -464,6 +511,7 @@ class ProductManager {
         container.innerHTML = products.map(product => this.createProductCard(product)).join('');
     }
 
+    // FIX!!! KALAU DIKASIH GAMBAR MASIH ANCUR, HARUS DIBENERIN
     createProductCard(product) {
         const description = this.stripHtml(product.description);
         const truncatedDesc = description.length > 100 ? description.substring(0, 100) + '...' : description;
@@ -472,7 +520,7 @@ class ProductManager {
             <div class="product-card" data-product-id="${product.product_id}">
                 <div class="product-image">
                     ${product.main_image_path ? 
-                        `<img src="${product.main_image_path}" alt="${this.escapeHtml(product.product_name)}" onerror="this.parentElement.innerHTML='<div class=\\"no-image\\">❌ Gambar tidak tersedia</div>'">` :
+                        `<img src="${product.main_image_path}" alt="${this.escapeHtml(product.product_name)}" onerror="this.parentElement.innerHTML='<div class=\\"no-image\\">Gambar tidak tersedia</div>'">` :
                         '<div class="no-image">Tidak ada gambar</div>'
                     }
                 </div>
@@ -618,6 +666,12 @@ class ProductManager {
     }
 
     deleteProduct(productId) {
+        // Find product data for display
+        const productCard = document.querySelector(`[data-product-id="${productId}"]`);
+        const productName = productCard ? productCard.querySelector('.product-name').textContent : 'produk ini';
+        
+        document.getElementById('deleteProductName').textContent = productName;
+        
         this.currentDeleteId = productId;
         this.showDeleteModal();
     }
@@ -633,11 +687,57 @@ class ProductManager {
 
     async confirmDelete() {
         try {
-            // IMPLEMENT
+            if (!this.currentDeleteId) {
+                this.showMessage('ID produk tidak valid', 'error');
+                return;
+            }
+
+            // Disable delete button and show loading
+            const deleteBtn = document.getElementById('confirmDelete');
+            const originalText = deleteBtn.innerHTML;
+            deleteBtn.disabled = true;
+            deleteBtn.innerHTML = 'Menghapus...';
+
+            console.log('Deleting product:', this.currentDeleteId);
+
+            const response = await fetch(`${this.apiBase}?product_id=${this.currentDeleteId}`, {
+                method: 'DELETE'
+            });
+
+            console.log('Delete response status:', response.status);
+
+            // Get response text first to check if it's valid JSON
+            const responseText = await response.text();
+            console.log('Delete response text:', responseText);
+
+            let result;
+            try {
+                result = JSON.parse(responseText);
+            } catch (parseError) {
+                console.error('JSON Parse Error:', parseError);
+                console.error('Response was not valid JSON:', responseText);
+                this.showMessage('Server mengembalikan response yang tidak valid', 'error');
+                this.hideDeleteModal();
+                return;
+            }
+
+            if (result.success) {
+                this.showMessage(result.message, 'success');
+                await this.loadProducts(); // Refresh product list
+            } else {
+                this.showMessage(result.message, 'error');
+            }
+
             this.hideDeleteModal();
         } catch (error) {
             console.error('Error deleting product:', error);
             this.showMessage('Terjadi kesalahan saat menghapus produk', 'error');
+            this.hideDeleteModal();
+        } finally {
+            // Restore delete button
+            const deleteBtn = document.getElementById('confirmDelete');
+            deleteBtn.disabled = false;
+            deleteBtn.innerHTML = 'Ya, Hapus Produk';
         }
     }
 
