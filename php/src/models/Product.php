@@ -158,6 +158,58 @@ class Product {
     }
 
     /**
+     * Delete (soft delete)
+     */
+    public function delete($productId) {
+        try {
+            // First, get the product to check if it exists and get its store_id
+            $existingProduct = $this->getProductById($productId);
+            if (!$existingProduct) {
+                return [
+                    'success' => false,
+                    'message' => 'Produk tidak ditemukan'
+                ];
+            }
+
+            // Validate that current user owns the store of this product
+            $currentUser = AuthMiddleware::getCurrentUser();
+            if (!$currentUser || !$this->validateUserOwnsStore($currentUser['user_id'], $existingProduct['store_id'])) {
+                return [
+                    'success' => false,
+                    'message' => 'Anda tidak memiliki akses untuk menghapus produk ini'
+                ];
+            }
+
+            // Soft delete the product (set deleted_at timestamp)
+            $sql = "UPDATE products 
+                    SET deleted_at = NOW(),
+                        updated_at = NOW()
+                    WHERE product_id = :product_id AND deleted_at IS NULL";
+            
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([':product_id' => $productId]);
+
+            // Check if any row was affected
+            if ($stmt->rowCount() === 0) {
+                return [
+                    'success' => false,
+                    'message' => 'Produk tidak ditemukan atau sudah dihapus'
+                ];
+            }
+
+            return [
+                'success' => true,
+                'message' => 'Produk berhasil dihapus'
+            ];
+        } catch (PDOException $e) {
+            return [
+                'success' => false,
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+            ];
+        }
+    }
+
+    /**
      * Get store ID for the authenticated user
      */
     public function getStoreIdByUserId($userId) {
