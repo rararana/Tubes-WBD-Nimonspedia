@@ -79,10 +79,12 @@ try {
     }
 
     // Set session
+    $_SESSION['logged_in'] = true;
     $_SESSION['user_id'] = $user['user_id'];
     $_SESSION['name'] = $user['name'];
     $_SESSION['email'] = $user['email'];
     $_SESSION['role'] = $user['role'];
+    $_SESSION['login_time'] = time();
 
     // Determine redirect URL
     $redirectTo = $user['role'] === 'SELLER' 
