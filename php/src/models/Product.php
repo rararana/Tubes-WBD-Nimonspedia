@@ -38,7 +38,7 @@ class Product {
     /**
      * Create a new product for a store
      */
-    public function create($storeId, $productName, $description, $price, $stock, $mainImagePath = null) {
+    public function create($storeId, $productName, $description, $price, $stock, $mainImagePath = null, $categories = []) {
         try {
             // Validate that store exists
             if (!$this->validateStoreExists($storeId)) {
@@ -89,6 +89,11 @@ class Product {
 
             $product = $stmt->fetch();
 
+            // Add categories
+            if (!empty($categories) && is_array($categories)) {
+                $this->addProductToCategories($product['product_id'], $categories);
+            }
+
             return [
                 'success' => true,
                 'message' => 'Produk berhasil dibuat',
@@ -104,7 +109,7 @@ class Product {
     /**
      * Update an existing product
      */
-    public function update($productId, $productName, $description, $price, $stock, $mainImagePath = null) {
+    public function update($productId, $productName, $description, $price, $stock, $mainImagePath = null, $categories = null) {
         try {
             $existingProduct = $this->getProductById($productId);
             if (!$existingProduct) {
@@ -166,6 +171,14 @@ class Product {
                     'success' => false,
                     'message' => 'Gagal mengupdate produk'
                 ];
+            }
+
+            // Update categories
+            if ($categories !== null && is_array($categories)) {
+                $this->removeProductFromAllCategories($productId);
+                if (!empty($categories)) {
+                    $this->addProductToCategories($productId, $categories);
+                }
             }
 
             return [
@@ -313,7 +326,14 @@ class Product {
             $stmt = $this->db->prepare($sql);
             $stmt->execute([':seller_id' => $sellerId]);
             
-            return $stmt->fetchAll();
+            $products = $stmt->fetchAll();
+            
+            // Add categories to each product
+            foreach ($products as &$product) {
+                $product['categories'] = $this->getProductCategories($product['product_id']);
+            }
+            
+            return $products;
         } catch (PDOException $e) {
             return [];
         }
@@ -364,9 +384,81 @@ class Product {
                 ':seller_id' => $sellerId
             ]);
             
-            return $stmt->fetch();
+            $product = $stmt->fetch();
+            
+            if ($product) {
+                // Add categories to the product
+                $product['categories'] = $this->getProductCategories($productId);
+            }
+            
+            return $product;
         } catch (PDOException $e) {
             return null;
+        }
+    }
+
+    /**
+     * Add product to categories
+     */
+    public function addProductToCategories($productId, $categoryIds) {
+        try {
+            if (empty($categoryIds) || !is_array($categoryIds)) {
+                return true;
+            }
+
+            $this->removeProductFromAllCategories($productId);
+
+            $sql = "INSERT INTO category_items (category_id, product_id) VALUES (:category_id, :product_id)";
+            $stmt = $this->db->prepare($sql);
+
+            foreach ($categoryIds as $categoryId) {
+                if (is_numeric($categoryId)) {
+                    $stmt->execute([
+                        ':category_id' => $categoryId,
+                        ':product_id' => $productId
+                    ]);
+                }
+            }
+
+            return true;
+        } catch (PDOException $e) {
+            error_log("Error adding product to categories: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Remove product from all categories
+     */
+    public function removeProductFromAllCategories($productId) {
+        try {
+            $sql = "DELETE FROM category_items WHERE product_id = :product_id";
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([':product_id' => $productId]);
+            return true;
+        } catch (PDOException $e) {
+            error_log("Error removing product from categories: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Get product categories
+     */
+    public function getProductCategories($productId) {
+        try {
+            $sql = "SELECT c.category_id, c.name 
+                    FROM categories c 
+                    JOIN category_items ci ON c.category_id = ci.category_id 
+                    WHERE ci.product_id = :product_id 
+                    ORDER BY c.name ASC";
+            
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([':product_id' => $productId]);
+            
+            return $stmt->fetchAll();
+        } catch (PDOException $e) {
+            return [];
         }
     }
 }

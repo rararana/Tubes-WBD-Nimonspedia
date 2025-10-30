@@ -32,7 +32,7 @@ $user = getCurrentUser();
                 <div class="form-row">
                     <div class="form-group">
                         <label for="product_name">Nama Produk *</label>
-                        <input type="text" id="product_name" name="product_name" required maxlength="200" 
+                        <input type="text" id="product_name" name="product_name" class="form-input" required maxlength="200" 
                                placeholder="Masukkan nama produk">
                     </div>
                 </div>
@@ -46,23 +46,31 @@ $user = getCurrentUser();
                 <div class="form-row">
                     <div class="form-group">
                         <label for="price">Harga (Rp) *</label>
-                        <input type="number" id="price" name="price" required min="1000" step="1" 
+                        <input type="number" id="price" name="price" class="form-input" required min="1000" step="1" 
                                placeholder="Minimal Rp 1.000">
                         <small>Harga minimal Rp 1.000</small>
                     </div>
 
                     <div class="form-group">
                         <label for="stock">Stok *</label>
-                        <input type="number" id="stock" name="stock" required min="0" step="1" 
+                        <input type="number" id="stock" name="stock" class="form-input" required min="0" step="1" 
                                placeholder="Jumlah stok">
                     </div>
                 </div>
 
                 <div class="form-group">
                     <label for="main_image_path">URL Gambar Produk</label>
-                    <input type="url" id="main_image_path" name="main_image_path" 
+                    <input type="url" id="main_image_path" name="main_image_path" class="form-input"
                            placeholder="https://contoh.com/gambar.jpg">
                     <small>Opsional: Link gambar produk dari internet</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="categories">Kategori Produk</label>
+                    <select id="categories" name="categories" class="form-input">
+                        <option value="">Pilih kategori (opsional)</option>
+                    </select>
+                    <small>Opsional: Anda dapat memilih beberapa kategori dengan Ctrl+Click (Windows/Linux) atau Cmd+Click (Mac)</small>
                 </div>
 
                 <div class="form-actions">
@@ -435,7 +443,8 @@ class ProductManager {
         // Bind event listeners
         this.bindEvents();
         
-        // Load products
+        // Load categories and products
+        await this.loadCategories();
         await this.loadProducts();
     }
 
@@ -464,6 +473,42 @@ class ProductManager {
         document.getElementById('cancelDelete').addEventListener('click', () => {
             this.hideDeleteModal();
         });
+    }
+
+    async loadCategories() {
+        try {
+            console.log('Loading categories...');
+            const response = await fetch('/api/categories/categories.php', {
+                method: 'GET',
+                credentials: 'include'
+            });
+            
+            console.log('Categories response status:', response.status);
+            const data = await response.json();
+            console.log('Categories data:', data);
+            
+            if (data.success) {
+                const categorySelect = document.getElementById('categories');
+                while (categorySelect.children.length > 1) {
+                    categorySelect.removeChild(categorySelect.lastChild);
+                }
+                
+                // Add category options
+                data.categories.forEach(category => {
+                    console.log('Adding category:', category);
+                    const option = document.createElement('option');
+                    option.value = category.category_id;
+                    option.textContent = category.name;
+                    categorySelect.appendChild(option);
+                });
+                
+                console.log('Categories loaded successfully:', data.categories.length);
+            } else {
+                console.warn('Failed to load categories:', data.message);
+            }
+        } catch (error) {
+            console.error('Error loading categories:', error);
+        }
     }
 
     async loadProducts() {
@@ -527,6 +572,7 @@ class ProductManager {
                 <div class="product-details">
                     <div class="product-name">${this.escapeHtml(product.product_name)}</div>
                     <div class="product-description">${this.escapeHtml(truncatedDesc)}</div>
+                    ${this.renderCategories(product.categories)}
                     <div class="product-price">Rp ${this.formatPrice(product.price)}</div>
                     <div class="product-stock">Stok: ${product.stock}</div>
                     <div class="product-actions">
@@ -595,12 +641,18 @@ class ProductManager {
     }
 
     getFormData() {
+        const categorySelect = document.getElementById('categories');
+        const selectedCategories = Array.from(categorySelect.selectedOptions)
+            .map(option => parseInt(option.value))
+            .filter(value => !isNaN(value));
+
         const formData = {
             product_name: document.getElementById('product_name').value,
             description: this.quill.root.innerHTML,
             price: parseInt(document.getElementById('price').value),
             stock: parseInt(document.getElementById('stock').value),
-            main_image_path: document.getElementById('main_image_path').value || null
+            main_image_path: document.getElementById('main_image_path').value || null,
+            categories: selectedCategories
         };
 
         if (this.currentEditId) {
@@ -663,6 +715,21 @@ class ProductManager {
         document.getElementById('price').value = product.price;
         document.getElementById('stock').value = product.stock;
         document.getElementById('main_image_path').value = product.main_image_path || '';
+        
+        // Set selected categories
+        const categorySelect = document.getElementById('categories');
+        Array.from(categorySelect.options).forEach(option => {
+            option.selected = false;
+        });
+        
+        if (product.categories && Array.isArray(product.categories)) {
+            product.categories.forEach(category => {
+                const option = categorySelect.querySelector(`option[value="${category.category_id}"]`);
+                if (option) {
+                    option.selected = true;
+                }
+            });
+        }
     }
 
     deleteProduct(productId) {
@@ -748,6 +815,12 @@ class ProductManager {
         document.getElementById('submit-text').textContent = 'Simpan Produk';
         document.getElementById('cancelEdit').style.display = 'none';
         this.currentEditId = null;
+        
+        // Clear category selections
+        const categorySelect = document.getElementById('categories');
+        Array.from(categorySelect.options).forEach(option => {
+            option.selected = false;
+        });
     }
 
     showMessage(message, type) {
@@ -761,6 +834,18 @@ class ProductManager {
         setTimeout(() => {
             messageDiv.remove();
         }, 5000);
+    }
+
+    renderCategories(categories) {
+        if (!categories || !Array.isArray(categories) || categories.length === 0) {
+            return '';
+        }
+        
+        const categoryTags = categories.map(category => 
+            `<span class="category-tag">${this.escapeHtml(category.name)}</span>`
+        ).join('');
+        
+        return `<div class="product-categories">${categoryTags}</div>`;
     }
 
     formatPrice(price) {

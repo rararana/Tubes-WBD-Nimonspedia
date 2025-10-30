@@ -453,6 +453,56 @@ textarea.form-input {
   min-height: 80px;
 }
 
+/* FIX!!! INI BELUM JALAN GATAU KENAPA */
+.category-select {
+  min-height: 100px;
+  max-height: 150px;
+  background-color: var(--white);
+  color: var(--text-primary);
+}
+
+.category-select:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+.category-select option {
+  padding: 8px 12px;
+  margin: 1px 0;
+  background-color: var(--white);
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.category-select option:checked {
+  background-color: var(--primary-color);
+  color: var(--white);
+}
+
+.category-select option:hover {
+  background-color: rgba(79, 70, 229, 0.1);
+}
+
+.product-categories {
+  margin: 8px 0;
+}
+
+.category-tag {
+  display: inline-block;
+  background-color: var(--primary-color);
+  color: var(--white);
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  margin: 2px 4px 2px 0;
+  font-weight: 500;
+}
+
+.category-tag:first-child {
+  margin-left: 0;
+}
+
 .radio-group {
   display: flex;
   gap: 20px;

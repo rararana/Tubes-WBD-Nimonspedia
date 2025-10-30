@@ -112,6 +112,9 @@ try {
             ]);
         }
 
+        // Parse categories
+        $categories = isset($input['categories']) && is_array($input['categories']) ? $input['categories'] : [];
+
         // Create product with the user's own store_id
         $result = $product->create(
             $userStoreId,
@@ -119,7 +122,8 @@ try {
             $input['description'],
             $input['price'],
             $input['stock'],
-            $input['main_image_path'] ?? null
+            $input['main_image_path'] ?? null,
+            $categories
         );
 
         if ($result['success']) {
@@ -208,6 +212,15 @@ try {
             ]);
         }
 
+        // Parse categories
+        $categories = isset($input['categories']) ? $input['categories'] : null;
+        if ($categories !== null && !is_array($categories)) {
+            send_json(400, [
+                'success' => false,
+                'message' => 'Categories must be an array'
+            ]);
+        }
+
         // Update product
         $result = $product->update(
             $input['product_id'],
@@ -215,7 +228,8 @@ try {
             $input['description'],
             $input['price'],
             $input['stock'],
-            $input['main_image_path'] ?? null
+            $input['main_image_path'] ?? null,
+            $categories
         );
 
         if ($result['success']) {
@@ -273,7 +287,6 @@ try {
         ]);
     }
 } catch (Exception $e) {
-    // Log error
     error_log("Products API Error: " . $e->getMessage() . " in " . $e->getFile() . " on line " . $e->getLine());
     
     send_json(500, [
