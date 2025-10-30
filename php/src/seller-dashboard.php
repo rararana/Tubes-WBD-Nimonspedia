@@ -6,6 +6,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/config/config.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/components/header.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/utils/auth.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/models/Store.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/models/Product.php';
 
 // Require seller authentication
 requireRole('SELLER');
@@ -13,6 +14,13 @@ requireRole('SELLER');
 $user = getCurrentUser();
 $storeModel = new Store();
 $store = $storeModel->getStoreForOwner($user['user_id']);
+
+// Get total products for this store
+$totalProducts = 0;
+if ($store) {
+    $productModel = new Product();
+    $totalProducts = $productModel->getProductCountByStoreId($store['store_id']);
+}
 ?>
 
 <main>
@@ -117,7 +125,7 @@ $store = $storeModel->getStoreForOwner($user['user_id']);
                 <div class="stat-icon">📦</div>
                 <div class="stat-info">
                     <h3>Total Produk</h3>
-                    <p class="stat-value">0 produk</p>
+                    <p class="stat-value"><?= $totalProducts ?> produk</p>
                 </div>
             </div>
             <div class="stat-card">
@@ -131,7 +139,7 @@ $store = $storeModel->getStoreForOwner($user['user_id']);
                 <div class="stat-icon">💰</div>
                 <div class="stat-info">
                     <h3>Total Penjualan</h3>
-                    <p class="stat-value">Rp 0</p>
+                    <p class="stat-value">Rp <?= $store ? number_format($store['balance'], 0, ',', '.') : '0' ?></p>
                 </div>
             </div>
         </div>
