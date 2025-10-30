@@ -519,13 +519,28 @@ textarea.form-input {
   margin: 0;
 }
 
-.search-container {
+.search-filter-container {
+  display: flex;
+  gap: 15px;
   margin-bottom: 20px;
+  align-items: flex-start;
+}
+
+.search-container {
+  flex: 1;
+  min-width: 200px;
+}
+
+.filter-container {
+  flex: 0 0 200px;
+}
+
+.category-filter {
+  min-height: auto;
 }
 
 .search-input-wrapper {
   position: relative;
-  max-width: 400px;
 }
 
 .search-input {
@@ -540,6 +555,18 @@ textarea.form-input {
   font-size: 16px;
   color: var(--gray-color);
   pointer-events: none;
+}
+
+/* Responsive search-filter container */
+@media (max-width: 768px) {
+  .search-filter-container {
+    flex-direction: column;
+    gap: 10px;
+  }
+  
+  .filter-container {
+    flex: 1;
+  }
 }
 
 .search-results-info {

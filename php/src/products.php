@@ -94,16 +94,29 @@ $user = getCurrentUser();
                 </div>
             </div>
 
-            <!-- Search Bar -->
-            <div class="search-container">
-                <div class="search-input-wrapper">
-                    <input type="text" id="searchProducts" class="form-input" 
-                           placeholder="Cari produk berdasarkan nama..." maxlength="100">
+            <!-- Search and Filter Container -->
+            <div class="search-filter-container">
+                <!-- Search Bar -->
+                <div class="search-container">
+                    <div class="search-input-wrapper">
+                        <input type="text" id="searchProducts" class="form-input" 
+                               placeholder="Cari produk berdasarkan nama..." maxlength="100">
+                    </div>
                 </div>
-                <div id="searchResults" class="search-results-info" style="display: none;">
-                    <span id="searchResultText"></span>
-                    <button id="clearSearch" class="btn-clear-search">×</button>
+
+                <!-- Category Filter -->
+                <div class="filter-container">
+                    <select id="categoryFilter" class="form-input category-filter">
+                        <option value="">Semua Kategori</option>
+                        <!-- Categories will be loaded dynamically -->
+                    </select>
                 </div>
+            </div>
+
+            <!-- Search/Filter Results Info -->
+            <div id="searchResults" class="search-results-info" style="display: none;">
+                <span id="searchResultText"></span>
+                <button id="clearFilters" class="btn-clear-search">Clear</button>
             </div>
             
             <div id="loadingProducts" class="loading-state">
@@ -439,6 +452,7 @@ class ProductManager {
         this.quill = null;
         this.searchDebounceTimer = null;
         this.currentSearchTerm = '';
+        this.currentCategoryFilter = '';
         this.init();
     }
 
@@ -492,9 +506,14 @@ class ProductManager {
             this.handleSearch(e.target.value);
         });
 
-        // Clear search
-        document.getElementById('clearSearch').addEventListener('click', () => {
-            this.clearSearch();
+        // Category filter
+        document.getElementById('categoryFilter').addEventListener('change', (e) => {
+            this.handleCategoryFilter(e.target.value);
+        });
+
+        // Clear search and filters
+        document.getElementById('clearFilters').addEventListener('click', () => {
+            this.clearFilters();
         });
 
         // Delete modal events
@@ -520,18 +539,33 @@ class ProductManager {
             console.log('Categories data:', data);
             
             if (data.success) {
+                // Populate form category select
                 const categorySelect = document.getElementById('categories');
                 while (categorySelect.children.length > 1) {
                     categorySelect.removeChild(categorySelect.lastChild);
                 }
                 
-                // Add category options
+                // Populate filter category select
+                const categoryFilter = document.getElementById('categoryFilter');
+                while (categoryFilter.children.length > 1) {
+                    categoryFilter.removeChild(categoryFilter.lastChild);
+                }
+                
+                // Add category options to both dropdowns
                 data.categories.forEach(category => {
                     console.log('Adding category:', category);
-                    const option = document.createElement('option');
-                    option.value = category.category_id;
-                    option.textContent = category.name;
-                    categorySelect.appendChild(option);
+                    
+                    // For form select
+                    const formOption = document.createElement('option');
+                    formOption.value = category.category_id;
+                    formOption.textContent = category.name;
+                    categorySelect.appendChild(formOption);
+                    
+                    // For filter select
+                    const filterOption = document.createElement('option');
+                    filterOption.value = category.category_id;
+                    filterOption.textContent = category.name;
+                    categoryFilter.appendChild(filterOption);
                 });
                 
                 console.log('Categories loaded successfully:', data.categories.length);
@@ -547,9 +581,11 @@ class ProductManager {
         try {
             this.showLoading();
             
-            // Clear search state when loading all products
+            // Clear search and filter state when loading all products
             this.currentSearchTerm = '';
+            this.currentCategoryFilter = '';
             document.getElementById('searchProducts').value = '';
+            document.getElementById('categoryFilter').value = '';
             document.getElementById('searchResults').style.display = 'none';
             
             const response = await fetch(this.apiBase);
@@ -576,18 +612,34 @@ class ProductManager {
 
         // Set new debounce timer (300ms delay)
         this.searchDebounceTimer = setTimeout(() => {
-            this.performSearch(searchTerm);
+            this.currentSearchTerm = searchTerm.trim();
+            this.performFilterSearch();
         }, 300);
     }
 
-    async performSearch(searchTerm) {
+    handleCategoryFilter(categoryId) {
+        this.currentCategoryFilter = categoryId;
+        this.performFilterSearch();
+    }
+
+    async performFilterSearch() {
         try {
-            this.currentSearchTerm = searchTerm.trim();
             this.showLoading();
 
-            const url = this.currentSearchTerm 
-                ? `${this.apiBase}?search=${encodeURIComponent(this.currentSearchTerm)}`
-                : this.apiBase;
+            let url = this.apiBase;
+            const params = new URLSearchParams();
+
+            if (this.currentSearchTerm) {
+                params.append('search', this.currentSearchTerm);
+            }
+
+            if (this.currentCategoryFilter) {
+                params.append('category', this.currentCategoryFilter);
+            }
+
+            if (params.toString()) {
+                url += '?' + params.toString();
+            }
 
             const response = await fetch(url, {
                 method: 'GET',
@@ -598,34 +650,49 @@ class ProductManager {
 
             if (result.success) {
                 this.displayProducts(result.products);
-                this.updateSearchResults(result.total_results, this.currentSearchTerm);
+                this.updateFilterResults(result.total_results, this.currentSearchTerm, this.currentCategoryFilter);
             } else {
-                this.showMessage('Gagal mencari produk', 'error');
+                this.showMessage('Gagal memfilter produk', 'error');
             }
         } catch (error) {
-            console.error('Error searching products:', error);
-            this.showMessage('Terjadi kesalahan saat mencari produk', 'error');
+            console.error('Error filtering products:', error);
+            this.showMessage('Terjadi kesalahan saat memfilter produk', 'error');
         } finally {
             this.hideLoading();
         }
     }
 
-    updateSearchResults(totalResults, searchTerm) {
+    updateFilterResults(totalResults, searchTerm, categoryFilter) {
         const searchResults = document.getElementById('searchResults');
         const searchResultText = document.getElementById('searchResultText');
 
-        if (searchTerm) {
-            searchResultText.textContent = `Ditemukan ${totalResults} produk untuk "${searchTerm}"`;
+        let resultText = `Ditemukan ${totalResults} produk`;
+        
+        if (searchTerm || categoryFilter) {
+            const filters = [];
+            if (searchTerm) filters.push(`pencarian "${searchTerm}"`);
+            if (categoryFilter) {
+                const categorySelect = document.getElementById('categoryFilter');
+                const selectedOption = categorySelect.querySelector(`option[value="${categoryFilter}"]`);
+                if (selectedOption) {
+                    filters.push(`kategori "${selectedOption.textContent}"`);
+                }
+            }
+            resultText += ` untuk ${filters.join(' dan ')}`;
             searchResults.style.display = 'flex';
         } else {
             searchResults.style.display = 'none';
         }
+        
+        searchResultText.textContent = resultText;
     }
 
-    clearSearch() {
+    clearFilters() {
         document.getElementById('searchProducts').value = '';
+        document.getElementById('categoryFilter').value = '';
         document.getElementById('searchResults').style.display = 'none';
         this.currentSearchTerm = '';
+        this.currentCategoryFilter = '';
         this.loadProducts();
     }
 

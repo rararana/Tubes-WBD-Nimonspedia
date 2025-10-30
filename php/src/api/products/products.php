@@ -161,11 +161,15 @@ try {
         } else {
             // Get products
             $searchTerm = isset($_GET['search']) ? $_GET['search'] : '';
+            $categoryId = isset($_GET['category']) ? $_GET['category'] : '';
             
+            // Sanitize inputs
             $searchTerm = substr(trim($searchTerm), 0, 100);
+            $categoryId = !empty($categoryId) ? (int)$categoryId : null;
             
-            if (!empty($searchTerm)) {
-                $products = $product->searchProductsBySeller($sellerId, $searchTerm);
+            // Combined search and category filtering
+            if (!empty($searchTerm) || $categoryId) {
+                $products = $product->filterProductsBySeller($sellerId, $searchTerm, $categoryId);
             } else {
                 $products = $product->getProductsBySeller($sellerId);
             }
@@ -174,6 +178,7 @@ try {
                 'success' => true,
                 'products' => $products,
                 'search_term' => $searchTerm,
+                'category_id' => $categoryId,
                 'total_results' => count($products)
             ]);
         }

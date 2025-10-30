@@ -379,6 +379,60 @@ class Product {
     }
 
     /**
+     * Filter and search products by seller with optional search term and category filter
+     */
+    public function filterProductsBySeller($sellerId, $searchTerm = '', $categoryId = null) {
+        try {
+            // Sanitize inputs
+            $searchTerm = trim($searchTerm);
+            $categoryId = !empty($categoryId) ? (int)$categoryId : null;
+            
+            // Base query
+            $sql = "SELECT DISTINCT p.product_id, p.store_id, p.product_name, p.description, p.price, p.stock, p.main_image_path, 
+                           p.created_at, p.updated_at, s.store_name 
+                    FROM products p 
+                    JOIN stores s ON p.store_id = s.store_id";
+            
+            // Add category join if filtering by category
+            if ($categoryId) {
+                $sql .= " JOIN category_items ci ON p.product_id = ci.product_id";
+            }
+            
+            $sql .= " WHERE s.user_id = :seller_id AND p.deleted_at IS NULL";
+            
+            $params = [':seller_id' => $sellerId];
+            
+            // Add search condition
+            if (!empty($searchTerm)) {
+                $sql .= " AND p.product_name ILIKE :search_term";
+                $params[':search_term'] = '%' . $searchTerm . '%';
+            }
+            
+            // Add category filter condition
+            if ($categoryId) {
+                $sql .= " AND ci.category_id = :category_id";
+                $params[':category_id'] = $categoryId;
+            }
+            
+            $sql .= " ORDER BY p.created_at DESC";
+            
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute($params);
+            
+            $products = $stmt->fetchAll();
+            
+            // Add categories to each product
+            foreach ($products as &$product) {
+                $product['categories'] = $this->getProductCategories($product['product_id']);
+            }
+            
+            return $products;
+        } catch (PDOException $e) {
+            return [];
+        }
+    }
+
+    /**
      * Get product by ID
      */
     public function getProductById($productId, $storeId = null) {
