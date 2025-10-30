@@ -159,17 +159,25 @@ try {
                 ]);
             }
         } else {
-            // Get products
+            // Get products with optional search, category filter, and sorting
             $searchTerm = isset($_GET['search']) ? $_GET['search'] : '';
             $categoryId = isset($_GET['category']) ? $_GET['category'] : '';
+            $sortBy = isset($_GET['sort']) ? $_GET['sort'] : '';
             
             // Sanitize inputs
             $searchTerm = substr(trim($searchTerm), 0, 100);
             $categoryId = !empty($categoryId) ? (int)$categoryId : null;
+            $sortBy = trim($sortBy);
             
-            // Combined search and category filtering
-            if (!empty($searchTerm) || $categoryId) {
-                $products = $product->filterProductsBySeller($sellerId, $searchTerm, $categoryId);
+            // Validate sort parameter
+            $validSorts = ['name_asc', 'name_desc', 'price_asc', 'price_desc', 'stock_asc', 'stock_desc'];
+            if (!empty($sortBy) && !in_array($sortBy, $validSorts)) {
+                $sortBy = '';
+            }
+            
+            // Use filter method for combined search, category filtering, and sorting
+            if (!empty($searchTerm) || $categoryId || !empty($sortBy)) {
+                $products = $product->filterProductsBySeller($sellerId, $searchTerm, $categoryId, $sortBy);
             } else {
                 $products = $product->getProductsBySeller($sellerId);
             }
@@ -179,6 +187,7 @@ try {
                 'products' => $products,
                 'search_term' => $searchTerm,
                 'category_id' => $categoryId,
+                'sort_by' => $sortBy,
                 'total_results' => count($products)
             ]);
         }

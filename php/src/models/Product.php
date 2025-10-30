@@ -379,13 +379,14 @@ class Product {
     }
 
     /**
-     * Filter and search products by seller with optional search term and category filter
+     * Filter and search products
      */
-    public function filterProductsBySeller($sellerId, $searchTerm = '', $categoryId = null) {
+    public function filterProductsBySeller($sellerId, $searchTerm = '', $categoryId = null, $sortBy = '') {
         try {
             // Sanitize inputs
             $searchTerm = trim($searchTerm);
             $categoryId = !empty($categoryId) ? (int)$categoryId : null;
+            $sortBy = trim($sortBy);
             
             // Base query
             $sql = "SELECT DISTINCT p.product_id, p.store_id, p.product_name, p.description, p.price, p.stock, p.main_image_path, 
@@ -414,7 +415,8 @@ class Product {
                 $params[':category_id'] = $categoryId;
             }
             
-            $sql .= " ORDER BY p.created_at DESC";
+            // Add sorting
+            $sql .= $this->buildSortClause($sortBy);
             
             $stmt = $this->db->prepare($sql);
             $stmt->execute($params);
@@ -429,6 +431,28 @@ class Product {
             return $products;
         } catch (PDOException $e) {
             return [];
+        }
+    }
+
+    /**
+     *  ORDER BY
+     */
+    private function buildSortClause($sortBy) {
+        switch ($sortBy) {
+            case 'name_asc':
+                return " ORDER BY p.product_name ASC";
+            case 'name_desc':
+                return " ORDER BY p.product_name DESC";
+            case 'price_asc':
+                return " ORDER BY p.price ASC";
+            case 'price_desc':
+                return " ORDER BY p.price DESC";
+            case 'stock_asc':
+                return " ORDER BY p.stock ASC";
+            case 'stock_desc':
+                return " ORDER BY p.stock DESC";
+            default:
+                return " ORDER BY p.created_at DESC";
         }
     }
 

@@ -111,6 +111,19 @@ $user = getCurrentUser();
                         <!-- Categories will be loaded dynamically -->
                     </select>
                 </div>
+
+                <!-- Sort Filter -->
+                <div class="filter-container">
+                    <select id="sortFilter" class="form-input sort-filter">
+                        <option value="">Urutkan</option>
+                        <option value="name_asc">Nama (A-Z)</option>
+                        <option value="name_desc">Nama (Z-A)</option>
+                        <option value="price_asc">Harga (Termurah)</option>
+                        <option value="price_desc">Harga (Termahal)</option>
+                        <option value="stock_asc">Stok (Sedikit)</option>
+                        <option value="stock_desc">Stok (Banyak)</option>
+                    </select>
+                </div>
             </div>
 
             <!-- Search/Filter Results Info -->
@@ -456,6 +469,7 @@ class ProductManager {
         this.searchDebounceTimer = null;
         this.currentSearchTerm = '';
         this.currentCategoryFilter = '';
+        this.currentSortBy = '';
         this.init();
     }
 
@@ -517,6 +531,11 @@ class ProductManager {
         // Category filter
         document.getElementById('categoryFilter').addEventListener('change', (e) => {
             this.handleCategoryFilter(e.target.value);
+        });
+
+        // Sort filter
+        document.getElementById('sortFilter').addEventListener('change', (e) => {
+            this.handleSortFilter(e.target.value);
         });
 
         // Clear search and filters
@@ -630,6 +649,11 @@ class ProductManager {
         this.performFilterSearch();
     }
 
+    handleSortFilter(sortBy) {
+        this.currentSortBy = sortBy;
+        this.performFilterSearch();
+    }
+
     async performFilterSearch() {
         try {
             this.showLoading();
@@ -645,6 +669,10 @@ class ProductManager {
                 params.append('category', this.currentCategoryFilter);
             }
 
+            if (this.currentSortBy && this.currentSortBy !== 'name_asc') {
+                params.append('sort', this.currentSortBy);
+            }
+
             if (params.toString()) {
                 url += '?' + params.toString();
             }
@@ -652,6 +680,7 @@ class ProductManager {
             console.log('Filter search URL:', url);
             console.log('Search term:', this.currentSearchTerm);
             console.log('Category filter:', this.currentCategoryFilter);
+            console.log('Sort by:', this.currentSortBy);
 
             const response = await fetch(url, {
                 method: 'GET',
@@ -663,7 +692,7 @@ class ProductManager {
 
             if (result.success) {
                 this.displayProducts(result.products);
-                this.updateFilterResults(result.total_results, this.currentSearchTerm, this.currentCategoryFilter);
+                this.updateFilterResults(result.total_results, this.currentSearchTerm, this.currentCategoryFilter, this.currentSortBy);
             } else {
                 this.showMessage('Gagal memfilter produk', 'error');
             }
@@ -675,13 +704,13 @@ class ProductManager {
         }
     }
 
-    updateFilterResults(totalResults, searchTerm, categoryFilter) {
+    updateFilterResults(totalResults, searchTerm, categoryFilter, sortBy) {
         const searchResults = document.getElementById('searchResults');
         const searchResultText = document.getElementById('searchResultText');
 
         let resultText = `Ditemukan ${totalResults} produk`;
         
-        if (searchTerm || categoryFilter) {
+        if (searchTerm || categoryFilter || (sortBy && sortBy !== 'name_asc')) {
             const filters = [];
             if (searchTerm) filters.push(`pencarian "${searchTerm}"`);
             if (categoryFilter) {
@@ -689,6 +718,13 @@ class ProductManager {
                 const selectedOption = categorySelect.querySelector(`option[value="${categoryFilter}"]`);
                 if (selectedOption) {
                     filters.push(`kategori "${selectedOption.textContent}"`);
+                }
+            }
+            if (sortBy && sortBy !== 'name_asc') {
+                const sortSelect = document.getElementById('sortFilter');
+                const selectedOption = sortSelect.querySelector(`option[value="${sortBy}"]`);
+                if (selectedOption) {
+                    filters.push(`diurutkan "${selectedOption.textContent}"`);
                 }
             }
             resultText += ` untuk ${filters.join(' dan ')}`;
@@ -703,9 +739,11 @@ class ProductManager {
     clearFilters() {
         document.getElementById('searchProducts').value = '';
         document.getElementById('categoryFilter').value = '';
+        document.getElementById('sortFilter').value = 'name_asc';
         document.getElementById('searchResults').style.display = 'none';
         this.currentSearchTerm = '';
         this.currentCategoryFilter = '';
+        this.currentSortBy = 'name_asc';
         this.loadProducts();
     }
 

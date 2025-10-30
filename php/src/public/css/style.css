@@ -532,10 +532,11 @@ textarea.form-input {
 }
 
 .filter-container {
-  flex: 0 0 200px;
+  flex: 0 0 180px;
 }
 
-.category-filter {
+.category-filter,
+.sort-filter {
   min-height: auto;
 }
 
@@ -557,7 +558,6 @@ textarea.form-input {
   pointer-events: none;
 }
 
-/* Responsive search-filter container */
 @media (max-width: 768px) {
   .search-filter-container {
     flex-direction: column;
