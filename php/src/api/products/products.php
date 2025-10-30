@@ -112,6 +112,9 @@ try {
             ]);
         }
 
+        // Parse categories
+        $categories = isset($input['categories']) && is_array($input['categories']) ? $input['categories'] : [];
+
         // Create product with the user's own store_id
         $result = $product->create(
             $userStoreId,
@@ -119,7 +122,8 @@ try {
             $input['description'],
             $input['price'],
             $input['stock'],
-            $input['main_image_path'] ?? null
+            $input['main_image_path'] ?? null,
+            $categories
         );
 
         if ($result['success']) {
@@ -155,11 +159,36 @@ try {
                 ]);
             }
         } else {
-            // Get all products for the seller
-            $products = $product->getProductsBySeller($sellerId);
+            // Get products with optional search, category filter, and sorting
+            $searchTerm = isset($_GET['search']) ? $_GET['search'] : '';
+            $categoryId = isset($_GET['category']) ? $_GET['category'] : '';
+            $sortBy = isset($_GET['sort']) ? $_GET['sort'] : '';
+            
+            // Sanitize inputs
+            $searchTerm = substr(trim($searchTerm), 0, 100);
+            $categoryId = !empty($categoryId) ? (int)$categoryId : null;
+            $sortBy = trim($sortBy);
+            
+            // Validate sort parameter
+            $validSorts = ['name_asc', 'name_desc', 'price_asc', 'price_desc', 'stock_asc', 'stock_desc'];
+            if (!empty($sortBy) && !in_array($sortBy, $validSorts)) {
+                $sortBy = '';
+            }
+            
+            // Use filter method for combined search, category filtering, and sorting
+            if (!empty($searchTerm) || $categoryId || !empty($sortBy)) {
+                $products = $product->filterProductsBySeller($sellerId, $searchTerm, $categoryId, $sortBy);
+            } else {
+                $products = $product->getProductsBySeller($sellerId);
+            }
+            
             send_json(200, [
                 'success' => true,
-                'products' => $products
+                'products' => $products,
+                'search_term' => $searchTerm,
+                'category_id' => $categoryId,
+                'sort_by' => $sortBy,
+                'total_results' => count($products)
             ]);
         }
 
@@ -208,6 +237,15 @@ try {
             ]);
         }
 
+        // Parse categories
+        $categories = isset($input['categories']) ? $input['categories'] : null;
+        if ($categories !== null && !is_array($categories)) {
+            send_json(400, [
+                'success' => false,
+                'message' => 'Categories must be an array'
+            ]);
+        }
+
         // Update product
         $result = $product->update(
             $input['product_id'],
@@ -215,7 +253,8 @@ try {
             $input['description'],
             $input['price'],
             $input['stock'],
-            $input['main_image_path'] ?? null
+            $input['main_image_path'] ?? null,
+            $categories
         );
 
         if ($result['success']) {
@@ -273,7 +312,6 @@ try {
         ]);
     }
 } catch (Exception $e) {
-    // Log error
     error_log("Products API Error: " . $e->getMessage() . " in " . $e->getFile() . " on line " . $e->getLine());
     
     send_json(500, [
