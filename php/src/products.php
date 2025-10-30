@@ -24,53 +24,108 @@ $user = getCurrentUser();
         </div>
 
         <!-- Form Tambah/Edit Produk -->
-        <div class="dashboard-card">
+        <div id="productFormCard" class="dashboard-card" style="display: none;">
             <h2 id="form-title">Tambah Produk Baru</h2>
             <form id="productForm" class="product-form">
                 <input type="hidden" id="product_id" name="product_id">
                 
                 <div class="form-row">
                     <div class="form-group">
-                        <label for="product_name">Nama Produk *</label>
-                        <input type="text" id="product_name" name="product_name" required maxlength="200" 
-                               placeholder="Masukkan nama produk">
+                    <label for="product_name">Nama Produk *</label>
+                    <input type="text" id="product_name" name="product_name" class="form-input" required maxlength="200" 
+                           placeholder="Masukkan nama produk">
+                    <div class="input-info">
+                        <small>Maksimal 200 karakter</small>
+                        <small class="char-counter" id="name-counter">0/200</small>
                     </div>
+                    <div class="error-message" id="product_name_error"></div>
+                </div>
                 </div>
 
                 <div class="form-group">
                     <label for="description">Deskripsi Produk *</label>
                     <div id="description" style="height: 150px;"></div>
                     <input type="hidden" id="description_hidden" name="description">
+                    <div class="input-info">
+                        <small>Maksimal 1000 karakter (gunakan editor untuk formatting)</small>
+                        <small class="char-counter" id="description-counter">0/1000</small>
+                    </div>
+                    <div class="error-message" id="description_error"></div>
                 </div>
 
                 <div class="form-row">
                     <div class="form-group">
                         <label for="price">Harga (Rp) *</label>
-                        <input type="number" id="price" name="price" required min="1000" step="1" 
+                        <input type="number" id="price" name="price" class="form-input" required min="1000" step="1" 
                                placeholder="Minimal Rp 1.000">
-                        <small>Harga minimal Rp 1.000</small>
+                        <div class="input-info">
+                            <small>Harga minimal Rp 1.000</small>
+                        </div>
+                        <div class="error-message" id="price_error"></div>
                     </div>
 
                     <div class="form-group">
                         <label for="stock">Stok *</label>
-                        <input type="number" id="stock" name="stock" required min="0" step="1" 
+                        <input type="number" id="stock" name="stock" class="form-input" required min="0" step="1" 
                                placeholder="Jumlah stok">
+                        <div class="input-info">
+                            <small>Stok minimal 0</small>
+                        </div>
+                        <div class="error-message" id="stock_error"></div>
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label for="main_image_path">URL Gambar Produk</label>
-                    <input type="url" id="main_image_path" name="main_image_path" 
-                           placeholder="https://contoh.com/gambar.jpg">
-                    <small>Opsional: Link gambar produk dari internet</small>
+                    <label for="main_image">Foto Produk</label>
+                    
+                    <!-- Current Image Preview -->
+                    <div class="current-image-preview" id="currentImagePreview" style="display: none;">
+                        <label class="current-image-label">Foto saat ini:</label>
+                        <div class="current-image-container">
+                            <img id="currentImg" src="" alt="Current Image">
+                            <div class="current-image-overlay">
+                                <span class="current-image-text">Foto saat ini</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="file-upload-container">
+                        <input type="file" id="main_image" name="main_image" class="file-input" 
+                               accept="image/jpeg,image/jpg,image/png,image/webp">
+                        <label for="main_image" class="file-upload-label">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <span class="file-upload-text">Pilih foto produk atau drag & drop</span>
+                        </label>
+                        
+                        <!-- New Upload Preview -->
+                        <div class="file-upload-preview" id="imagePreview" style="display: none;">
+                            <div class="preview-label">Preview foto baru:</div>
+                            <img id="previewImg" src="" alt="Preview">
+                            <button type="button" class="remove-image" id="removeImage">&times;</button>
+                        </div>
+                    </div>
+                    <div class="input-info">
+                        <small>Format: JPG, JPEG, PNG, WebP. Maksimal 2MB</small>
+                    </div>
+                    <div class="error-message" id="main_image_error"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="categories">Kategori Produk</label>
+                    <select id="categories" name="categories" class="form-input">
+                        <option value="">Pilih kategori (opsional)</option>
+                    </select>
+                    <div class="input-info">
+                        <small>Opsional: Pilih kategori untuk memudahkan pencarian</small>
+                    </div>
                 </div>
 
                 <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">
+                    <button type="submit" id="submitBtn" class="btn btn-primary" disabled>
                         <span id="submit-text">Simpan Produk</span>
                     </button>
-                    <button type="button" id="cancelEdit" class="btn btn-secondary" style="display: none;">
-                        Batal Edit
+                    <button type="button" id="cancelEdit" class="btn btn-secondary">
+                        Batal
                     </button>
                 </div>
             </form>
@@ -80,7 +135,85 @@ $user = getCurrentUser();
         <div class="dashboard-card">
             <div class="card-header-with-action">
                 <h2>Daftar Produk Anda</h2>
-                <button id="refreshProducts" class="btn btn-secondary">Refresh</button>
+                <div class="header-actions">
+                    <button id="addProductBtn" class="btn btn-primary">Tambah Produk</button>
+                    <button id="refreshProducts" class="btn btn-secondary">Refresh</button>
+                </div>
+            </div>
+
+            <!-- Search and Filter Container -->
+            <div class="search-filter-container">
+                <div class="search-filter-wrapper">
+                    <!-- Search Bar -->
+                    <div class="search-section">
+                        <div class="search-input-group">
+                            <div class="search-icon">
+                                <i class="fas fa-search"></i>
+                            </div>
+                            <input type="text" id="searchProducts" class="search-input" 
+                                   placeholder="Cari produk berdasarkan nama..." maxlength="100">
+                            <button type="button" id="clearSearch" class="clear-search-btn" style="display: none;">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filter Section -->
+                    <div class="filter-section">
+                        <div class="filter-group">
+                            <label class="filter-label">
+                                <i class="fas fa-tags"></i>
+                                Kategori
+                            </label>
+                            <div class="select-wrapper">
+                                <select id="categoryFilter" class="filter-select">
+                                    <option value="">Semua Kategori</option>
+                                    <!-- Categories will be loaded dynamically -->
+                                </select>
+                                <i class="fas fa-chevron-down select-arrow"></i>
+                            </div>
+                        </div>
+
+                        <div class="filter-group">
+                            <label class="filter-label">
+                                <i class="fas fa-sort"></i>
+                                Urutkan
+                            </label>
+                            <div class="select-wrapper">
+                                <select id="sortFilter" class="filter-select">
+                                    <option value="">Default</option>
+                                    <option value="name_asc">Nama (A-Z)</option>
+                                    <option value="name_desc">Nama (Z-A)</option>
+                                    <option value="price_asc">Harga (Termurah)</option>
+                                    <option value="price_desc">Harga (Termahal)</option>
+                                    <option value="stock_asc">Stok (Sedikit)</option>
+                                    <option value="stock_desc">Stok (Banyak)</option>
+                                </select>
+                                <i class="fas fa-chevron-down select-arrow"></i>
+                            </div>
+                        </div>
+
+                        <!-- Clear All Filters -->
+                        <button type="button" id="clearAllFilters" class="clear-filters-btn" style="display: none;">
+                            <i class="fas fa-eraser"></i>
+                            Reset Filter
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search/Filter Results Info -->
+            <div id="searchResults" class="search-results-banner" style="display: none;">
+                <div class="search-results-content">
+                    <div class="search-results-info">
+                        <i class="fas fa-filter"></i>
+                        <span id="searchResultText"></span>
+                    </div>
+                    <button id="clearFilters" class="clear-results-btn">
+                        <i class="fas fa-times"></i>
+                        Hapus Filter
+                    </button>
+                </div>
             </div>
             
             <div id="loadingProducts" class="loading-state">
@@ -92,8 +225,11 @@ $user = getCurrentUser();
             </div>
             
             <div id="emptyState" class="empty-state" style="display: none;">
-                <h3>Belum Ada Produk</h3>
-                <p>Anda belum memiliki produk. Mulai dengan menambahkan produk pertama Anda!</p>
+                <h3 id="emptyStateTitle">Belum Ada Produk</h3>
+                <p id="emptyStateMessage">Anda belum memiliki produk. Mulai dengan menambahkan produk pertama Anda!</p>
+                <button id="addProductFromEmpty" class="btn btn-primary" style="margin-top: 15px;">
+                    Tambah Produk Pertama
+                </button>
             </div>
         </div>
     </div>
@@ -182,6 +318,10 @@ $user = getCurrentUser();
     border-radius: 8px;
     overflow: hidden;
     transition: transform 0.2s, box-shadow 0.2s;
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 400px;
 }
 
 .product-card:hover {
@@ -197,21 +337,29 @@ $user = getCurrentUser();
     align-items: center;
     justify-content: center;
     position: relative;
+    flex-shrink: 0;
+    overflow: hidden;
 }
 
 .product-image img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    display: block;
 }
 
 .no-image {
     color: #999;
     font-size: 14px;
+    text-align: center;
+    padding: 20px;
 }
 
 .product-details {
     padding: 15px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
 }
 
 .product-name {
@@ -242,11 +390,14 @@ $user = getCurrentUser();
     color: #666;
     font-size: 14px;
     margin-bottom: 15px;
+    flex: 1;
 }
 
 .product-actions {
     display: flex;
     gap: 8px;
+    margin-top: auto;
+    padding-top: 10px;
 }
 
 .btn-edit, .btn-delete {
@@ -359,6 +510,39 @@ $user = getCurrentUser();
     box-shadow: none;
 }
 
+/* Disabled state for primary button */
+.btn-primary:disabled {
+    background: #bdc3c7;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+    opacity: 0.6;
+}
+
+.btn-secondary:disabled {
+    background: #bdc3c7;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+    opacity: 0.6;
+}
+
+/* Loading spinner */
+.loading-spinner {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    border-top-color: transparent;
+    animation: spin 1s ease-in-out infinite;
+    margin-right: 5px;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
 .message-container {
     position: fixed;
     top: 20px;
@@ -405,6 +589,423 @@ $user = getCurrentUser();
         grid-template-columns: 1fr;
     }
 }
+
+/* Current Image Preview */
+.current-image-preview {
+    margin-bottom: 15px;
+}
+
+.current-image-label {
+    display: block;
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: #333;
+    font-size: 14px;
+}
+
+.current-image-container {
+    position: relative;
+    display: inline-block;
+    max-width: 200px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 2px solid #e1e8ed;
+    background: #f8f9fa;
+}
+
+.current-image-container img {
+    width: 100%;
+    height: auto;
+    max-height: 150px;
+    object-fit: cover;
+    display: block;
+}
+
+.current-image-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 100%);
+    padding: 8px;
+}
+
+.current-image-text {
+    color: white;
+    font-size: 12px;
+    font-weight: 500;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+}
+
+.current-image-container:hover {
+    border-color: #3498db;
+    transform: scale(1.02);
+    transition: all 0.2s ease;
+}
+
+/* File Upload Preview */
+.file-upload-preview {
+    margin-top: 15px;
+}
+
+.file-upload-preview .preview-label {
+    display: block;
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: #333;
+    font-size: 14px;
+}
+
+.file-upload-preview {
+    position: relative;
+}
+
+.file-upload-preview img {
+    width: 100%;
+    height: auto;
+    max-height: 150px;
+    max-width: 200px;
+    object-fit: cover;
+    display: block;
+    border-radius: 8px;
+    border: 2px solid #e1e8ed;
+    background: #f8f9fa;
+    position: relative;
+}
+
+.file-upload-preview .remove-image {
+    position: absolute;
+    top: 24px;
+    right: 8px;
+    background: rgba(231, 76, 60, 0.9);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    line-height: 1;
+    z-index: 10;
+}
+
+.file-upload-preview .remove-image:hover {
+    background: rgba(192, 57, 43, 1);
+    transform: scale(1.1);
+}
+
+.file-upload-preview img::after {
+    content: 'Foto baru';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(to top, rgba(52, 152, 219, 0.8) 0%, transparent 100%);
+    color: white;
+    font-size: 12px;
+    font-weight: 500;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    padding: 8px;
+    border-radius: 0 0 6px 6px;
+}
+
+.file-upload-preview:hover img {
+    transform: scale(1.02);
+    transition: all 0.2s ease;
+}
+
+.search-filter-container {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    padding: 24px;
+    margin-bottom: 24px;
+    border: 1px solid #e8eaed;
+}
+
+.search-filter-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* Search Section */
+.search-section {
+    flex: 1;
+}
+
+.search-input-group {
+    position: relative;
+    display: flex;
+    align-items: center;
+    background: #f8f9fa;
+    border: 2px solid #e8eaed;
+    border-radius: 12px;
+    transition: all 0.3s ease;
+    overflow: hidden;
+}
+
+.search-input-group:focus-within {
+    border-color: #4285f4;
+    box-shadow: 0 0 0 3px rgba(66, 133, 244, 0.1);
+    background: white;
+}
+
+.search-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16px;
+    color: #5f6368;
+    font-size: 16px;
+    transition: color 0.3s ease;
+}
+
+.search-input-group:focus-within .search-icon {
+    color: #4285f4;
+}
+
+.search-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    padding: 16px 8px;
+    font-size: 14px;
+    background: transparent;
+    color: #202124;
+    placeholder-color: #5f6368;
+}
+
+.search-input::placeholder {
+    color: #9aa0a6;
+    font-weight: 400;
+}
+
+.clear-search-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: none;
+    background: none;
+    color: #5f6368;
+    cursor: pointer;
+    border-radius: 8px;
+    margin-right: 8px;
+    transition: all 0.2s ease;
+}
+
+.clear-search-btn:hover {
+    background: #f1f3f4;
+    color: #d73527;
+}
+
+/* Filter Section */
+.filter-section {
+    display: flex;
+    gap: 16px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 180px;
+}
+
+.filter-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #5f6368;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.filter-label i {
+    font-size: 12px;
+    color: #9aa0a6;
+}
+
+.select-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.filter-select {
+    appearance: none;
+    width: 100%;
+    padding: 12px 40px 12px 16px;
+    border: 2px solid #e8eaed;
+    border-radius: 10px;
+    background: white;
+    font-size: 14px;
+    color: #202124;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.filter-select:focus {
+    outline: none;
+    border-color: #4285f4;
+    box-shadow: 0 0 0 3px rgba(66, 133, 244, 0.1);
+}
+
+.filter-select:hover {
+    border-color: #dadce0;
+    background: #f8f9fa;
+}
+
+.select-arrow {
+    position: absolute;
+    right: 12px;
+    pointer-events: none;
+    color: #5f6368;
+    font-size: 12px;
+    transition: transform 0.3s ease;
+}
+
+.filter-select:focus + .select-arrow {
+    transform: rotate(180deg);
+    color: #4285f4;
+}
+
+/* Clear Filters Button */
+.clear-filters-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    border: 2px solid #ea4335;
+    background: white;
+    color: #ea4335;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    align-self: flex-end;
+}
+
+.clear-filters-btn:hover {
+    background: #ea4335;
+    color: white;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(234, 67, 53, 0.3);
+}
+
+/* Search Results Banner */
+.search-results-banner {
+    background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+    border: 1px solid #bbdefb;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    animation: slideDown 0.3s ease;
+}
+
+.search-results-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.search-results-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    color: #1976d2;
+    font-weight: 500;
+}
+
+.search-results-info i {
+    color: #1976d2;
+    font-size: 16px;
+}
+
+.clear-results-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: #1976d2;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.clear-results-btn:hover {
+    background: #1565c0;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(25, 118, 210, 0.3);
+}
+
+/* Responsive Design */
+@media (min-width: 768px) {
+    .search-filter-wrapper {
+        flex-direction: row;
+        align-items: flex-end;
+        gap: 24px;
+    }
+
+    .search-section {
+        flex: 2;
+    }
+
+    .filter-section {
+        flex: 3;
+    }
+}
+
+@media (max-width: 767px) {
+    .search-filter-container {
+        padding: 16px;
+    }
+
+    .filter-section {
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .filter-group {
+        min-width: 100%;
+    }
+
+    .clear-filters-btn {
+        align-self: stretch;
+        justify-content: center;
+    }
+}
+
+/* Animation */
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
 </style>
 
 <script>
@@ -413,7 +1014,13 @@ class ProductManager {
     constructor() {
         this.apiBase = '/api/products/products.php';
         this.currentEditId = null;
+        this.currentDeleteId = null;
+        this.currentImagePath = null;
         this.quill = null;
+        this.searchDebounceTimer = null;
+        this.currentSearchTerm = '';
+        this.currentCategoryFilter = '';
+        this.currentSortBy = '';
         this.init();
     }
 
@@ -435,11 +1042,22 @@ class ProductManager {
         // Bind event listeners
         this.bindEvents();
         
-        // Load products
+        // Load categories and products
+        await this.loadCategories();
         await this.loadProducts();
     }
 
     bindEvents() {
+        // Add Product button
+        document.getElementById('addProductBtn').addEventListener('click', () => {
+            this.showForm();
+        });
+
+        // Add Product from empty state
+        document.getElementById('addProductFromEmpty').addEventListener('click', () => {
+            this.showForm();
+        });
+
         // Form submission
         document.getElementById('productForm').addEventListener('submit', (e) => {
             e.preventDefault();
@@ -448,12 +1066,47 @@ class ProductManager {
 
         // Cancel edit
         document.getElementById('cancelEdit').addEventListener('click', () => {
-            this.resetForm();
+            this.hideForm();
         });
 
         // Refresh products
         document.getElementById('refreshProducts').addEventListener('click', () => {
             this.loadProducts();
+        });
+
+        // Search products with debounce
+        document.getElementById('searchProducts').addEventListener('input', (e) => {
+            this.handleSearch(e.target.value);
+        });
+
+        // Category filter
+        document.getElementById('categoryFilter').addEventListener('change', (e) => {
+            this.handleCategoryFilter(e.target.value);
+        });
+
+        // Sort filter
+        document.getElementById('sortFilter').addEventListener('change', (e) => {
+            this.handleSortFilter(e.target.value);
+        });
+
+        // Clear search and filters
+        document.getElementById('clearFilters').addEventListener('click', () => {
+            this.clearFilters();
+        });
+
+        // Clear search button
+        document.getElementById('clearSearch').addEventListener('click', () => {
+            this.clearSearch();
+        });
+
+        // Clear all filters button
+        document.getElementById('clearAllFilters').addEventListener('click', () => {
+            this.clearAllFilters();
+        });
+
+        // Show/hide clear search button based on input
+        document.getElementById('searchProducts').addEventListener('input', (e) => {
+            this.toggleClearSearchButton(e.target.value);
         });
 
         // Delete modal events
@@ -464,11 +1117,424 @@ class ProductManager {
         document.getElementById('cancelDelete').addEventListener('click', () => {
             this.hideDeleteModal();
         });
+
+        // Form validation events
+        this.bindValidationEvents();
+        
+        // File upload events
+        this.bindFileUploadEvents();
+    }
+
+    bindValidationEvents() {
+        // Product name validation
+        const nameInput = document.getElementById('product_name');
+        const nameCounter = document.getElementById('name-counter');
+        
+        nameInput.addEventListener('input', (e) => {
+            this.updateCharCounter(e.target, nameCounter, 200);
+            this.validateProductName(e.target);
+            this.updateSubmitButton();
+        });
+
+        // Price validation
+        const priceInput = document.getElementById('price');
+        priceInput.addEventListener('input', (e) => {
+            this.validatePrice(e.target);
+            this.updateSubmitButton();
+        });
+
+        priceInput.addEventListener('blur', (e) => {
+            this.validatePrice(e.target);
+            this.updateSubmitButton();
+        });
+
+        // Stock validation
+        const stockInput = document.getElementById('stock');
+        stockInput.addEventListener('input', (e) => {
+            this.validateStock(e.target);
+            this.updateSubmitButton();
+        });
+
+        stockInput.addEventListener('blur', (e) => {
+            this.validateStock(e.target);
+            this.updateSubmitButton();
+        });
+
+        // Description validation
+        this.quill.on('text-change', () => {
+            this.validateDescription();
+            this.updateSubmitButton();
+        });
+    }
+
+    updateSubmitButton() {
+        const submitBtn = document.getElementById('submitBtn');
+        const submitText = document.getElementById('submit-text');
+        
+        // Check if form is valid
+        const isFormValid = this.validateForm();
+        
+        // Enable/disable button based on validation
+        submitBtn.disabled = !isFormValid;
+        
+        // Update button text based on edit mode
+        if (!submitBtn.disabled) {
+            submitText.textContent = this.currentEditId ? 'Update Produk' : 'Simpan Produk';
+        } else {
+            submitText.textContent = 'Lengkapi Form';
+        }
+    }
+
+    setSubmitButtonLoading(isLoading) {
+        const submitBtn = document.getElementById('submitBtn');
+        const submitText = document.getElementById('submit-text');
+        
+        if (isLoading) {
+            submitBtn.disabled = true;
+            submitText.innerHTML = '<span class="loading-spinner"></span>Menyimpan...';
+        } else {
+            // Reset to validation state
+            this.updateSubmitButton();
+        }
+    }
+
+    bindFileUploadEvents() {
+        const fileInput = document.getElementById('main_image');
+        const fileContainer = document.querySelector('.file-upload-container');
+        const preview = document.getElementById('imagePreview');
+        const previewImg = document.getElementById('previewImg');
+        const removeBtn = document.getElementById('removeImage');
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                this.handleFileUpload(file, fileContainer, preview, previewImg);
+            }
+        });
+
+        removeBtn.addEventListener('click', () => {
+            this.removeFileUpload(fileInput, fileContainer, preview);
+        });
+
+        // Drag and drop functionality
+        const label = document.querySelector('.file-upload-label');
+        
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            label.addEventListener(eventName, this.preventDefaults, false);
+        });
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            label.addEventListener(eventName, () => label.classList.add('dragover'), false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            label.addEventListener(eventName, () => label.classList.remove('dragover'), false);
+        });
+
+        label.addEventListener('drop', (e) => {
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                this.handleFileUpload(files[0], fileContainer, preview, previewImg);
+            }
+        });
+    }
+
+    preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+
+    handleFileUpload(file, container, preview, img) {
+        // Validate file
+        const validation = this.validateFile(file);
+        if (!validation.valid) {
+            this.showError('main_image_error', validation.message);
+            return;
+        }
+
+        // Clear any previous errors
+        this.clearError('main_image_error');
+
+        const currentImagePreview = document.getElementById('currentImagePreview');
+        if (currentImagePreview) {
+            currentImagePreview.style.display = 'none';
+        }
+
+        // Create preview for new upload
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            img.src = e.target.result;
+            preview.style.display = 'block';
+            container.classList.add('has-file');
+        };
+        reader.readAsDataURL(file);
+    }
+
+    removeFileUpload(input, container, preview) {
+        input.value = '';
+        preview.style.display = 'none';
+        container.classList.remove('has-file');
+        this.clearError('main_image_error');
+        
+        if (this.currentEditId && this.currentImagePath) {
+            const currentImagePreview = document.getElementById('currentImagePreview');
+            if (currentImagePreview) {
+                currentImagePreview.style.display = 'block';
+            }
+        }
+    }
+
+    validateFile(file) {
+        const maxSize = 2 * 1024 * 1024;
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+
+        if (!allowedTypes.includes(file.type)) {
+            return {
+                valid: false,
+                message: 'Format file tidak didukung. Gunakan JPG, JPEG, PNG, atau WebP.'
+            };
+        }
+
+        if (file.size > maxSize) {
+            return {
+                valid: false,
+                message: 'Ukuran file terlalu besar. Maksimal 2MB.'
+            };
+        }
+
+        return { valid: true };
+    }
+
+    updateCharCounter(input, counter, maxLength) {
+        const length = input.value.length;
+        counter.textContent = `${length}/${maxLength}`;
+        
+        if (length > maxLength * 0.9) {
+            counter.className = 'char-counter danger';
+        } else if (length > maxLength * 0.7) {
+            counter.className = 'char-counter warning';
+        } else {
+            counter.className = 'char-counter';
+        }
+    }
+
+    validateProductName(input) {
+        const value = input.value.trim();
+        const errorElement = 'product_name_error';
+
+        if (!value) {
+            this.showError(errorElement, 'Nama produk wajib diisi');
+            this.setInputState(input, 'error');
+            return false;
+        }
+
+        if (value.length > 200) {
+            this.showError(errorElement, 'Nama produk maksimal 200 karakter');
+            this.setInputState(input, 'error');
+            return false;
+        }
+
+        if (value.length < 3) {
+            this.showError(errorElement, 'Nama produk minimal 3 karakter');
+            this.setInputState(input, 'error');
+            return false;
+        }
+
+        this.clearError(errorElement);
+        this.setInputState(input, 'success');
+        return true;
+    }
+
+    validateDescription() {
+        const text = this.quill.getText().trim();
+        const errorElement = 'description_error';
+        const counter = document.getElementById('description-counter');
+
+        // Update character counter
+        counter.textContent = `${text.length}/1000`;
+        
+        if (text.length > 1000 * 0.9) {
+            counter.className = 'char-counter danger';
+        } else if (text.length > 1000 * 0.7) {
+            counter.className = 'char-counter warning';
+        } else {
+            counter.className = 'char-counter';
+        }
+
+        if (!text) {
+            this.showError(errorElement, 'Deskripsi produk wajib diisi');
+            return false;
+        }
+
+        if (text.length > 1000) {
+            this.showError(errorElement, 'Deskripsi produk maksimal 1000 karakter');
+            return false;
+        }
+
+        if (text.length < 10) {
+            this.showError(errorElement, 'Deskripsi produk minimal 10 karakter');
+            return false;
+        }
+
+        this.clearError(errorElement);
+        return true;
+    }
+
+    validatePrice(input) {
+        const value = parseFloat(input.value);
+        const errorElement = 'price_error';
+
+        if (!input.value) {
+            this.showError(errorElement, 'Harga wajib diisi');
+            this.setInputState(input, 'error');
+            return false;
+        }
+
+        if (isNaN(value) || value < 1000) {
+            this.showError(errorElement, 'Harga minimal Rp 1.000');
+            this.setInputState(input, 'error');
+            return false;
+        }
+
+        if (value > 999999999) {
+            this.showError(errorElement, 'Harga terlalu besar');
+            this.setInputState(input, 'error');
+            return false;
+        }
+
+        this.clearError(errorElement);
+        this.setInputState(input, 'success');
+        return true;
+    }
+
+    validateStock(input) {
+        const value = parseInt(input.value);
+        const errorElement = 'stock_error';
+
+        if (!input.value && input.value !== '0') {
+            this.showError(errorElement, 'Stok wajib diisi');
+            this.setInputState(input, 'error');
+            return false;
+        }
+
+        if (isNaN(value) || value < 0) {
+            this.showError(errorElement, 'Stok minimal 0');
+            this.setInputState(input, 'error');
+            return false;
+        }
+
+        if (value > 999999) {
+            this.showError(errorElement, 'Stok terlalu besar');
+            this.setInputState(input, 'error');
+            return false;
+        }
+
+        this.clearError(errorElement);
+        this.setInputState(input, 'success');
+        return true;
+    }
+
+    showError(elementId, message) {
+        const errorElement = document.getElementById(elementId);
+        if (errorElement) {
+            errorElement.textContent = message;
+            errorElement.style.display = 'flex';
+        }
+    }
+
+    clearError(elementId) {
+        const errorElement = document.getElementById(elementId);
+        if (errorElement) {
+            errorElement.textContent = '';
+            errorElement.style.display = 'none';
+        }
+    }
+
+    setInputState(input, state) {
+        input.classList.remove('error', 'success', 'shake');
+        
+        if (state === 'error') {
+            input.classList.add('error', 'shake');
+        } else if (state === 'success') {
+            input.classList.add('success');
+        }
+    }
+
+    validateForm() {
+        const nameInput = document.getElementById('product_name');
+        const priceInput = document.getElementById('price');
+        const stockInput = document.getElementById('stock');
+
+        const isNameValid = this.validateProductName(nameInput);
+        const isDescValid = this.validateDescription();
+        const isPriceValid = this.validatePrice(priceInput);
+        const isStockValid = this.validateStock(stockInput);
+
+        return isNameValid && isDescValid && isPriceValid && isStockValid;
+    }
+
+    async loadCategories() {
+        try {
+            console.log('Loading categories...');
+            const response = await fetch('/api/categories/categories.php', {
+                method: 'GET',
+                credentials: 'include'
+            });
+            
+            console.log('Categories response status:', response.status);
+            const data = await response.json();
+            console.log('Categories data:', data);
+            
+            if (data.success) {
+                // Populate form category select
+                const categorySelect = document.getElementById('categories');
+                while (categorySelect.children.length > 1) {
+                    categorySelect.removeChild(categorySelect.lastChild);
+                }
+                
+                // Populate filter category select
+                const categoryFilter = document.getElementById('categoryFilter');
+                while (categoryFilter.children.length > 1) {
+                    categoryFilter.removeChild(categoryFilter.lastChild);
+                }
+                
+                // Add category options to both dropdowns
+                data.categories.forEach(category => {
+                    console.log('Adding category:', category);
+                    
+                    // For form select
+                    const formOption = document.createElement('option');
+                    formOption.value = category.category_id;
+                    formOption.textContent = category.name;
+                    categorySelect.appendChild(formOption);
+                    
+                    // For filter select
+                    const filterOption = document.createElement('option');
+                    filterOption.value = category.category_id;
+                    filterOption.textContent = category.name;
+                    categoryFilter.appendChild(filterOption);
+                });
+                
+                console.log('Categories loaded successfully:', data.categories.length);
+            } else {
+                console.warn('Failed to load categories:', data.message);
+            }
+        } catch (error) {
+            console.error('Error loading categories:', error);
+        }
     }
 
     async loadProducts() {
         try {
             this.showLoading();
+            
+            // Clear search and filter state when loading all products
+            this.currentSearchTerm = '';
+            this.currentCategoryFilter = '';
+            document.getElementById('searchProducts').value = '';
+            document.getElementById('categoryFilter').value = '';
+            document.getElementById('searchResults').style.display = 'none';
             
             const response = await fetch(this.apiBase);
             const result = await response.json();
@@ -486,6 +1552,160 @@ class ProductManager {
         }
     }
 
+    handleSearch(searchTerm) {
+        // Clear previous debounce timer
+        if (this.searchDebounceTimer) {
+            clearTimeout(this.searchDebounceTimer);
+        }
+
+        // Update clear search button
+        this.toggleClearSearchButton(searchTerm);
+
+        // Set new debounce timer (300ms delay)
+        this.searchDebounceTimer = setTimeout(() => {
+            this.currentSearchTerm = searchTerm.trim();
+            this.performFilterSearch();
+        }, 300);
+    }
+
+    handleCategoryFilter(categoryId) {
+        this.currentCategoryFilter = categoryId;
+        this.performFilterSearch();
+    }
+
+    handleSortFilter(sortBy) {
+        this.currentSortBy = sortBy;
+        this.performFilterSearch();
+    }
+
+    async performFilterSearch() {
+        try {
+            this.showLoading();
+
+            let url = this.apiBase;
+            const params = new URLSearchParams();
+
+            if (this.currentSearchTerm) {
+                params.append('search', this.currentSearchTerm);
+            }
+
+            if (this.currentCategoryFilter) {
+                params.append('category', this.currentCategoryFilter);
+            }
+
+            if (this.currentSortBy && this.currentSortBy !== 'name_asc') {
+                params.append('sort', this.currentSortBy);
+            }
+
+            if (params.toString()) {
+                url += '?' + params.toString();
+            }
+
+            console.log('Filter search URL:', url);
+            console.log('Search term:', this.currentSearchTerm);
+            console.log('Category filter:', this.currentCategoryFilter);
+            console.log('Sort by:', this.currentSortBy);
+
+            const response = await fetch(url, {
+                method: 'GET',
+                credentials: 'include'
+            });
+
+            const result = await response.json();
+            console.log('Filter search result:', result);
+
+            if (result.success) {
+                this.displayProducts(result.products);
+                this.updateSearchResults();
+                this.showMessage(`Ditemukan ${result.total_results} produk`, 'info');
+            } else {
+                this.showMessage('Gagal memfilter produk', 'error');
+            }
+        } catch (error) {
+            console.error('Error filtering products:', error);
+            this.showMessage('Terjadi kesalahan saat memfilter produk', 'error');
+        } finally {
+            this.hideLoading();
+        }
+    }
+
+    clearFilters() {
+        document.getElementById('searchProducts').value = '';
+        document.getElementById('categoryFilter').value = '';
+        document.getElementById('sortFilter').value = 'name_asc';
+        document.getElementById('searchResults').style.display = 'none';
+        this.currentSearchTerm = '';
+        this.currentCategoryFilter = '';
+        this.currentSortBy = 'name_asc';
+        this.toggleClearSearchButton('');
+        this.toggleClearAllFiltersButton();
+        this.loadProducts();
+    }
+
+    clearSearch() {
+        const searchInput = document.getElementById('searchProducts');
+        searchInput.value = '';
+        searchInput.focus();
+        this.currentSearchTerm = '';
+        this.toggleClearSearchButton('');
+        this.updateSearchResults();
+        this.loadProducts();
+    }
+
+    clearAllFilters() {
+        this.clearFilters();
+    }
+
+    toggleClearSearchButton(value) {
+        const clearBtn = document.getElementById('clearSearch');
+        if (value && value.trim() !== '') {
+            clearBtn.style.display = 'flex';
+        } else {
+            clearBtn.style.display = 'none';
+        }
+    }
+
+    toggleClearAllFiltersButton() {
+        const clearAllBtn = document.getElementById('clearAllFilters');
+        const hasSearch = this.currentSearchTerm && this.currentSearchTerm.trim() !== '';
+        const hasCategory = this.currentCategoryFilter && this.currentCategoryFilter !== '';
+        const hasSort = this.currentSortBy && this.currentSortBy !== '' && this.currentSortBy !== 'name_asc';
+        
+        if (hasSearch || hasCategory || hasSort) {
+            clearAllBtn.style.display = 'flex';
+        } else {
+            clearAllBtn.style.display = 'none';
+        }
+    }
+
+    updateSearchResults() {
+        const searchResults = document.getElementById('searchResults');
+        const searchResultText = document.getElementById('searchResultText');
+        
+        let filters = [];
+        if (this.currentSearchTerm) filters.push(`"${this.currentSearchTerm}"`);
+        if (this.currentCategoryFilter) filters.push(`Kategori: ${this.currentCategoryFilter}`);
+        if (this.currentSortBy && this.currentSortBy !== 'name_asc') {
+            const sortOptions = {
+                'name_desc': 'Nama (Z-A)',
+                'price_asc': 'Harga (Termurah)',
+                'price_desc': 'Harga (Termahal)',
+                'stock_asc': 'Stok (Sedikit)',
+                'stock_desc': 'Stok (Banyak)'
+            };
+            filters.push(`Urut: ${sortOptions[this.currentSortBy] || this.currentSortBy}`);
+        }
+
+        if (filters.length > 0) {
+            searchResultText.textContent = `Filter aktif: ${filters.join(', ')}`;
+            searchResults.style.display = 'block';
+        } else {
+            searchResults.style.display = 'none';
+        }
+        
+        this.toggleClearAllFiltersButton();
+    }
+
     showLoading() {
         document.getElementById('loadingProducts').style.display = 'block';
         document.getElementById('productsList').style.display = 'none';
@@ -494,7 +1714,6 @@ class ProductManager {
 
     hideLoading() {
         document.getElementById('loadingProducts').style.display = 'none';
-        document.getElementById('productsList').style.display = 'grid';
     }
 
     displayProducts(products) {
@@ -503,30 +1722,59 @@ class ProductManager {
 
         if (products.length === 0) {
             container.style.display = 'none';
-            emptyState.style.display = 'block';
+            this.showEmptyState();
             return;
         }
 
         emptyState.style.display = 'none';
+        container.style.display = 'grid';
         container.innerHTML = products.map(product => this.createProductCard(product)).join('');
     }
 
-    // FIX!!! KALAU DIKASIH GAMBAR MASIH ANCUR, HARUS DIBENERIN
+    showEmptyState() {
+        const emptyState = document.getElementById('emptyState');
+        const emptyStateTitle = document.getElementById('emptyStateTitle');
+        const emptyStateMessage = document.getElementById('emptyStateMessage');
+        const addButton = document.getElementById('addProductFromEmpty');
+
+        // Check if any filters are active
+        const hasActiveFilters = this.currentSearchTerm || this.currentCategoryFilter;
+
+        if (hasActiveFilters) {
+            // Show filtered empty state
+            emptyStateTitle.textContent = 'Tidak Ada Produk Ditemukan';
+            emptyStateMessage.textContent = 'Tidak ada produk yang sesuai dengan kriteria pencarian atau filter Anda. Coba ubah kriteria pencarian atau hapus filter.';
+            addButton.style.display = 'none';
+        } else {
+            // Show general empty state
+            emptyStateTitle.textContent = 'Belum Ada Produk';
+            emptyStateMessage.textContent = 'Anda belum memiliki produk. Mulai dengan menambahkan produk pertama Anda!';
+            addButton.style.display = 'inline-block';
+        }
+
+        emptyState.style.display = 'block';
+    }
+
     createProductCard(product) {
         const description = this.stripHtml(product.description);
         const truncatedDesc = description.length > 100 ? description.substring(0, 100) + '...' : description;
 
+        let imageHtml = '';
+        if (product.main_image_path) {
+            imageHtml = `<img src="${product.main_image_path}" alt="${this.escapeHtml(product.product_name)}" onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=&quot;no-image&quot;>Gambar tidak tersedia</div>';">`;
+        } else {
+            imageHtml = '<div class="no-image">Tidak ada gambar</div>';
+        }
+
         return `
             <div class="product-card" data-product-id="${product.product_id}">
                 <div class="product-image">
-                    ${product.main_image_path ? 
-                        `<img src="${product.main_image_path}" alt="${this.escapeHtml(product.product_name)}" onerror="this.parentElement.innerHTML='<div class=\\"no-image\\">Gambar tidak tersedia</div>'">` :
-                        '<div class="no-image">Tidak ada gambar</div>'
-                    }
+                    ${imageHtml}
                 </div>
                 <div class="product-details">
                     <div class="product-name">${this.escapeHtml(product.product_name)}</div>
                     <div class="product-description">${this.escapeHtml(truncatedDesc)}</div>
+                    ${this.renderCategories(product.categories)}
                     <div class="product-price">Rp ${this.formatPrice(product.price)}</div>
                     <div class="product-stock">Stok: ${product.stock}</div>
                     <div class="product-actions">
@@ -544,25 +1792,44 @@ class ProductManager {
 
     async handleFormSubmit() {
         try {
-            const formData = this.getFormData();
-            
-            // Validate form data
-            if (!this.validateFormData(formData)) {
+            // Validate form before proceeding
+            if (!this.validateForm()) {
+                this.showMessage('Mohon perbaiki kesalahan pada form', 'error');
                 return;
             }
 
-            const method = this.currentEditId ? 'PUT' : 'POST';
-            const url = this.apiBase;
+            // Set loading state
+            this.setSubmitButtonLoading(true);
 
-            console.log('Sending request:', { method, url, data: formData });
-
-            const response = await fetch(url, {
-                method: method,
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(formData)
-            });
+            const fileInput = document.getElementById('main_image');
+            const hasFile = fileInput.files.length > 0;
+            
+            let response;
+            if (hasFile || !this.currentEditId) {
+                // Use FormData for new products or when updating with new file
+                const formData = this.getFormDataForUpload();
+                
+                if (this.currentEditId) {
+                    formData.append('_method', 'PUT'); // Indicate this is an update
+                }
+                
+                console.log('Sending FormData request');
+                response = await fetch(this.apiBase, {
+                    method: 'POST',
+                    body: formData
+                });
+            } else {
+                // Use JSON for updates without file changes
+                const jsonData = await this.getFormData();
+                console.log('Sending JSON request for update without file');
+                response = await fetch(this.apiBase, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(jsonData)
+                });
+            }
 
             console.log('Response status:', response.status);
             console.log('Response headers:', response.headers);
@@ -583,7 +1850,7 @@ class ProductManager {
 
             if (result.success) {
                 this.showMessage(result.message, 'success');
-                this.resetForm();
+                this.hideForm();
                 await this.loadProducts();
             } else {
                 this.showMessage(result.message, 'error');
@@ -591,23 +1858,91 @@ class ProductManager {
         } catch (error) {
             console.error('Error submitting form:', error);
             this.showMessage('Terjadi kesalahan saat menyimpan produk', 'error');
+        } finally {
+            // Reset button state
+            this.setSubmitButtonLoading(false);
         }
     }
 
-    getFormData() {
+    getFormDataForUpload() {
+        const categorySelect = document.getElementById('categories');
+        const selectedCategories = Array.from(categorySelect.selectedOptions)
+            .map(option => parseInt(option.value))
+            .filter(value => !isNaN(value));
+
+        const fileInput = document.getElementById('main_image');
+        const imageFile = fileInput.files[0];
+
+        // Use FormData for file uploads
+        const formData = new FormData();
+        
+        formData.append('product_name', document.getElementById('product_name').value.trim());
+        formData.append('description', this.quill.root.innerHTML);
+        formData.append('price', parseInt(document.getElementById('price').value));
+        formData.append('stock', parseInt(document.getElementById('stock').value));
+        formData.append('categories', JSON.stringify(selectedCategories));
+
+        // Add image file if present
+        if (imageFile) {
+            formData.append('main_image', imageFile);
+        } else if (this.currentImagePath) {
+            formData.append('main_image_path', this.currentImagePath);
+        }
+
+        if (this.currentEditId) {
+            formData.append('product_id', this.currentEditId);
+        }
+
+        return formData;
+    }
+
+    async getFormData() {
+        const categorySelect = document.getElementById('categories');
+        const selectedCategories = Array.from(categorySelect.selectedOptions)
+            .map(option => parseInt(option.value))
+            .filter(value => !isNaN(value));
+
+        const fileInput = document.getElementById('main_image');
+        const imageFile = fileInput.files[0];
+
         const formData = {
-            product_name: document.getElementById('product_name').value,
+            product_name: document.getElementById('product_name').value.trim(),
             description: this.quill.root.innerHTML,
             price: parseInt(document.getElementById('price').value),
             stock: parseInt(document.getElementById('stock').value),
-            main_image_path: document.getElementById('main_image_path').value || null
+            main_image_path: this.currentImagePath, // Use current image path if no new image
+            categories: selectedCategories
         };
+
+        // Handle image file if present
+        if (imageFile) {
+            try {
+                const base64 = await this.fileToBase64(imageFile);
+                formData.main_image_base64 = base64;
+                formData.main_image_filename = imageFile.name;
+                formData.main_image_type = imageFile.type;
+                // Clear current image path since we're uploading a new image
+                formData.main_image_path = null;
+            } catch (error) {
+                console.error('Error converting file to base64:', error);
+                throw new Error('Gagal memproses file gambar');
+            }
+        }
 
         if (this.currentEditId) {
             formData.product_id = this.currentEditId;
         }
 
         return formData;
+    }
+
+    fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
     }
 
     validateFormData(data) {
@@ -640,14 +1975,14 @@ class ProductManager {
             const result = await response.json();
 
             if (result.success) {
+                document.getElementById('productFormCard').style.display = 'block';
                 this.populateForm(result.product);
                 document.getElementById('form-title').textContent = 'Edit Produk';
                 document.getElementById('submit-text').textContent = 'Update Produk';
-                document.getElementById('cancelEdit').style.display = 'inline-block';
                 this.currentEditId = productId;
                 
                 // Scroll to form
-                document.getElementById('productForm').scrollIntoView({ behavior: 'smooth' });
+                document.getElementById('productFormCard').scrollIntoView({ behavior: 'smooth' });
             } else {
                 this.showMessage('Gagal memuat data produk', 'error');
             }
@@ -662,18 +1997,56 @@ class ProductManager {
         this.quill.root.innerHTML = product.description;
         document.getElementById('price').value = product.price;
         document.getElementById('stock').value = product.stock;
-        document.getElementById('main_image_path').value = product.main_image_path || '';
+        
+        this.currentImagePath = product.main_image_path;
+        
+        const fileInput = document.getElementById('main_image');
+        const fileContainer = document.querySelector('.file-upload-container');
+        const preview = document.getElementById('imagePreview');
+        this.removeFileUpload(fileInput, fileContainer, preview);
+        
+        // Show current image preview if exists
+        const currentImagePreview = document.getElementById('currentImagePreview');
+        const currentImg = document.getElementById('currentImg');
+        
+        if (product.main_image_path) {
+            currentImg.src = product.main_image_path;
+            currentImagePreview.style.display = 'block';
+            
+            const fileLabel = document.querySelector('.file-upload-label .file-upload-text');
+            fileLabel.textContent = 'Pilih foto baru untuk mengganti foto saat ini';
+        } else {
+            currentImagePreview.style.display = 'none';
+            
+            const fileLabel = document.querySelector('.file-upload-label .file-upload-text');
+            fileLabel.textContent = 'Pilih foto produk atau drag & drop';
+        }
+        
+        // Set selected categories
+        const categorySelect = document.getElementById('categories');
+        Array.from(categorySelect.options).forEach(option => {
+            option.selected = false;
+        });
+        
+        if (product.categories && Array.isArray(product.categories)) {
+            product.categories.forEach(category => {
+                const option = categorySelect.querySelector(`option[value="${category.category_id}"]`);
+                if (option) {
+                    option.selected = true;
+                }
+            });
+        }
+        
+        // Update submit button state after populating form
+        this.updateSubmitButton();
     }
 
     deleteProduct(productId) {
-        // Find product data for display
-        const productCard = document.querySelector(`[data-product-id="${productId}"]`);
-        const productName = productCard ? productCard.querySelector('.product-name').textContent : 'produk ini';
+        console.log('deleteProduct called with ID:', productId);
         
-        document.getElementById('deleteProductName').textContent = productName;
-        
+        // FIX!!! Belum ada confirmation
         this.currentDeleteId = productId;
-        this.showDeleteModal();
+        this.confirmDelete();
     }
 
     showDeleteModal() {
@@ -692,16 +2065,17 @@ class ProductManager {
                 return;
             }
 
-            // Disable delete button and show loading
-            const deleteBtn = document.getElementById('confirmDelete');
-            const originalText = deleteBtn.innerHTML;
-            deleteBtn.disabled = true;
-            deleteBtn.innerHTML = 'Menghapus...';
-
             console.log('Deleting product:', this.currentDeleteId);
+            
+            const deleteUrl = `${this.apiBase}?product_id=${this.currentDeleteId}`;
+            console.log('DELETE URL:', deleteUrl);
 
-            const response = await fetch(`${this.apiBase}?product_id=${this.currentDeleteId}`, {
-                method: 'DELETE'
+            const response = await fetch(deleteUrl, {
+                method: 'DELETE',
+                credentials: 'include', // Include cookies/session
+                headers: {
+                    'Content-Type': 'application/json'
+                }
             });
 
             console.log('Delete response status:', response.status);
@@ -717,9 +2091,10 @@ class ProductManager {
                 console.error('JSON Parse Error:', parseError);
                 console.error('Response was not valid JSON:', responseText);
                 this.showMessage('Server mengembalikan response yang tidak valid', 'error');
-                this.hideDeleteModal();
                 return;
             }
+
+            console.log('Parsed delete result:', result);
 
             if (result.success) {
                 this.showMessage(result.message, 'success');
@@ -728,17 +2103,25 @@ class ProductManager {
                 this.showMessage(result.message, 'error');
             }
 
-            this.hideDeleteModal();
         } catch (error) {
             console.error('Error deleting product:', error);
             this.showMessage('Terjadi kesalahan saat menghapus produk', 'error');
-            this.hideDeleteModal();
         } finally {
-            // Restore delete button
-            const deleteBtn = document.getElementById('confirmDelete');
-            deleteBtn.disabled = false;
-            deleteBtn.innerHTML = 'Ya, Hapus Produk';
+            // Reset current delete ID
+            this.currentDeleteId = null;
         }
+    }
+
+    showForm() {
+        document.getElementById('productFormCard').style.display = 'block';
+        this.resetForm();
+        // Scroll to form
+        document.getElementById('productFormCard').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    hideForm() {
+        document.getElementById('productFormCard').style.display = 'none';
+        this.resetForm();
     }
 
     resetForm() {
@@ -746,8 +2129,55 @@ class ProductManager {
         this.quill.setContents([]);
         document.getElementById('form-title').textContent = 'Tambah Produk Baru';
         document.getElementById('submit-text').textContent = 'Simpan Produk';
-        document.getElementById('cancelEdit').style.display = 'none';
         this.currentEditId = null;
+        this.currentImagePath = null;
+        
+        // Clear category selections
+        const categorySelect = document.getElementById('categories');
+        Array.from(categorySelect.options).forEach(option => {
+            option.selected = false;
+        });
+
+        // Clear validation states
+        this.clearAllErrors();
+        this.clearAllInputStates();
+        
+        // Reset character counters
+        document.getElementById('name-counter').textContent = '0/200';
+        document.getElementById('description-counter').textContent = '0/1000';
+        document.getElementById('name-counter').className = 'char-counter';
+        document.getElementById('description-counter').className = 'char-counter';
+        
+        // Clear file upload
+        const fileContainer = document.querySelector('.file-upload-container');
+        const preview = document.getElementById('imagePreview');
+        this.removeFileUpload(document.getElementById('main_image'), fileContainer, preview);
+        
+        // Hide current image preview
+        const currentImagePreview = document.getElementById('currentImagePreview');
+        currentImagePreview.style.display = 'none';
+        
+        // Reset file upload label text
+        const fileLabel = document.querySelector('.file-upload-label .file-upload-text');
+        fileLabel.textContent = 'Pilih foto produk atau drag & drop';
+        
+        // Update submit button state
+        this.updateSubmitButton();
+    }
+
+    clearAllErrors() {
+        ['product_name_error', 'description_error', 'price_error', 'stock_error', 'main_image_error'].forEach(id => {
+            this.clearError(id);
+        });
+    }
+
+    clearAllInputStates() {
+        ['product_name', 'price', 'stock'].forEach(id => {
+            const input = document.getElementById(id);
+            if (input) {
+                input.classList.remove('error', 'success', 'shake');
+            }
+        });
     }
 
     showMessage(message, type) {
@@ -761,6 +2191,18 @@ class ProductManager {
         setTimeout(() => {
             messageDiv.remove();
         }, 5000);
+    }
+
+    renderCategories(categories) {
+        if (!categories || !Array.isArray(categories) || categories.length === 0) {
+            return '';
+        }
+        
+        const categoryTags = categories.map(category => 
+            `<span class="category-tag">${this.escapeHtml(category.name)}</span>`
+        ).join('');
+        
+        return `<div class="product-categories">${categoryTags}</div>`;
     }
 
     formatPrice(price) {
