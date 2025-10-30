@@ -1,8 +1,13 @@
 <?php
 // src/api/products/products.php
 
-ini_set('display_errors', 0);
-error_reporting(0);
+// Enable error logging for debugging
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
+ini_set('log_errors', 1);
+
+error_log("Products API accessed - Method: " . $_SERVER['REQUEST_METHOD']);
+error_log("Query String: " . ($_SERVER['QUERY_STRING'] ?? 'none'));
 
 ob_start();
 
@@ -467,10 +472,17 @@ try {
     } else if ($_SERVER['REQUEST_METHOD'] === 'DELETE') {
         // Handle DELETE request to delete a product
         
+        error_log("DELETE request received");
+        error_log("Query string: " . ($_SERVER['QUERY_STRING'] ?? 'none'));
+        error_log("GET parameters: " . print_r($_GET, true));
+        
         // Get product_id from query parameter
         $productId = $_GET['product_id'] ?? null;
         
+        error_log("Product ID from GET: " . ($productId ?? 'null'));
+        
         if (!$productId) {
+            error_log("Product ID is missing");
             send_json(400, [
                 'success' => false,
                 'message' => 'Product ID is required'
@@ -478,21 +490,26 @@ try {
         }
 
         if (!is_numeric($productId)) {
+            error_log("Product ID is not numeric: " . $productId);
             send_json(400, [
                 'success' => false,
                 'message' => 'Invalid Product ID'
             ]);
         }
-
+                
         // Delete product
         $result = $product->delete($productId);
+        
+        error_log("Delete result: " . print_r($result, true));
 
         if ($result['success']) {
+            error_log("Delete successful");
             send_json(200, [
                 'success' => true,
                 'message' => 'Product deleted successfully'
             ]);
         } else {
+            error_log("Delete failed: " . $result['message']);
             send_json(400, [
                 'success' => false,
                 'message' => $result['message']
