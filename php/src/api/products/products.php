@@ -6,6 +6,17 @@ error_reporting(0);
 
 ob_start();
 
+// CORS headers
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type, Authorization');
+
+// Handle preflight OPTIONS request
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(200);
+    exit();
+}
+
 // Start session
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -15,6 +26,7 @@ require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../models/Product.php';
 require_once __DIR__ . '/../../middleware/AuthMiddleware.php';
+require_once __DIR__ . '/../../utils/FileUpload.php';
 
 // Cek semua file sudah loaded
 if (!class_exists('Database') || !class_exists('Product') || !class_exists('AuthMiddleware')) {
@@ -32,6 +44,12 @@ function send_json($statusCode, $data) {
     
     http_response_code($statusCode);
     header('Content-Type: application/json');
+    
+    // Add additional CORS headers for JSON response
+    header('Access-Control-Allow-Origin: *');
+    header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
+    header('Access-Control-Allow-Headers: Content-Type, Authorization');
+    
     echo json_encode($data, JSON_UNESCAPED_UNICODE);
     exit();
 }
@@ -68,21 +86,32 @@ try {
 // Handle POST request (create product)
 try {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $input = json_decode(file_get_contents('php://input'), true);
+        // Handle FormData for file uploads
+        $input = $_POST;
         
-        // Check if JSON parsing was successful
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            send_json(400, [
-                'success' => false,
-                'message' => 'Invalid JSON data'
-            ]);
+        // Method Spoofing
+        $isUpdate = isset($input['_method']) && $input['_method'] === 'PUT';
+        
+        // Parse categories from JSON string
+        if (isset($input['categories'])) {
+            $input['categories'] = json_decode($input['categories'], true);
         }
         
-        if (!$input) {
+        if (empty($input)) {
             send_json(400, [
                 'success' => false,
                 'message' => 'No data received'
             ]);
+        }
+
+        // Validate product_id
+        if ($isUpdate) {
+            if (!isset($input['product_id']) || empty($input['product_id'])) {
+                send_json(400, [
+                    'success' => false,
+                    'message' => 'Product ID is required for updates'
+                ]);
+            }
         }
 
         $requiredFields = ['product_name', 'description', 'price', 'stock'];
@@ -153,15 +182,25 @@ try {
 
         // Handle image upload if present
         $imagePath = null;
-        if (isset($input['main_image_base64']) && !empty($input['main_image_base64'])) {
-            $imagePath = $input['main_image_path']; // For now, keep existing logic
-            // TODO: Implement proper file upload handling
-            // $imagePath = handleImageUpload($input['main_image_base64'], $input['main_image_filename'] ?? 'image');
-        } else if (isset($input['main_image_path']) && !empty($input['main_image_path'])) {
-            $imagePath = $input['main_image_path'];
+        if (isset($_FILES['main_image']) && $_FILES['main_image']['error'] === UPLOAD_ERR_OK) {
+            if ($_FILES['main_image']['size'] > 2 * 1024 * 1024) {
+                send_json(400, [
+                    'success' => false,
+                    'message' => 'Ukuran file terlalu besar. Maksimal 2MB.'
+                ]);
+            }
+            
+            $uploadResult = FileUpload::handleImageUpload($_FILES['main_image']);
+            if ($uploadResult['success']) {
+                $imagePath = $uploadResult['file_path'];
+            } else {
+                send_json(400, [
+                    'success' => false,
+                    'message' => $uploadResult['message']
+                ]);
+            }
         }
 
-        // Get the store owned by current user (SECURITY: Don't trust user input for store_id)
         $userStoreId = $product->getStoreIdByUserId($sellerId);
         if (!$userStoreId) {
             send_json(400, [
@@ -173,28 +212,67 @@ try {
         // Parse categories
         $categories = isset($input['categories']) && is_array($input['categories']) ? $input['categories'] : [];
 
-        // Create product with the user's own store_id
-        $result = $product->create(
-            $userStoreId,
-            $productName,
-            $input['description'],
-            $price,
-            $stock,
-            $imagePath,
-            $categories
-        );
+        if ($isUpdate) {
+            $oldImagePath = null;
+            if ($imagePath) {
+                $existingProduct = $product->getProductByIdForSeller($input['product_id'], $sellerId);
+                if ($existingProduct && isset($existingProduct['main_image_path'])) {
+                    $oldImagePath = $existingProduct['main_image_path'];
+                }
+            }
 
-        if ($result['success']) {
-            send_json(201, [
-                'success' => true,
-                'message' => 'Product created successfully',
-                'product' => $result['product']
-            ]);
+            // Update existing product
+            $result = $product->update(
+                $input['product_id'],
+                $productName,
+                $input['description'],
+                $price,
+                $stock,
+                $imagePath,
+                $categories
+            );
+
+            // Delete old file if update was successful
+            if ($result['success'] && $imagePath && $oldImagePath && $oldImagePath !== $imagePath) {
+                FileUpload::deleteFile($oldImagePath);
+            }
+
+            if ($result['success']) {
+                send_json(200, [
+                    'success' => true,
+                    'message' => 'Product updated successfully',
+                    'product' => $result['product']
+                ]);
+            } else {
+                send_json(400, [
+                    'success' => false,
+                    'message' => $result['message']
+                ]);
+            }
         } else {
-            send_json(400, [
-                'success' => false,
-                'message' => $result['message']
-            ]);
+            // Create new product
+            $result = $product->create(
+                $userStoreId,
+                $productName,
+                $input['description'],
+                $price,
+                $stock,
+                $imagePath,
+                $categories
+            );
+
+            if ($result['success']) {
+                send_json(201, [
+                    'success' => true,
+                    'message' => 'Product created successfully',
+                    'product' => $result['product']
+                ]);
+            } else {
+                send_json(400, [
+                    'success' => false,
+                    'message' => $result['message']
+                ]);
+            }
         }
 
     } else if ($_SERVER['REQUEST_METHOD'] === 'GET') {

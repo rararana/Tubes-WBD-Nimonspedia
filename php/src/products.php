@@ -90,7 +90,7 @@ $user = getCurrentUser();
                         </div>
                     </div>
                     <div class="input-info">
-                        <small>Format: JPG, JPEG, PNG, WebP. Maksimal 5MB</small>
+                        <small>Format: JPG, JPEG, PNG, WebP. Maksimal 2MB</small>
                     </div>
                     <div class="error-message" id="main_image_error"></div>
                 </div>
@@ -106,7 +106,7 @@ $user = getCurrentUser();
                 </div>
 
                 <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">
+                    <button type="submit" id="submitBtn" class="btn btn-primary" disabled>
                         <span id="submit-text">Simpan Produk</span>
                     </button>
                     <button type="button" id="cancelEdit" class="btn btn-secondary">
@@ -443,6 +443,39 @@ $user = getCurrentUser();
     box-shadow: none;
 }
 
+/* Disabled state for primary button */
+.btn-primary:disabled {
+    background: #bdc3c7;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+    opacity: 0.6;
+}
+
+.btn-secondary:disabled {
+    background: #bdc3c7;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+    opacity: 0.6;
+}
+
+/* Loading spinner */
+.loading-spinner {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    border-top-color: transparent;
+    animation: spin 1s ease-in-out infinite;
+    margin-right: 5px;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
 .message-container {
     position: fixed;
     top: 20px;
@@ -599,32 +632,69 @@ class ProductManager {
         nameInput.addEventListener('input', (e) => {
             this.updateCharCounter(e.target, nameCounter, 200);
             this.validateProductName(e.target);
+            this.updateSubmitButton();
         });
 
         // Price validation
         const priceInput = document.getElementById('price');
         priceInput.addEventListener('input', (e) => {
             this.validatePrice(e.target);
+            this.updateSubmitButton();
         });
 
         priceInput.addEventListener('blur', (e) => {
             this.validatePrice(e.target);
+            this.updateSubmitButton();
         });
 
         // Stock validation
         const stockInput = document.getElementById('stock');
         stockInput.addEventListener('input', (e) => {
             this.validateStock(e.target);
+            this.updateSubmitButton();
         });
 
         stockInput.addEventListener('blur', (e) => {
             this.validateStock(e.target);
+            this.updateSubmitButton();
         });
 
         // Description validation
         this.quill.on('text-change', () => {
             this.validateDescription();
+            this.updateSubmitButton();
         });
+    }
+
+    updateSubmitButton() {
+        const submitBtn = document.getElementById('submitBtn');
+        const submitText = document.getElementById('submit-text');
+        
+        // Check if form is valid
+        const isFormValid = this.validateForm();
+        
+        // Enable/disable button based on validation
+        submitBtn.disabled = !isFormValid;
+        
+        // Update button text based on edit mode
+        if (!submitBtn.disabled) {
+            submitText.textContent = this.currentEditId ? 'Update Produk' : 'Simpan Produk';
+        } else {
+            submitText.textContent = 'Lengkapi Form';
+        }
+    }
+
+    setSubmitButtonLoading(isLoading) {
+        const submitBtn = document.getElementById('submitBtn');
+        const submitText = document.getElementById('submit-text');
+        
+        if (isLoading) {
+            submitBtn.disabled = true;
+            submitText.innerHTML = '<span class="loading-spinner"></span>Menyimpan...';
+        } else {
+            // Reset to validation state
+            this.updateSubmitButton();
+        }
     }
 
     bindFileUploadEvents() {
@@ -716,7 +786,7 @@ class ProductManager {
         if (file.size > maxSize) {
             return {
                 valid: false,
-                message: 'Ukuran file terlalu besar. Maksimal 5MB.'
+                message: 'Ukuran file terlalu besar. Maksimal 2MB.'
             };
         }
 
@@ -1174,27 +1244,38 @@ class ProductManager {
                 return;
             }
 
-            const submitBtn = document.querySelector('#productForm button[type="submit"]');
-            const submitText = document.getElementById('submit-text');
+            // Set loading state
+            this.setSubmitButtonLoading(true);
+
+            const fileInput = document.getElementById('main_image');
+            const hasFile = fileInput.files.length > 0;
             
-            // Show loading state
-            submitBtn.disabled = true;
-            submitText.innerHTML = '<span class="loading-spinner"></span>Menyimpan...';
-
-            const formData = await this.getFormData();
-            
-            const method = this.currentEditId ? 'PUT' : 'POST';
-            const url = this.apiBase;
-
-            console.log('Sending request:', { method, url, data: formData });
-
-            const response = await fetch(url, {
-                method: method,
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(formData)
-            });
+            let response;
+            if (hasFile || !this.currentEditId) {
+                // Use FormData for new products or when updating with new file
+                const formData = this.getFormDataForUpload();
+                
+                if (this.currentEditId) {
+                    formData.append('_method', 'PUT'); // Indicate this is an update
+                }
+                
+                console.log('Sending FormData request');
+                response = await fetch(this.apiBase, {
+                    method: 'POST',
+                    body: formData
+                });
+            } else {
+                // Use JSON for updates without file changes
+                const jsonData = await this.getFormData();
+                console.log('Sending JSON request for update without file');
+                response = await fetch(this.apiBase, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(jsonData)
+                });
+            }
 
             console.log('Response status:', response.status);
             console.log('Response headers:', response.headers);
@@ -1225,12 +1306,38 @@ class ProductManager {
             this.showMessage('Terjadi kesalahan saat menyimpan produk', 'error');
         } finally {
             // Reset button state
-            const submitBtn = document.querySelector('#productForm button[type="submit"]');
-            const submitText = document.getElementById('submit-text');
-            
-            submitBtn.disabled = false;
-            submitText.innerHTML = this.currentEditId ? 'Update Produk' : 'Simpan Produk';
+            this.setSubmitButtonLoading(false);
         }
+    }
+
+    getFormDataForUpload() {
+        const categorySelect = document.getElementById('categories');
+        const selectedCategories = Array.from(categorySelect.selectedOptions)
+            .map(option => parseInt(option.value))
+            .filter(value => !isNaN(value));
+
+        const fileInput = document.getElementById('main_image');
+        const imageFile = fileInput.files[0];
+
+        // Use FormData for file uploads
+        const formData = new FormData();
+        
+        formData.append('product_name', document.getElementById('product_name').value.trim());
+        formData.append('description', this.quill.root.innerHTML);
+        formData.append('price', parseInt(document.getElementById('price').value));
+        formData.append('stock', parseInt(document.getElementById('stock').value));
+        formData.append('categories', JSON.stringify(selectedCategories));
+
+        // Add image file if present
+        if (imageFile) {
+            formData.append('main_image', imageFile);
+        }
+
+        if (this.currentEditId) {
+            formData.append('product_id', this.currentEditId);
+        }
+
+        return formData;
     }
 
     async getFormData() {
@@ -1332,7 +1439,18 @@ class ProductManager {
         this.quill.root.innerHTML = product.description;
         document.getElementById('price').value = product.price;
         document.getElementById('stock').value = product.stock;
-        document.getElementById('main_image_path').value = product.main_image_path || '';
+        
+        // Clear file input and preview for editing
+        const fileInput = document.getElementById('main_image');
+        const fileContainer = document.querySelector('.file-upload-container');
+        const preview = document.getElementById('imagePreview');
+        this.removeFileUpload(fileInput, fileContainer, preview);
+        
+        // If product has an image, show current image info
+        if (product.main_image_path) {
+            const fileLabel = document.querySelector('.file-upload-label .file-upload-text');
+            fileLabel.textContent = 'Gambar saat ini: ' + (product.main_image_path.split('/').pop() || 'ada gambar') + ' (pilih file baru untuk mengganti)';
+        }
         
         // Set selected categories
         const categorySelect = document.getElementById('categories');
@@ -1348,6 +1466,9 @@ class ProductManager {
                 }
             });
         }
+        
+        // Update submit button state after populating form
+        this.updateSubmitButton();
     }
 
     deleteProduct(productId) {
@@ -1465,6 +1586,13 @@ class ProductManager {
         const fileContainer = document.querySelector('.file-upload-container');
         const preview = document.getElementById('imagePreview');
         this.removeFileUpload(document.getElementById('main_image'), fileContainer, preview);
+        
+        // Reset file upload label text
+        const fileLabel = document.querySelector('.file-upload-label .file-upload-text');
+        fileLabel.textContent = 'Pilih foto produk atau drag & drop';
+        
+        // Update submit button state
+        this.updateSubmitButton();
     }
 
     clearAllErrors() {
