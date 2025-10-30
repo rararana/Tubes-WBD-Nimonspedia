@@ -27,6 +27,8 @@ if (session_status() === PHP_SESSION_NONE) {
     <?php if (isset($useQuill) && $useQuill): ?>
         <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     <?php endif; ?>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
     <?php require_once __DIR__ . '/navbar.php'; ?>

@@ -31,16 +31,26 @@ $user = getCurrentUser();
                 
                 <div class="form-row">
                     <div class="form-group">
-                        <label for="product_name">Nama Produk *</label>
-                        <input type="text" id="product_name" name="product_name" class="form-input" required maxlength="200" 
-                               placeholder="Masukkan nama produk">
+                    <label for="product_name">Nama Produk *</label>
+                    <input type="text" id="product_name" name="product_name" class="form-input" required maxlength="200" 
+                           placeholder="Masukkan nama produk">
+                    <div class="input-info">
+                        <small>Maksimal 200 karakter</small>
+                        <small class="char-counter" id="name-counter">0/200</small>
                     </div>
+                    <div class="error-message" id="product_name_error"></div>
+                </div>
                 </div>
 
                 <div class="form-group">
                     <label for="description">Deskripsi Produk *</label>
                     <div id="description" style="height: 150px;"></div>
                     <input type="hidden" id="description_hidden" name="description">
+                    <div class="input-info">
+                        <small>Maksimal 1000 karakter (gunakan editor untuk formatting)</small>
+                        <small class="char-counter" id="description-counter">0/1000</small>
+                    </div>
+                    <div class="error-message" id="description_error"></div>
                 </div>
 
                 <div class="form-row">
@@ -48,21 +58,41 @@ $user = getCurrentUser();
                         <label for="price">Harga (Rp) *</label>
                         <input type="number" id="price" name="price" class="form-input" required min="1000" step="1" 
                                placeholder="Minimal Rp 1.000">
-                        <small>Harga minimal Rp 1.000</small>
+                        <div class="input-info">
+                            <small>Harga minimal Rp 1.000</small>
+                        </div>
+                        <div class="error-message" id="price_error"></div>
                     </div>
 
                     <div class="form-group">
                         <label for="stock">Stok *</label>
                         <input type="number" id="stock" name="stock" class="form-input" required min="0" step="1" 
                                placeholder="Jumlah stok">
+                        <div class="input-info">
+                            <small>Stok minimal 0</small>
+                        </div>
+                        <div class="error-message" id="stock_error"></div>
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label for="main_image_path">URL Gambar Produk</label>
-                    <input type="url" id="main_image_path" name="main_image_path" class="form-input"
-                           placeholder="https://contoh.com/gambar.jpg">
-                    <small>Opsional: Link gambar produk dari internet</small>
+                    <label for="main_image">Foto Produk</label>
+                    <div class="file-upload-container">
+                        <input type="file" id="main_image" name="main_image" class="file-input" 
+                               accept="image/jpeg,image/jpg,image/png,image/webp">
+                        <label for="main_image" class="file-upload-label">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <span class="file-upload-text">Pilih foto produk atau drag & drop</span>
+                        </label>
+                        <div class="file-upload-preview" id="imagePreview" style="display: none;">
+                            <img id="previewImg" src="" alt="Preview">
+                            <button type="button" class="remove-image" id="removeImage">&times;</button>
+                        </div>
+                    </div>
+                    <div class="input-info">
+                        <small>Format: JPG, JPEG, PNG, WebP. Maksimal 5MB</small>
+                    </div>
+                    <div class="error-message" id="main_image_error"></div>
                 </div>
 
                 <div class="form-group">
@@ -70,7 +100,9 @@ $user = getCurrentUser();
                     <select id="categories" name="categories" class="form-input">
                         <option value="">Pilih kategori (opsional)</option>
                     </select>
-                    <small>Opsional: Anda dapat memilih beberapa kategori dengan Ctrl+Click (Windows/Linux) atau Cmd+Click (Mac)</small>
+                    <div class="input-info">
+                        <small>Opsional: Pilih kategori untuk memudahkan pencarian</small>
+                    </div>
                 </div>
 
                 <div class="form-actions">
@@ -551,6 +583,312 @@ class ProductManager {
         document.getElementById('cancelDelete').addEventListener('click', () => {
             this.hideDeleteModal();
         });
+
+        // Form validation events
+        this.bindValidationEvents();
+        
+        // File upload events
+        this.bindFileUploadEvents();
+    }
+
+    bindValidationEvents() {
+        // Product name validation
+        const nameInput = document.getElementById('product_name');
+        const nameCounter = document.getElementById('name-counter');
+        
+        nameInput.addEventListener('input', (e) => {
+            this.updateCharCounter(e.target, nameCounter, 200);
+            this.validateProductName(e.target);
+        });
+
+        // Price validation
+        const priceInput = document.getElementById('price');
+        priceInput.addEventListener('input', (e) => {
+            this.validatePrice(e.target);
+        });
+
+        priceInput.addEventListener('blur', (e) => {
+            this.validatePrice(e.target);
+        });
+
+        // Stock validation
+        const stockInput = document.getElementById('stock');
+        stockInput.addEventListener('input', (e) => {
+            this.validateStock(e.target);
+        });
+
+        stockInput.addEventListener('blur', (e) => {
+            this.validateStock(e.target);
+        });
+
+        // Description validation
+        this.quill.on('text-change', () => {
+            this.validateDescription();
+        });
+    }
+
+    bindFileUploadEvents() {
+        const fileInput = document.getElementById('main_image');
+        const fileContainer = document.querySelector('.file-upload-container');
+        const preview = document.getElementById('imagePreview');
+        const previewImg = document.getElementById('previewImg');
+        const removeBtn = document.getElementById('removeImage');
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                this.handleFileUpload(file, fileContainer, preview, previewImg);
+            }
+        });
+
+        removeBtn.addEventListener('click', () => {
+            this.removeFileUpload(fileInput, fileContainer, preview);
+        });
+
+        // Drag and drop functionality
+        const label = document.querySelector('.file-upload-label');
+        
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            label.addEventListener(eventName, this.preventDefaults, false);
+        });
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            label.addEventListener(eventName, () => label.classList.add('dragover'), false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            label.addEventListener(eventName, () => label.classList.remove('dragover'), false);
+        });
+
+        label.addEventListener('drop', (e) => {
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                this.handleFileUpload(files[0], fileContainer, preview, previewImg);
+            }
+        });
+    }
+
+    preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+
+    handleFileUpload(file, container, preview, img) {
+        // Validate file
+        const validation = this.validateFile(file);
+        if (!validation.valid) {
+            this.showError('main_image_error', validation.message);
+            return;
+        }
+
+        // Clear any previous errors
+        this.clearError('main_image_error');
+
+        // Create preview
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            img.src = e.target.result;
+            preview.style.display = 'block';
+            container.classList.add('has-file');
+        };
+        reader.readAsDataURL(file);
+    }
+
+    removeFileUpload(input, container, preview) {
+        input.value = '';
+        preview.style.display = 'none';
+        container.classList.remove('has-file');
+        this.clearError('main_image_error');
+    }
+
+    validateFile(file) {
+        const maxSize = 2 * 1024 * 1024;
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+
+        if (!allowedTypes.includes(file.type)) {
+            return {
+                valid: false,
+                message: 'Format file tidak didukung. Gunakan JPG, JPEG, PNG, atau WebP.'
+            };
+        }
+
+        if (file.size > maxSize) {
+            return {
+                valid: false,
+                message: 'Ukuran file terlalu besar. Maksimal 5MB.'
+            };
+        }
+
+        return { valid: true };
+    }
+
+    updateCharCounter(input, counter, maxLength) {
+        const length = input.value.length;
+        counter.textContent = `${length}/${maxLength}`;
+        
+        if (length > maxLength * 0.9) {
+            counter.className = 'char-counter danger';
+        } else if (length > maxLength * 0.7) {
+            counter.className = 'char-counter warning';
+        } else {
+            counter.className = 'char-counter';
+        }
+    }
+
+    validateProductName(input) {
+        const value = input.value.trim();
+        const errorElement = 'product_name_error';
+
+        if (!value) {
+            this.showError(errorElement, 'Nama produk wajib diisi');
+            this.setInputState(input, 'error');
+            return false;
+        }
+
+        if (value.length > 200) {
+            this.showError(errorElement, 'Nama produk maksimal 200 karakter');
+            this.setInputState(input, 'error');
+            return false;
+        }
+
+        if (value.length < 3) {
+            this.showError(errorElement, 'Nama produk minimal 3 karakter');
+            this.setInputState(input, 'error');
+            return false;
+        }
+
+        this.clearError(errorElement);
+        this.setInputState(input, 'success');
+        return true;
+    }
+
+    validateDescription() {
+        const text = this.quill.getText().trim();
+        const errorElement = 'description_error';
+        const counter = document.getElementById('description-counter');
+
+        // Update character counter
+        counter.textContent = `${text.length}/1000`;
+        
+        if (text.length > 1000 * 0.9) {
+            counter.className = 'char-counter danger';
+        } else if (text.length > 1000 * 0.7) {
+            counter.className = 'char-counter warning';
+        } else {
+            counter.className = 'char-counter';
+        }
+
+        if (!text) {
+            this.showError(errorElement, 'Deskripsi produk wajib diisi');
+            return false;
+        }
+
+        if (text.length > 1000) {
+            this.showError(errorElement, 'Deskripsi produk maksimal 1000 karakter');
+            return false;
+        }
+
+        if (text.length < 10) {
+            this.showError(errorElement, 'Deskripsi produk minimal 10 karakter');
+            return false;
+        }
+
+        this.clearError(errorElement);
+        return true;
+    }
+
+    validatePrice(input) {
+        const value = parseFloat(input.value);
+        const errorElement = 'price_error';
+
+        if (!input.value) {
+            this.showError(errorElement, 'Harga wajib diisi');
+            this.setInputState(input, 'error');
+            return false;
+        }
+
+        if (isNaN(value) || value < 1000) {
+            this.showError(errorElement, 'Harga minimal Rp 1.000');
+            this.setInputState(input, 'error');
+            return false;
+        }
+
+        if (value > 999999999) {
+            this.showError(errorElement, 'Harga terlalu besar');
+            this.setInputState(input, 'error');
+            return false;
+        }
+
+        this.clearError(errorElement);
+        this.setInputState(input, 'success');
+        return true;
+    }
+
+    validateStock(input) {
+        const value = parseInt(input.value);
+        const errorElement = 'stock_error';
+
+        if (!input.value && input.value !== '0') {
+            this.showError(errorElement, 'Stok wajib diisi');
+            this.setInputState(input, 'error');
+            return false;
+        }
+
+        if (isNaN(value) || value < 0) {
+            this.showError(errorElement, 'Stok minimal 0');
+            this.setInputState(input, 'error');
+            return false;
+        }
+
+        if (value > 999999) {
+            this.showError(errorElement, 'Stok terlalu besar');
+            this.setInputState(input, 'error');
+            return false;
+        }
+
+        this.clearError(errorElement);
+        this.setInputState(input, 'success');
+        return true;
+    }
+
+    showError(elementId, message) {
+        const errorElement = document.getElementById(elementId);
+        if (errorElement) {
+            errorElement.textContent = message;
+            errorElement.style.display = 'flex';
+        }
+    }
+
+    clearError(elementId) {
+        const errorElement = document.getElementById(elementId);
+        if (errorElement) {
+            errorElement.textContent = '';
+            errorElement.style.display = 'none';
+        }
+    }
+
+    setInputState(input, state) {
+        input.classList.remove('error', 'success', 'shake');
+        
+        if (state === 'error') {
+            input.classList.add('error', 'shake');
+        } else if (state === 'success') {
+            input.classList.add('success');
+        }
+    }
+
+    validateForm() {
+        const nameInput = document.getElementById('product_name');
+        const priceInput = document.getElementById('price');
+        const stockInput = document.getElementById('stock');
+
+        const isNameValid = this.validateProductName(nameInput);
+        const isDescValid = this.validateDescription();
+        const isPriceValid = this.validatePrice(priceInput);
+        const isStockValid = this.validateStock(stockInput);
+
+        return isNameValid && isDescValid && isPriceValid && isStockValid;
     }
 
     async loadCategories() {
@@ -830,13 +1168,21 @@ class ProductManager {
 
     async handleFormSubmit() {
         try {
-            const formData = this.getFormData();
-            
-            // Validate form data
-            if (!this.validateFormData(formData)) {
+            // Validate form before proceeding
+            if (!this.validateForm()) {
+                this.showMessage('Mohon perbaiki kesalahan pada form', 'error');
                 return;
             }
 
+            const submitBtn = document.querySelector('#productForm button[type="submit"]');
+            const submitText = document.getElementById('submit-text');
+            
+            // Show loading state
+            submitBtn.disabled = true;
+            submitText.innerHTML = '<span class="loading-spinner"></span>Menyimpan...';
+
+            const formData = await this.getFormData();
+            
             const method = this.currentEditId ? 'PUT' : 'POST';
             const url = this.apiBase;
 
@@ -877,29 +1223,61 @@ class ProductManager {
         } catch (error) {
             console.error('Error submitting form:', error);
             this.showMessage('Terjadi kesalahan saat menyimpan produk', 'error');
+        } finally {
+            // Reset button state
+            const submitBtn = document.querySelector('#productForm button[type="submit"]');
+            const submitText = document.getElementById('submit-text');
+            
+            submitBtn.disabled = false;
+            submitText.innerHTML = this.currentEditId ? 'Update Produk' : 'Simpan Produk';
         }
     }
 
-    getFormData() {
+    async getFormData() {
         const categorySelect = document.getElementById('categories');
         const selectedCategories = Array.from(categorySelect.selectedOptions)
             .map(option => parseInt(option.value))
             .filter(value => !isNaN(value));
 
+        const fileInput = document.getElementById('main_image');
+        const imageFile = fileInput.files[0];
+
         const formData = {
-            product_name: document.getElementById('product_name').value,
+            product_name: document.getElementById('product_name').value.trim(),
             description: this.quill.root.innerHTML,
             price: parseInt(document.getElementById('price').value),
             stock: parseInt(document.getElementById('stock').value),
-            main_image_path: document.getElementById('main_image_path').value || null,
+            main_image_path: null, // Will handle file upload separately
             categories: selectedCategories
         };
+
+        // Handle image file if present
+        if (imageFile) {
+            try {
+                const base64 = await this.fileToBase64(imageFile);
+                formData.main_image_base64 = base64;
+                formData.main_image_filename = imageFile.name;
+                formData.main_image_type = imageFile.type;
+            } catch (error) {
+                console.error('Error converting file to base64:', error);
+                throw new Error('Gagal memproses file gambar');
+            }
+        }
 
         if (this.currentEditId) {
             formData.product_id = this.currentEditId;
         }
 
         return formData;
+    }
+
+    fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
     }
 
     validateFormData(data) {
@@ -1071,6 +1449,36 @@ class ProductManager {
         const categorySelect = document.getElementById('categories');
         Array.from(categorySelect.options).forEach(option => {
             option.selected = false;
+        });
+
+        // Clear validation states
+        this.clearAllErrors();
+        this.clearAllInputStates();
+        
+        // Reset character counters
+        document.getElementById('name-counter').textContent = '0/200';
+        document.getElementById('description-counter').textContent = '0/1000';
+        document.getElementById('name-counter').className = 'char-counter';
+        document.getElementById('description-counter').className = 'char-counter';
+        
+        // Clear file upload
+        const fileContainer = document.querySelector('.file-upload-container');
+        const preview = document.getElementById('imagePreview');
+        this.removeFileUpload(document.getElementById('main_image'), fileContainer, preview);
+    }
+
+    clearAllErrors() {
+        ['product_name_error', 'description_error', 'price_error', 'stock_error', 'main_image_error'].forEach(id => {
+            this.clearError(id);
+        });
+    }
+
+    clearAllInputStates() {
+        ['product_name', 'price', 'stock'].forEach(id => {
+            const input = document.getElementById(id);
+            if (input) {
+                input.classList.remove('error', 'success', 'shake');
+            }
         });
     }
 

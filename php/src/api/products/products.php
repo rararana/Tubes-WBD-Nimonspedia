@@ -95,12 +95,70 @@ try {
             }
         }
 
+        // Validate product name
+        $productName = trim($input['product_name']);
+        if (strlen($productName) < 3) {
+            send_json(400, [
+                'success' => false,
+                'message' => 'Nama produk minimal 3 karakter'
+            ]);
+        }
+        if (strlen($productName) > 200) {
+            send_json(400, [
+                'success' => false,
+                'message' => 'Nama produk maksimal 200 karakter'
+            ]);
+        }
+
+        // Validate description
+        $description = trim(strip_tags($input['description']));
+        if (strlen($description) < 10) {
+            send_json(400, [
+                'success' => false,
+                'message' => 'Deskripsi produk minimal 10 karakter'
+            ]);
+        }
+        if (strlen($description) > 1000) {
+            send_json(400, [
+                'success' => false,
+                'message' => 'Deskripsi produk maksimal 1000 karakter'
+            ]);
+        }
+
         // Additional validation for numeric fields
         if (!is_numeric($input['price']) || !is_numeric($input['stock'])) {
             send_json(400, [
                 'success' => false,
                 'message' => 'Price and stock must be numeric'
             ]);
+        }
+
+        // Validate price
+        $price = (int)$input['price'];
+        if ($price < 1000) {
+            send_json(400, [
+                'success' => false,
+                'message' => 'Harga minimal Rp 1.000'
+            ]);
+        }
+
+        // Validate stock
+        $stock = (int)$input['stock'];
+        if ($stock < 0) {
+            send_json(400, [
+                'success' => false,
+                'message' => 'Stok minimal 0'
+            ]);
+        }
+
+        // Handle image upload if present
+        $imagePath = null;
+        if (isset($input['main_image_base64']) && !empty($input['main_image_base64'])) {
+            $imagePath = $input['main_image_path']; // For now, keep existing logic
+            // TODO: Implement proper file upload handling
+            // $imagePath = handleImageUpload($input['main_image_base64'], $input['main_image_filename'] ?? 'image');
+        } else if (isset($input['main_image_path']) && !empty($input['main_image_path'])) {
+            $imagePath = $input['main_image_path'];
         }
 
         // Get the store owned by current user (SECURITY: Don't trust user input for store_id)
@@ -118,11 +176,11 @@ try {
         // Create product with the user's own store_id
         $result = $product->create(
             $userStoreId,
-            $input['product_name'],
+            $productName,
             $input['description'],
-            $input['price'],
-            $input['stock'],
-            $input['main_image_path'] ?? null,
+            $price,
+            $stock,
+            $imagePath,
             $categories
         );
 
@@ -229,12 +287,68 @@ try {
             }
         }
 
+        // Validate product name
+        $productName = trim($input['product_name']);
+        if (strlen($productName) < 3) {
+            send_json(400, [
+                'success' => false,
+                'message' => 'Nama produk minimal 3 karakter'
+            ]);
+        }
+        if (strlen($productName) > 200) {
+            send_json(400, [
+                'success' => false,
+                'message' => 'Nama produk maksimal 200 karakter'
+            ]);
+        }
+
+        // Validate description
+        $description = trim(strip_tags($input['description']));
+        if (strlen($description) < 10) {
+            send_json(400, [
+                'success' => false,
+                'message' => 'Deskripsi produk minimal 10 karakter'
+            ]);
+        }
+        if (strlen($description) > 1000) {
+            send_json(400, [
+                'success' => false,
+                'message' => 'Deskripsi produk maksimal 1000 karakter'
+            ]);
+        }
+
         // Validation for numeric fields
         if (!is_numeric($input['price']) || !is_numeric($input['stock'])) {
             send_json(400, [
                 'success' => false,
                 'message' => 'Price and stock must be numeric'
             ]);
+        }
+
+        // Validate price
+        $price = (int)$input['price'];
+        if ($price < 1000) {
+            send_json(400, [
+                'success' => false,
+                'message' => 'Harga minimal Rp 1.000'
+            ]);
+        }
+
+        // Validate stock
+        $stock = (int)$input['stock'];
+        if ($stock < 0) {
+            send_json(400, [
+                'success' => false,
+                'message' => 'Stok minimal 0'
+            ]);
+        }
+
+        // Handle image upload if present
+        $imagePath = null;
+        if (isset($input['main_image_base64']) && !empty($input['main_image_base64'])) {
+            $imagePath = $input['main_image_path']; // For now, keep existing logic
+        } else if (isset($input['main_image_path']) && !empty($input['main_image_path'])) {
+            $imagePath = $input['main_image_path'];
         }
 
         // Parse categories
@@ -249,11 +363,11 @@ try {
         // Update product
         $result = $product->update(
             $input['product_id'],
-            $input['product_name'],
+            $productName,
             $input['description'],
-            $input['price'],
-            $input['stock'],
-            $input['main_image_path'] ?? null,
+            $price,
+            $stock,
+            $imagePath,
             $categories
         );
 
