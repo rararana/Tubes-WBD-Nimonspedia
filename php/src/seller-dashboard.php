@@ -1,8 +1,8 @@
 <?php
 $pageTitle = 'Dashboard Seller';
 $pageCSS = ['dashboard']; // Load dashboard CSS
-require_once $_SERVER['DOCUMENT_ROOT'] . '/components/header.php';
-require_once $_SERVER['DOCUMENT_ROOT'] . '/utils/auth.php';
+require_once __DIR__ . '/components/header.php';
+require_once __DIR__ . '/utils/auth.php';
 
 // Require seller authentication
 requireRole('SELLER');
@@ -70,5 +70,5 @@ $user = getCurrentUser();
 </main>
 
 <?php
-require_once $_SERVER['DOCUMENT_ROOT'] . '/components/footer.php';
+require_once __DIR__ . '/components/footer.php';
 ?>

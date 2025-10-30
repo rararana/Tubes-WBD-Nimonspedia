@@ -2,8 +2,8 @@
 $pageTitle = 'Daftar';
 $pageCSS = ['auth', 'register']; // Load auth and register page CSS
 $useQuill = true; // Load Quill.js for rich text editor
-require_once $_SERVER['DOCUMENT_ROOT'] . '/components/header.php';
-require_once $_SERVER['DOCUMENT_ROOT'] . '/utils/auth.php';
+require_once __DIR__ . '/components/header.php';
+require_once __DIR__ . '/utils/auth.php';
 
 // Redirect if already logged in
 redirectIfAuthenticated();
@@ -179,5 +179,5 @@ $additionalJS = [
     'https://cdn.quilljs.com/1.3.6/quill.min.js',
     '/public/js/register.js'
 ];
-require_once $_SERVER['DOCUMENT_ROOT'] . '/components/footer.php';
+require_once __DIR__ . '/components/footer.php';
 ?>
