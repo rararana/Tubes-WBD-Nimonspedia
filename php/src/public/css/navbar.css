@@ -56,6 +56,24 @@
   color: var(--primary-color);
 }
 
+/* Cart Badge */
+.cart-badge {
+  display: inline-block;
+  background-color: #ef4444;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 10px;
+  min-width: 18px;
+  text-align: center;
+  margin-left: 4px;
+}
+
+.cart-badge:empty {
+  display: none;
+}
+
 .btn-login {
   color: var(--primary-color);
   border: 1px solid var(--primary-color);
