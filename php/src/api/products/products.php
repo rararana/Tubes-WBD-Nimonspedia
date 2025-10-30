@@ -199,6 +199,8 @@ try {
                     'message' => $uploadResult['message']
                 ]);
             }
+        } else if (isset($input['main_image_path']) && !empty($input['main_image_path'])) {
+            $imagePath = $input['main_image_path'];
         }
 
         $userStoreId = $product->getStoreIdByUserId($sellerId);

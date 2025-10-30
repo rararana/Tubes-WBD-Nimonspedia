@@ -530,6 +530,8 @@ class ProductManager {
     constructor() {
         this.apiBase = '/api/products/products.php';
         this.currentEditId = null;
+        this.currentDeleteId = null;
+        this.currentImagePath = null;
         this.quill = null;
         this.searchDebounceTimer = null;
         this.currentSearchTerm = '';
@@ -1331,6 +1333,8 @@ class ProductManager {
         // Add image file if present
         if (imageFile) {
             formData.append('main_image', imageFile);
+        } else if (this.currentImagePath) {
+            formData.append('main_image_path', this.currentImagePath);
         }
 
         if (this.currentEditId) {
@@ -1354,7 +1358,7 @@ class ProductManager {
             description: this.quill.root.innerHTML,
             price: parseInt(document.getElementById('price').value),
             stock: parseInt(document.getElementById('stock').value),
-            main_image_path: null, // Will handle file upload separately
+            main_image_path: this.currentImagePath, // Use current image path if no new image
             categories: selectedCategories
         };
 
@@ -1365,6 +1369,8 @@ class ProductManager {
                 formData.main_image_base64 = base64;
                 formData.main_image_filename = imageFile.name;
                 formData.main_image_type = imageFile.type;
+                // Clear current image path since we're uploading a new image
+                formData.main_image_path = null;
             } catch (error) {
                 console.error('Error converting file to base64:', error);
                 throw new Error('Gagal memproses file gambar');
@@ -1440,13 +1446,13 @@ class ProductManager {
         document.getElementById('price').value = product.price;
         document.getElementById('stock').value = product.stock;
         
-        // Clear file input and preview for editing
+        this.currentImagePath = product.main_image_path;
+        
         const fileInput = document.getElementById('main_image');
         const fileContainer = document.querySelector('.file-upload-container');
         const preview = document.getElementById('imagePreview');
         this.removeFileUpload(fileInput, fileContainer, preview);
         
-        // If product has an image, show current image info
         if (product.main_image_path) {
             const fileLabel = document.querySelector('.file-upload-label .file-upload-text');
             fileLabel.textContent = 'Gambar saat ini: ' + (product.main_image_path.split('/').pop() || 'ada gambar') + ' (pilih file baru untuk mengganti)';
@@ -1565,6 +1571,7 @@ class ProductManager {
         document.getElementById('form-title').textContent = 'Tambah Produk Baru';
         document.getElementById('submit-text').textContent = 'Simpan Produk';
         this.currentEditId = null;
+        this.currentImagePath = null;
         
         // Clear category selections
         const categorySelect = document.getElementById('categories');
