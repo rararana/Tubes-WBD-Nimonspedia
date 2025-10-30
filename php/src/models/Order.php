@@ -1,0 +1,501 @@
+<?php
+
+require_once __DIR__ . '/../config/database.php';
+
+class Order
+{
+    private $db;
+
+    public function __construct()
+    {
+        $this->db = Database::getInstance()->getConnection();
+    }
+
+    /**
+     * Create a new order from cart items (grouped by store)
+     */
+    public function createOrder($buyerId, $storeId, $shippingAddress)
+    {
+        try {
+            $this->db->beginTransaction();
+
+            // Get cart items for this store
+            $cartQuery = "
+                SELECT 
+                    ci.cart_item_id,
+                    ci.product_id,
+                    ci.quantity,
+                    p.price,
+                    p.stock,
+                    p.product_name
+                FROM cart_items ci
+                INNER JOIN products p ON ci.product_id = p.product_id
+                WHERE ci.buyer_id = :buyer_id
+                AND p.store_id = :store_id
+                AND p.deleted_at IS NULL
+            ";
+
+            $stmt = $this->db->prepare($cartQuery);
+            $stmt->bindParam(':buyer_id', $buyerId, PDO::PARAM_INT);
+            $stmt->bindParam(':store_id', $storeId, PDO::PARAM_INT);
+            $stmt->execute();
+            $cartItems = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            if (empty($cartItems)) {
+                $this->db->rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'Tidak ada item untuk toko ini di keranjang'
+                ];
+            }
+
+            // Check stock availability and calculate total
+            $totalPrice = 0;
+            foreach ($cartItems as $item) {
+                if ($item['stock'] < $item['quantity']) {
+                    $this->db->rollBack();
+                    return [
+                        'success' => false,
+                        'message' => "Stok tidak mencukupi untuk produk: {$item['product_name']}"
+                    ];
+                }
+                $totalPrice += $item['quantity'] * $item['price'];
+            }
+
+            // Check buyer balance
+            $balanceQuery = "SELECT balance FROM users WHERE user_id = :buyer_id";
+            $stmt = $this->db->prepare($balanceQuery);
+            $stmt->bindParam(':buyer_id', $buyerId, PDO::PARAM_INT);
+            $stmt->execute();
+            $buyer = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if ($buyer['balance'] < $totalPrice) {
+                $this->db->rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'Saldo tidak mencukupi'
+                ];
+            }
+
+            // Create order
+            $orderQuery = "
+                INSERT INTO orders (buyer_id, store_id, total_price, shipping_address, status)
+                VALUES (:buyer_id, :store_id, :total_price, :shipping_address, 'waiting_approval')
+                RETURNING order_id
+            ";
+
+            $stmt = $this->db->prepare($orderQuery);
+            $stmt->bindParam(':buyer_id', $buyerId, PDO::PARAM_INT);
+            $stmt->bindParam(':store_id', $storeId, PDO::PARAM_INT);
+            $stmt->bindParam(':total_price', $totalPrice, PDO::PARAM_INT);
+            $stmt->bindParam(':shipping_address', $shippingAddress, PDO::PARAM_STR);
+            $stmt->execute();
+            $result = $stmt->fetch(PDO::FETCH_ASSOC);
+            $orderId = $result['order_id'];
+
+            // Create order items
+            foreach ($cartItems as $item) {
+                $orderItemQuery = "
+                    INSERT INTO order_items (order_id, product_id, quantity, price_at_order)
+                    VALUES (:order_id, :product_id, :quantity, :price_at_order)
+                ";
+
+                $stmt = $this->db->prepare($orderItemQuery);
+                $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
+                $stmt->bindParam(':product_id', $item['product_id'], PDO::PARAM_INT);
+                $stmt->bindParam(':quantity', $item['quantity'], PDO::PARAM_INT);
+                $stmt->bindParam(':price_at_order', $item['price'], PDO::PARAM_INT);
+                $stmt->execute();
+            }
+
+            // Remove items from cart
+            $deleteCartQuery = "
+                DELETE FROM cart_items
+                WHERE buyer_id = :buyer_id
+                AND product_id IN (
+                    SELECT product_id FROM products WHERE store_id = :store_id
+                )
+            ";
+
+            $stmt = $this->db->prepare($deleteCartQuery);
+            $stmt->bindParam(':buyer_id', $buyerId, PDO::PARAM_INT);
+            $stmt->bindParam(':store_id', $storeId, PDO::PARAM_INT);
+            $stmt->execute();
+
+            $this->db->commit();
+
+            return [
+                'success' => true,
+                'message' => 'Order berhasil dibuat',
+                'order_id' => $orderId
+            ];
+        } catch (PDOException $e) {
+            $this->db->rollBack();
+            return [
+                'success' => false,
+                'message' => 'Gagal membuat order: ' . $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Get order by ID
+     */
+    public function getOrderById($orderId, $userId = null, $userRole = null)
+    {
+        try {
+            $query = "
+                SELECT 
+                    o.*,
+                    u.name as buyer_name,
+                    u.email as buyer_email,
+                    s.store_name,
+                    s.store_id
+                FROM orders o
+                INNER JOIN users u ON o.buyer_id = u.user_id
+                INNER JOIN stores s ON o.store_id = s.store_id
+                WHERE o.order_id = :order_id
+            ";
+
+            // Add authorization check
+            if ($userId && $userRole === 'BUYER') {
+                $query .= " AND o.buyer_id = :user_id";
+            } elseif ($userId && $userRole === 'SELLER') {
+                $query .= " AND s.user_id = :user_id";
+            }
+
+            $stmt = $this->db->prepare($query);
+            $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
+            if ($userId) {
+                $stmt->bindParam(':user_id', $userId, PDO::PARAM_INT);
+            }
+            $stmt->execute();
+
+            $order = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$order) {
+                return [
+                    'success' => false,
+                    'message' => 'Order tidak ditemukan'
+                ];
+            }
+
+            // Get order items
+            $itemsQuery = "
+                SELECT 
+                    oi.*,
+                    p.product_name,
+                    p.main_image_path
+                FROM order_items oi
+                INNER JOIN products p ON oi.product_id = p.product_id
+                WHERE oi.order_id = :order_id
+            ";
+
+            $stmt = $this->db->prepare($itemsQuery);
+            $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
+            $stmt->execute();
+            $order['items'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            return [
+                'success' => true,
+                'data' => $order
+            ];
+        } catch (PDOException $e) {
+            return [
+                'success' => false,
+                'message' => 'Gagal mengambil order: ' . $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Get all orders for a buyer
+     */
+    public function getBuyerOrders($buyerId)
+    {
+        try {
+            $query = "
+                SELECT 
+                    o.*,
+                    s.store_name,
+                    COUNT(oi.order_item_id) as item_count
+                FROM orders o
+                INNER JOIN stores s ON o.store_id = s.store_id
+                LEFT JOIN order_items oi ON o.order_id = oi.order_id
+                WHERE o.buyer_id = :buyer_id
+                GROUP BY o.order_id, s.store_name
+                ORDER BY o.created_at DESC
+            ";
+
+            $stmt = $this->db->prepare($query);
+            $stmt->bindParam(':buyer_id', $buyerId, PDO::PARAM_INT);
+            $stmt->execute();
+
+            return [
+                'success' => true,
+                'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)
+            ];
+        } catch (PDOException $e) {
+            return [
+                'success' => false,
+                'message' => 'Gagal mengambil orders: ' . $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Get all orders for a seller's store
+     */
+    public function getSellerOrders($sellerId)
+    {
+        try {
+            $query = "
+                SELECT 
+                    o.*,
+                    u.name as buyer_name,
+                    s.store_name,
+                    COUNT(oi.order_item_id) as item_count
+                FROM orders o
+                INNER JOIN users u ON o.buyer_id = u.user_id
+                INNER JOIN stores s ON o.store_id = s.store_id
+                LEFT JOIN order_items oi ON o.order_id = oi.order_id
+                WHERE s.user_id = :seller_id
+                GROUP BY o.order_id, u.name, s.store_name
+                ORDER BY o.created_at DESC
+            ";
+
+            $stmt = $this->db->prepare($query);
+            $stmt->bindParam(':seller_id', $sellerId, PDO::PARAM_INT);
+            $stmt->execute();
+
+            return [
+                'success' => true,
+                'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)
+            ];
+        } catch (PDOException $e) {
+            return [
+                'success' => false,
+                'message' => 'Gagal mengambil orders: ' . $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Update order status (Seller actions: approve, reject, set on_delivery)
+     */
+    public function updateOrderStatus($orderId, $sellerId, $newStatus, $rejectReason = null)
+    {
+        try {
+            $this->db->beginTransaction();
+
+            // Verify seller owns this order's store
+            $checkQuery = "
+                SELECT o.order_id, o.status, o.buyer_id, o.total_price
+                FROM orders o
+                INNER JOIN stores s ON o.store_id = s.store_id
+                WHERE o.order_id = :order_id
+                AND s.user_id = :seller_id
+            ";
+
+            $stmt = $this->db->prepare($checkQuery);
+            $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
+            $stmt->bindParam(':seller_id', $sellerId, PDO::PARAM_INT);
+            $stmt->execute();
+            $order = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$order) {
+                $this->db->rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'Order tidak ditemukan atau tidak memiliki akses'
+                ];
+            }
+
+            // Validate status transition
+            $validTransitions = [
+                'waiting_approval' => ['approved', 'rejected'],
+                'approved' => ['on_delivery'],
+                'on_delivery' => [] // Only buyer can set to 'received'
+            ];
+
+            if (!isset($validTransitions[$order['status']]) || !in_array($newStatus, $validTransitions[$order['status']])) {
+                $this->db->rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'Transisi status tidak valid'
+                ];
+            }
+
+            // Handle approved status (deduct stock and balance)
+            if ($newStatus === 'approved') {
+                // Deduct product stock
+                $itemsQuery = "SELECT product_id, quantity FROM order_items WHERE order_id = :order_id";
+                $stmt = $this->db->prepare($itemsQuery);
+                $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
+                $stmt->execute();
+                $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+                foreach ($items as $item) {
+                    $updateStockQuery = "
+                        UPDATE products
+                        SET stock = stock - :quantity
+                        WHERE product_id = :product_id
+                        AND stock >= :quantity
+                    ";
+
+                    $stmt = $this->db->prepare($updateStockQuery);
+                    $stmt->bindParam(':quantity', $item['quantity'], PDO::PARAM_INT);
+                    $stmt->bindParam(':product_id', $item['product_id'], PDO::PARAM_INT);
+                    $stmt->execute();
+
+                    if ($stmt->rowCount() === 0) {
+                        $this->db->rollBack();
+                        return [
+                            'success' => false,
+                            'message' => 'Stok tidak mencukupi'
+                        ];
+                    }
+                }
+
+                // Deduct buyer balance and add to store balance
+                $updateBalanceQuery = "
+                    UPDATE users
+                    SET balance = balance - :total_price
+                    WHERE user_id = :buyer_id
+                    AND balance >= :total_price
+                ";
+
+                $stmt = $this->db->prepare($updateBalanceQuery);
+                $stmt->bindParam(':total_price', $order['total_price'], PDO::PARAM_INT);
+                $stmt->bindParam(':buyer_id', $order['buyer_id'], PDO::PARAM_INT);
+                $stmt->execute();
+
+                if ($stmt->rowCount() === 0) {
+                    $this->db->rollBack();
+                    return [
+                        'success' => false,
+                        'message' => 'Saldo buyer tidak mencukupi'
+                    ];
+                }
+
+                // Add to store balance
+                $getStoreQuery = "SELECT store_id FROM orders WHERE order_id = :order_id";
+                $stmt = $this->db->prepare($getStoreQuery);
+                $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
+                $stmt->execute();
+                $storeData = $stmt->fetch(PDO::FETCH_ASSOC);
+
+                $updateStoreQuery = "UPDATE stores SET balance = balance + :total_price WHERE store_id = :store_id";
+                $stmt = $this->db->prepare($updateStoreQuery);
+                $stmt->bindParam(':total_price', $order['total_price'], PDO::PARAM_INT);
+                $stmt->bindParam(':store_id', $storeData['store_id'], PDO::PARAM_INT);
+                $stmt->execute();
+            }
+
+            // Update order status
+            $updateQuery = "
+                UPDATE orders
+                SET status = :status,
+                    confirmed_at = CASE WHEN :status = 'approved' THEN NOW() ELSE confirmed_at END,
+                    delivery_time = CASE WHEN :status = 'on_delivery' THEN NOW() ELSE delivery_time END,
+                    reject_reason = :reject_reason
+                WHERE order_id = :order_id
+            ";
+
+            $stmt = $this->db->prepare($updateQuery);
+            $stmt->bindParam(':status', $newStatus, PDO::PARAM_STR);
+            $stmt->bindParam(':reject_reason', $rejectReason, PDO::PARAM_STR);
+            $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
+            $stmt->execute();
+
+            $this->db->commit();
+
+            return [
+                'success' => true,
+                'message' => 'Status order berhasil diperbarui'
+            ];
+        } catch (PDOException $e) {
+            $this->db->rollBack();
+            return [
+                'success' => false,
+                'message' => 'Gagal memperbarui status: ' . $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Buyer confirms order received
+     */
+    public function confirmReceived($orderId, $buyerId)
+    {
+        try {
+            $updateQuery = "
+                UPDATE orders
+                SET status = 'received',
+                    received_at = NOW()
+                WHERE order_id = :order_id
+                AND buyer_id = :buyer_id
+                AND status = 'on_delivery'
+            ";
+
+            $stmt = $this->db->prepare($updateQuery);
+            $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
+            $stmt->bindParam(':buyer_id', $buyerId, PDO::PARAM_INT);
+            $stmt->execute();
+
+            if ($stmt->rowCount() === 0) {
+                return [
+                    'success' => false,
+                    'message' => 'Order tidak ditemukan atau status tidak valid'
+                ];
+            }
+
+            return [
+                'success' => true,
+                'message' => 'Order berhasil dikonfirmasi diterima'
+            ];
+        } catch (PDOException $e) {
+            return [
+                'success' => false,
+                'message' => 'Gagal konfirmasi penerimaan: ' . $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Cancel order (only if status is waiting_approval)
+     */
+    public function cancelOrder($orderId, $buyerId)
+    {
+        try {
+            $deleteQuery = "
+                DELETE FROM orders
+                WHERE order_id = :order_id
+                AND buyer_id = :buyer_id
+                AND status = 'waiting_approval'
+            ";
+
+            $stmt = $this->db->prepare($deleteQuery);
+            $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
+            $stmt->bindParam(':buyer_id', $buyerId, PDO::PARAM_INT);
+            $stmt->execute();
+
+            if ($stmt->rowCount() === 0) {
+                return [
+                    'success' => false,
+                    'message' => 'Order tidak ditemukan atau tidak dapat dibatalkan'
+                ];
+            }
+
+            return [
+                'success' => true,
+                'message' => 'Order berhasil dibatalkan'
+            ];
+        } catch (PDOException $e) {
+            return [
+                'success' => false,
+                'message' => 'Gagal membatalkan order: ' . $e->getMessage()
+            ];
+        }
+    }
+}

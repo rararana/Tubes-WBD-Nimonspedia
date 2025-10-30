@@ -143,7 +143,8 @@
 /* ======================================
    Top-up Modal
    ====================================== */
-.modal-overlay {
+/* Topup Modal Overlay */
+#topupOverlay {
   position: fixed;
   top: 0;
   left: 0;
@@ -156,7 +157,8 @@
   transition: opacity 0.3s ease;
 }
 
-.modal {
+/* Topup Modal */
+#topupModal {
   position: fixed;
   top: 50%;
   left: 50%;
@@ -172,29 +174,29 @@
   transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
-.modal-overlay.active,
-.modal.active {
+#topupOverlay.active,
+#topupModal.active {
   display: block;
   opacity: 1;
 }
-.modal.active {
+#topupModal.active {
   transform: translate(-50%, -50%) scale(1);
 }
 
-.modal-header {
+#topupModal .modal-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 16px 24px;
   border-bottom: 1px solid var(--border-color);
 }
-.modal-header h2 {
+#topupModal .modal-header h2 {
   margin: 0;
   font-size: 18px;
   color: var(--text-primary);
 }
 
-.modal-close {
+#topupModal .modal-close {
   background: none;
   border: none;
   font-size: 28px;
@@ -203,24 +205,24 @@
   line-height: 1;
   padding: 0;
 }
-.modal-close:hover {
+#topupModal .modal-close:hover {
   color: var(--text-primary);
 }
 
-.modal-body {
+#topupModal .modal-body {
   padding: 24px;
 }
 
-.form-group {
+#topupModal .form-group {
   margin-bottom: 16px;
 }
-.form-group label {
+#topupModal .form-group label {
   display: block;
   margin-bottom: 8px;
   font-weight: 500;
   font-size: 14px;
 }
-.form-group input[type="number"] {
+#topupModal .form-group input[type="number"] {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--border-color);
@@ -228,13 +230,13 @@
   font-size: 16px;
   box-sizing: border-box;
 }
-.form-group input[type="number"]:focus {
+#topupModal .form-group input[type="number"]:focus {
   border-color: var(--primary-color);
   box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
   outline: none;
 }
 
-.btn-submit {
+#topupModal .btn-submit {
   width: 100%;
   padding: 12px;
   background-color: var(--primary-color);
@@ -246,11 +248,11 @@
   font-weight: 600;
   transition: background-color 0.3s ease;
 }
-.btn-submit:hover {
+#topupModal .btn-submit:hover {
   background-color: var(--primary-hover);
 }
 
-.modal-message {
+#topupModal .modal-message {
   margin-top: 16px;
   font-size: 14px;
   text-align: center;
@@ -258,12 +260,12 @@
   border-radius: 6px;
   display: none;
 }
-.modal-message.success {
+#topupModal .modal-message.success {
   color: #004d00;
   background-color: #d9f7d9;
   display: block;
 }
-.modal-message.error {
+#topupModal .modal-message.error {
   color: #a80000;
   background-color: #ffe6e6;
   display: block;

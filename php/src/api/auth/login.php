@@ -85,6 +85,7 @@ try {
     $_SESSION['email'] = $user['email'];
     $_SESSION['role'] = $user['role'];
     $_SESSION['balance'] = $user['balance'];
+    $_SESSION['address'] = $user['address'];
     $_SESSION['login_time'] = time();
 
     // Determine redirect URL

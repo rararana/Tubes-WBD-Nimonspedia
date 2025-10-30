@@ -360,11 +360,10 @@ function escapeHtml(text) {
     return div.innerHTML;
 }
 
-// Checkout handler (placeholder)
+// Checkout handler
 document.getElementById('btn-checkout')?.addEventListener('click', function() {
-    showAlert('Fitur checkout akan segera tersedia!', 'success');
-    // TODO: Implement checkout flow
-    // window.location.href = '/checkout.php';
+    // Redirect to checkout page
+    window.location.href = '/checkout.php';
 });
 
 // Load cart on page load
