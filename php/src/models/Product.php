@@ -10,29 +10,80 @@ class Product {
         $this->db = Database::getInstance()->getConnection();
     }
 
-    public function getAllProducts() {
+    public function getAllProducts($options = []) {
         try {
-            $sql = "SELECT * FROM products";
-            $stmt = $this->db->prepare($sql);
-            $stmt->execute();
+            $search = $options['search'] ?? '';
+            $minPrice = $options['min_price'] ?? null;
+            $maxPrice = $options['max_price'] ?? null;
+            $page = max(1, intval($options['page'] ?? 1));
+            $limit = max(1, intval($options['limit'] ?? 12));
+            $offset = ($page - 1) * $limit;
             
-            return $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-        } catch (PDOException $e) {
-            die("Error mengambil produk: " . $e->getMessage());
-        }
-    }
-
-    public function getAllProductsWithStore() {
-        try {
-            $sql = "SELECT * FROM products p JOIN stores s ON p.store_id = s.store_id";
-            $stmt = $this->db->prepare($sql);
-            $stmt->execute();
+            $params = [];
+            $countParams = [];
             
-            return $stmt->fetchAll(PDO::FETCH_ASSOC);
-
+            $sql = "SELECT p.*, s.store_name 
+                    FROM products p 
+                    JOIN stores s ON p.store_id = s.store_id 
+                    WHERE p.deleted_at IS NULL";
+                    
+            $countSql = "SELECT COUNT(p.product_id) 
+                        FROM products p 
+                        JOIN stores s ON p.store_id = s.store_id 
+                        WHERE p.deleted_at IS NULL";
+            
+            if (!empty($search)) {
+                $sql .= " AND p.product_name ILIKE :search";
+                $countSql .= " AND p.product_name ILIKE :search";
+                $params[':search'] = '%' . $search . '%';
+                $countParams[':search'] = '%' . $search . '%';
+            }
+            if ($minPrice !== null && is_numeric($minPrice)) {
+                $sql .= " AND p.price >= :min_price";
+                $countSql .= " AND p.price >= :min_price";
+                $params[':min_price'] = (float)$minPrice;
+                $countParams[':min_price'] = (float)$minPrice;
+            }
+            if ($maxPrice !== null && is_numeric($maxPrice)) {
+                $sql .= " AND p.price <= :max_price";
+                $countSql .= " AND p.price <= :max_price";
+                $params[':max_price'] = (float)$maxPrice;
+                $countParams[':max_price'] = (float)$maxPrice;
+            }
+            
+            $sql .= " ORDER BY p.created_at DESC LIMIT :limit OFFSET :offset";
+            $stmt = $this->db->prepare($sql);
+            foreach ($params as $key => $value) {
+                if ($key !== ':limit' && $key !== ':offset') {
+                    $stmt->bindValue($key, $value);
+                }
+            }
+            $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+            $stmt->execute();
+            $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            
+            $countStmt = $this->db->prepare($countSql);
+            foreach ($countParams as $key => $value) {
+                $countStmt->bindValue($key, $value);
+            }
+            $countStmt->execute();
+            $totalProducts = (int) $countStmt->fetchColumn();
+            
+            $totalPages = ceil($totalProducts / $limit);
+            
+            return [
+                'products' => $products,
+                'pagination' => [
+                    'total_products' => $totalProducts,
+                    'total_pages' => $totalPages,
+                    'current_page' => $page,
+                    'limit' => $limit
+                ]
+            ];
         } catch (PDOException $e) {
-            die("Error mengambil produk: " . $e->getMessage());
+            error_log("getAllProducts Error: " . $e->getMessage());
+            return ['products' => [], 'pagination' => []];
         }
     }
     /**
@@ -367,6 +418,23 @@ class Product {
             return $stmt->fetch();
         } catch (PDOException $e) {
             return null;
+        }
+    }
+
+    public function getProductsByPrice($min, $max) {
+        try {
+            $sql = "SELECT p.product_id, p.store_id, p.product_name, p.description, p.price, p.stock, p.main_image_path, 
+                           p.created_at, p.updated_at, s.store_name 
+                    FROM products p 
+                    JOIN stores s ON p.store_id = s.store_id 
+                    WHERE s.user_id = :seller_id AND p.deleted_at AND p.price >= :min_price AND p.price <= :max_price";
+            
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([':seller_id' => $sellerId, ':min_price' => $min, ':max_price' => $max]);
+            
+            return $stmt->fetchAll();
+        } catch (PDOException $e) {
+            return [];
         }
     }
 }

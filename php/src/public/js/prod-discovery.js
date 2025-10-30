@@ -1,57 +1,344 @@
-const minRange = document.getElementById("minRange");
-const maxRange = document.getElementById("maxRange");
-const minInput = document.getElementById("minInput");
-const maxInput = document.getElementById("maxInput");
-const track = document.getElementById("track");
+document.addEventListener("DOMContentLoaded", () => {
+  const minRange = document.getElementById("minRange");
+  const maxRange = document.getElementById("maxRange");
+  const minInput = document.getElementById("minInput");
+  const maxInput = document.getElementById("maxInput");
+  const track = document.getElementById("track");
+  const resetButton = document.querySelector(".price-header .reset");
+  const searchInput = document.getElementById("search");
 
-const minGap = 100000;
+  const paginationContainer = document.getElementById("pagination-container");
+  const paginationInfo = document.getElementById("pagination-info");
+  const paginationLinks = document.getElementById("pagination-links");
+  const limitSelect = document.getElementById("limit-select");
 
-function updateTrack() {
-  const min = parseInt(minRange.value);
-  const max = parseInt(maxRange.value);
-  const percent1 = (min / minRange.max) * 100;
-  const percent2 = (max / maxRange.max) * 100;
-  track.style.background = `linear-gradient(to right, #a5d6a7 ${percent1}%, #1b8f3a ${percent1}%, #1b8f3a ${percent2}%, #a5d6a7 ${percent2}%)`;
-}
+  const productContainer = document.getElementById("product-grid-container");
 
-function syncRangeToInput() {
-  let minVal = parseInt(minRange.value);
-  let maxVal = parseInt(maxRange.value);
+  const noProductsMessage = document.createElement("p");
+  noProductsMessage.id = "no-products-message";
+  noProductsMessage.textContent = "Tidak ada produk yang memenuhi kriteria.";
 
-  if (maxVal - minVal <= minGap) {
-    if (event.target === minRange) minRange.value = maxVal - minGap;
-    else maxRange.value = minVal + minGap;
+  if (!productContainer) {
+    console.error(
+      "Elemen kontainer '#product-grid-container' tidak ditemukan."
+    );
+    return;
   }
 
-  minInput.value = minRange.value;
-  maxInput.value = maxRange.value;
-  updateTrack();
-}
+  productContainer.appendChild(noProductsMessage);
 
-function syncInputToRange() {
-  let minVal = parseInt(minInput.value);
-  let maxVal = parseInt(maxInput.value);
+  // state & config
+  const minGap = 10000;
+  const sliderMaxValue = parseInt(minRange.max, 10);
+  const sliderStep = parseInt(minRange.step, 10);
+  let currentPage = 1;
+  let debounceTimer;
 
-  if (maxVal - minVal <= minGap) maxVal = minVal + minGap;
-  if (minVal < 0) minVal = 0;
-  if (maxVal > 16000000) maxVal = 16000000;
+  async function fetchAndRenderProducts() {
+    showSkeleton();
 
-  minRange.value = minVal;
-  maxRange.value = maxVal;
-  updateTrack();
-}
+    const minPrice = minInput.value;
+    const maxPrice = maxInput.value;
+    const searchTerm = searchInput.value;
+    const limit = limitSelect.value;
 
-function resetRange() {
-  minRange.value = 0;
-  maxRange.value = 16000000;
-  minInput.value = 0;
-  maxInput.value = 16000000;
-  updateTrack();
-}
+    const params = new URLSearchParams();
+    params.append("search", searchTerm);
+    params.append("min", minPrice);
+    params.append("max", maxPrice);
+    params.append("page", currentPage);
+    params.append("limit", limit);
 
-minRange.addEventListener("input", syncRangeToInput);
-maxRange.addEventListener("input", syncRangeToInput);
-minInput.addEventListener("input", syncInputToRange);
-maxInput.addEventListener("input", syncInputToRange);
+    const newUrl = `${window.location.pathname}?${params.toString()}`;
+    window.history.pushState({ path: newUrl }, "", newUrl);
 
-updateTrack();
+    try {
+      const response = await fetch(
+        `/api/products/filters.php?${params.toString()}`
+      );
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const result = await response.json();
+
+      if (result.success) {
+        renderProducts(result.products.products);
+        renderPagination(result.products.pagination);
+      } else {
+        showEmptyState("Gagal memuat produk.");
+      }
+    } catch (error) {
+      console.error("Fetch error:", error);
+      showEmptyState("Gagal terhubung ke server. Coba lagi nanti.");
+    }
+  }
+
+  function renderProducts(products) {
+    clearProductGrid();
+
+    if (!Array.isArray(products) || products.length === 0) {
+      showEmptyState("Tidak ada produk yang memenuhi kriteria.");
+      return;
+    }
+
+    noProductsMessage.classList.add("hidden");
+
+    products.forEach((product) => {
+      const stockClass = product.stock <= 0 ? "no-stock" : "";
+      const formattedPrice = new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0,
+      }).format(product.price);
+
+      const cardHTML = `
+        <div class="card ${stockClass}" data-price="${
+        product.price
+      }" data-name="${product.product_name}">
+          <img src="${
+            product.main_image_path ||
+            "https://placehold.co/600x400/e0e0e0/777?text=Gambar"
+          }" onerror="this.src='https://placehold.co/600x400/e0e0e0/777?text=Error';"/>
+          <p>${product.product_name}</p>
+          <h4>${formattedPrice}</h4>
+          <p>${product.store_name}</p>
+        </div>
+      `;
+      productContainer.insertAdjacentHTML("beforeend", cardHTML);
+    });
+  }
+
+  function renderPagination(pagination) {
+    if (!pagination) {
+      paginationContainer.classList.add("hidden");
+      return;
+    }
+
+    const { total_products, total_pages, current_page, limit } = pagination;
+
+    if (isNaN(total_pages) || total_pages <= 0) {
+      paginationContainer.classList.add("hidden");
+      return;
+    }
+
+    paginationContainer.classList.remove("hidden");
+
+    const start = (current_page - 1) * limit + 1;
+    const end = Math.min(start + limit - 1, total_products);
+
+    if (isNaN(start) || isNaN(end) || isNaN(total_products)) {
+      paginationInfo.textContent = "Memuat data...";
+    } else {
+      paginationInfo.textContent = `Menampilkan ${start} sampai ${end} dari ${total_products} Produk`;
+    }
+
+    paginationLinks.innerHTML = "";
+
+    const prevLink =
+      current_page > 1
+        ? `<a href="#" data-page="${current_page - 1}">&laquo;</a>`
+        : `<span class="disabled">&laquo;</span>`;
+    paginationLinks.insertAdjacentHTML("beforeend", prevLink);
+
+    const range = 2;
+    for (
+      let i = Math.max(1, current_page - range);
+      i <= Math.min(total_pages, current_page + range);
+      i++
+    ) {
+      if (i === current_page) {
+        paginationLinks.insertAdjacentHTML(
+          "beforeend",
+          `<span class="active">${i}</span>`
+        );
+      } else {
+        paginationLinks.insertAdjacentHTML(
+          "beforeend",
+          `<a href="#" data-page="${i}">${i}</a>`
+        );
+      }
+    }
+
+    const nextLink =
+      current_page < total_pages
+        ? `<a href="#" data-page="${current_page + 1}">&raquo;</a>`
+        : `<span class="disabled">&raquo;</span>`;
+    paginationLinks.insertAdjacentHTML("beforeend", nextLink);
+  }
+
+  function showSkeleton() {
+    clearProductGrid();
+    noProductsMessage.classList.add("hidden");
+
+    let skeletonHTML = "";
+    const itemsToLoad = parseInt(limitSelect.value, 10) || 12;
+
+    for (let i = 0; i < itemsToLoad; i++) {
+      skeletonHTML += `
+        <div class="card skeleton">
+          <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" />
+          <p>&nbsp;</p>
+          <h4>&nbsp;</h4>
+          <p>&nbsp;</p>
+        </div>
+      `;
+    }
+    productContainer.insertAdjacentHTML("beforeend", skeletonHTML);
+  }
+
+  function showEmptyState(message) {
+    clearProductGrid();
+    noProductsMessage.textContent = message;
+    noProductsMessage.classList.remove("hidden");
+
+    paginationContainer.classList.add("hidden");
+  }
+
+  function clearProductGrid() {
+    Array.from(productContainer.children).forEach((child) => {
+      if (child.tagName !== "H3" && child.id !== "no-products-message") {
+        productContainer.removeChild(child);
+      }
+    });
+  }
+
+  function debounce(func, delay = 500) {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      currentPage = 1; // reset to page 1
+      func();
+    }, delay);
+  }
+
+  function updateTrack() {
+    const min = parseInt(minInput.value, 10);
+    const max = parseInt(maxInput.value, 10);
+    const percent1 = (min / sliderMaxValue) * 100;
+    const percent2 = (max / sliderMaxValue) * 100;
+    track.style.setProperty("--percent1", `${percent1}%`);
+    track.style.setProperty("--percent2", `${percent2}%`);
+  }
+
+  function syncRangeToInput(event) {
+    let minVal = parseInt(minRange.value, 10);
+    let maxVal = parseInt(maxRange.value, 10);
+
+    if (maxVal - minVal < minGap) {
+      if (event.target.id === "minRange") minVal = maxVal - minGap;
+      else maxVal = minVal + minGap;
+    }
+    if (parseInt(minRange.value, 10) > parseInt(maxRange.value, 10) - minGap) {
+      if (event.target.id === "minRange")
+        minRange.value = parseInt(maxRange.value, 10) - minGap;
+      else maxRange.value = parseInt(minRange.value, 10) + minGap;
+    }
+
+    minInput.value = minVal;
+    maxInput.value = maxVal;
+    updateTrack();
+    debounce(fetchAndRenderProducts);
+  }
+
+  function syncInputToRange() {
+    let minVal = parseInt(minInput.value, 10);
+    let maxVal = parseInt(maxInput.value, 10);
+
+    if (isNaN(minVal)) minVal = 0;
+    if (isNaN(maxVal)) maxVal = sliderMaxValue;
+    if (minVal < 0) minVal = 0;
+    if (maxVal > sliderMaxValue) maxVal = sliderMaxValue;
+
+    minVal = Math.round(minVal / sliderStep) * sliderStep;
+    maxVal = Math.round(maxVal / sliderStep) * sliderStep;
+
+    if (maxVal - minVal < minGap) {
+      maxVal = minVal + minGap;
+      if (maxVal > sliderMaxValue) {
+        maxVal = sliderMaxValue;
+        minVal = maxVal - minGap;
+      }
+    }
+    if (minVal > maxVal - minGap) {
+      minVal = maxVal - minGap;
+    }
+
+    minRange.value = minVal;
+    maxRange.value = maxVal;
+    minInput.value = minVal;
+    maxInput.value = maxVal;
+    updateTrack();
+    debounce(fetchAndRenderProducts);
+  }
+
+  function resetRange() {
+    minRange.value = 0;
+    maxRange.value = sliderMaxValue;
+    minInput.value = 0;
+    maxInput.value = sliderMaxValue;
+    searchInput.value = "";
+    limitSelect.value = "12";
+    currentPage = 1;
+    updateTrack();
+    fetchAndRenderProducts();
+  }
+
+  function readUrlParamsOnLoad() {
+    const params = new URLSearchParams(window.location.search);
+
+    minInput.value = params.get("min") || 0;
+    maxInput.value = params.get("max") || 16000000;
+    searchInput.value = params.get("search") || "";
+    currentPage = parseInt(params.get("page") || 1, 10);
+
+    const validLimits = ["4", "8", "12", "20"];
+    const urlLimit = params.get("limit");
+    if (validLimits.includes(urlLimit)) {
+      limitSelect.value = urlLimit;
+    } else {
+      limitSelect.value = "12";
+    }
+
+    minRange.value = minInput.value;
+    maxRange.value = maxInput.value;
+    updateTrack();
+  }
+
+  minRange.addEventListener("input", syncRangeToInput);
+  maxRange.addEventListener("input", syncRangeToInput);
+  minInput.addEventListener("input", syncInputToRange);
+  maxInput.addEventListener("input", syncInputToRange);
+  minInput.addEventListener("blur", syncInputToRange);
+  maxInput.addEventListener("blur", syncInputToRange);
+
+  if (resetButton) {
+    resetButton.addEventListener("click", resetRange);
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener("input", () => {
+      debounce(fetchAndRenderProducts);
+    });
+  }
+
+  if (limitSelect) {
+    limitSelect.addEventListener("change", () => {
+      currentPage = 1;
+      fetchAndRenderProducts();
+    });
+  }
+
+  if (paginationLinks) {
+    paginationLinks.addEventListener("click", (e) => {
+      e.preventDefault();
+      const target = e.target;
+
+      if (target.tagName === "A" && target.dataset.page) {
+        currentPage = parseInt(target.dataset.page, 10);
+        fetchAndRenderProducts();
+      }
+    });
+  }
+
+  readUrlParamsOnLoad();
+  fetchAndRenderProducts();
+});
