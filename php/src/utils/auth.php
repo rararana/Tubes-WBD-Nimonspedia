@@ -32,7 +32,7 @@ function getCurrentUser() {
  */
 function requireAuth() {
     if (!isAuthenticated()) {
-        header('Location: /login.php');
+        header('Location: ../login.php');
         exit();
     }
 }
