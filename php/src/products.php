@@ -1478,14 +1478,11 @@ class ProductManager {
     }
 
     deleteProduct(productId) {
-        // Find product data for display
-        const productCard = document.querySelector(`[data-product-id="${productId}"]`);
-        const productName = productCard ? productCard.querySelector('.product-name').textContent : 'produk ini';
+        console.log('deleteProduct called with ID:', productId);
         
-        document.getElementById('deleteProductName').textContent = productName;
-        
+        // FIX!!! Belum ada confirmation
         this.currentDeleteId = productId;
-        this.showDeleteModal();
+        this.confirmDelete();
     }
 
     showDeleteModal() {
@@ -1504,16 +1501,17 @@ class ProductManager {
                 return;
             }
 
-            // Disable delete button and show loading
-            const deleteBtn = document.getElementById('confirmDelete');
-            const originalText = deleteBtn.innerHTML;
-            deleteBtn.disabled = true;
-            deleteBtn.innerHTML = 'Menghapus...';
-
             console.log('Deleting product:', this.currentDeleteId);
+            
+            const deleteUrl = `${this.apiBase}?product_id=${this.currentDeleteId}`;
+            console.log('DELETE URL:', deleteUrl);
 
-            const response = await fetch(`${this.apiBase}?product_id=${this.currentDeleteId}`, {
-                method: 'DELETE'
+            const response = await fetch(deleteUrl, {
+                method: 'DELETE',
+                credentials: 'include', // Include cookies/session
+                headers: {
+                    'Content-Type': 'application/json'
+                }
             });
 
             console.log('Delete response status:', response.status);
@@ -1529,9 +1527,10 @@ class ProductManager {
                 console.error('JSON Parse Error:', parseError);
                 console.error('Response was not valid JSON:', responseText);
                 this.showMessage('Server mengembalikan response yang tidak valid', 'error');
-                this.hideDeleteModal();
                 return;
             }
+
+            console.log('Parsed delete result:', result);
 
             if (result.success) {
                 this.showMessage(result.message, 'success');
@@ -1540,16 +1539,12 @@ class ProductManager {
                 this.showMessage(result.message, 'error');
             }
 
-            this.hideDeleteModal();
         } catch (error) {
             console.error('Error deleting product:', error);
             this.showMessage('Terjadi kesalahan saat menghapus produk', 'error');
-            this.hideDeleteModal();
         } finally {
-            // Restore delete button
-            const deleteBtn = document.getElementById('confirmDelete');
-            deleteBtn.disabled = false;
-            deleteBtn.innerHTML = 'Ya, Hapus Produk';
+            // Reset current delete ID
+            this.currentDeleteId = null;
         }
     }
 
