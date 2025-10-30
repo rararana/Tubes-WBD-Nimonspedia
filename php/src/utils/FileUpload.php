@@ -10,13 +10,16 @@ class FileUpload {
     /**
      * Handle file upload
      */
-    public static function handleImageUpload($file) {
+    public function handleImageUpload($file, $directory = 'products') {
         try {
+            // Set upload directory based on type
+            $uploadDir = '/images/' . $directory . '/';
+            
             // Check if file was uploaded
             if (!isset($file) || $file['error'] !== UPLOAD_ERR_OK) {
                 return [
                     'success' => false,
-                    'message' => 'File upload error: ' . self::getUploadErrorMessage($file['error'] ?? UPLOAD_ERR_NO_FILE)
+                    'message' => 'File upload error: ' . $this->getUploadErrorMessage($file['error'] ?? UPLOAD_ERR_NO_FILE)
                 ];
             }
 
@@ -50,7 +53,7 @@ class FileUpload {
             }
 
             // Create upload directory
-            $uploadPath = dirname($_SERVER['DOCUMENT_ROOT']) . '/public' . self::$uploadDir;
+            $uploadPath = dirname($_SERVER['DOCUMENT_ROOT']) . '/public' . $uploadDir;
             if (!is_dir($uploadPath)) {
                 if (!mkdir($uploadPath, 0755, true)) {
                     return [
@@ -60,7 +63,7 @@ class FileUpload {
                 }
             }
 
-            $filename = self::generateUniqueFilename($extension);
+            $filename = $this->generateUniqueFilename($extension, $directory);
             $filePath = $uploadPath . $filename;
 
             // Move uploaded file
@@ -73,7 +76,7 @@ class FileUpload {
 
             return [
                 'success' => true,
-                'file_path' => self::$uploadDir . $filename,
+                'path' => $uploadDir . $filename,
                 'filename' => $filename
             ];
 
@@ -106,14 +109,15 @@ class FileUpload {
     /**
      * Generate unique filename
      */
-    private static function generateUniqueFilename($extension) {
-        return uniqid('product_') . '_' . time() . '.' . $extension;
+    private function generateUniqueFilename($extension, $directory = 'products') {
+        $prefix = $directory === 'stores' ? 'store_logo_' : 'product_';
+        return uniqid($prefix) . '_' . time() . '.' . $extension;
     }
 
     /**
      * Get upload error message
      */
-    private static function getUploadErrorMessage($errorCode) {
+    private function getUploadErrorMessage($errorCode) {
         switch ($errorCode) {
             case UPLOAD_ERR_INI_SIZE:
             case UPLOAD_ERR_FORM_SIZE:
