@@ -35,7 +35,6 @@ require_once __DIR__ . '/components/header.php';
             />
         </div>
         <span>
-            <!-- KOLOM SIDEBAR (KIRI) -->
             <div>
                 <div>
                     <h3>Kategori</h3>
@@ -63,9 +62,8 @@ require_once __DIR__ . '/components/header.php';
                     </div>
                     </div>
                 </div>
-            </div> <!-- PENUTUP DIV SIDEBAR -->
+            </div>
 
-            <!-- KOLOM KONTEN PRODUK (KANAN) -->
             <div class="product">
                 <h3>Produk Terpopuler</h3>
                 <?php if (!empty($products)): ?>
@@ -80,9 +78,9 @@ require_once __DIR__ . '/components/header.php';
                 <?php else: ?>
                     <p>Belum tersedia produk saat ini.</p>
                 <?php endif; ?>
-            </div> <!-- PENUTUP DIV PRODUK -->
+            </div>
 
-        </span> <!-- PENUTUP DIV GRID CONTAINER -->
+        </span>
     </div>
 </html>
 

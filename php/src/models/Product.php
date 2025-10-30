@@ -35,9 +35,7 @@ class Product {
             die("Error mengambil produk: " . $e->getMessage());
         }
     }
-}
-
-/**
+    /**
      * Create a new product for a store
      */
     public function create($storeId, $productName, $description, $price, $stock, $mainImagePath = null) {
@@ -102,7 +100,7 @@ class Product {
                 'message' => 'Terjadi kesalahan: ' . $e->getMessage()
             ];
         }
-
+    }
     /**
      * Update an existing product
      */
