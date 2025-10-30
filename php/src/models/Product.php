@@ -578,6 +578,23 @@ class Product {
             return [];
         }
     }
+
+    /**
+     * Get total product count for a specific store
+     */
+    public function getProductCountByStoreId($storeId) {
+        try {
+            $sql = "SELECT COUNT(*) as total FROM products WHERE store_id = :store_id AND deleted_at IS NULL";
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([':store_id' => $storeId]);
+            
+            $result = $stmt->fetch();
+            return $result ? (int)$result['total'] : 0;
+        } catch (PDOException $e) {
+            error_log("Error getting product count: " . $e->getMessage());
+            return 0;
+        }
+    }
 }
 ?>
     
