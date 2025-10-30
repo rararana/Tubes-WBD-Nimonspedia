@@ -215,11 +215,12 @@ try {
             session_start();
         }
         
+        $_SESSION['logged_in'] = true;
         $_SESSION['user_id'] = $user['user_id'];
         $_SESSION['email'] = $user['email'];
         $_SESSION['role'] = $user['role'];
         $_SESSION['name'] = $user['name'];
-        $_SESSION['last_activity'] = time();
+        $_SESSION['login_time'] = time();
         
         send_json(201, [
             'success' => true,
