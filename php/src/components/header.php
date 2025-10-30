@@ -29,4 +29,4 @@ if (session_status() === PHP_SESSION_NONE) {
     <?php endif; ?>
 </head>
 <body>
-    <?php require_once $_SERVER['DOCUMENT_ROOT'] . '/components/navbar.php'; ?>
+    <?php require_once __DIR__ . '/navbar.php'; ?>

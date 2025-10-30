@@ -20,7 +20,7 @@ services:
     ports:
       - "8080:80"
     volumes:
-      - ./php:/var/www/html/php
+      - ./php:/var/www/html
     # deploy:
     #   resources:
     #     limits:

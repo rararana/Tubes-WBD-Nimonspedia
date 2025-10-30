@@ -100,6 +100,157 @@
   font-size: 14px;
 }
 
+.nav-balance {
+  font-size: 14px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.nav-balance strong {
+  color: var(--primary-color);
+  font-weight: 600;
+}
+
+.btn-topup {
+  background-color: #e6f7ff;
+  color: #0056b3;
+  border: 1px solid #b3d9ff;
+  cursor: pointer;
+  font-weight: 500;
+}
+.btn-topup:hover {
+  background-color: #cce7ff;
+  border-color: #80bfff;
+}
+
+/* ======================================
+   Top-up Modal
+   ====================================== */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  display: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.95);
+  background: var(--white);
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  z-index: 1001;
+  width: 90%;
+  max-width: 400px;
+  display: none;
+  opacity: 0;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.modal-overlay.active,
+.modal.active {
+  display: block;
+  opacity: 1;
+}
+.modal.active {
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border-color);
+}
+.modal-header h2 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--text-primary);
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 28px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  line-height: 1;
+  padding: 0;
+}
+.modal-close:hover {
+  color: var(--text-primary);
+}
+
+.modal-body {
+  padding: 24px;
+}
+
+.form-group {
+  margin-bottom: 16px;
+}
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+  font-size: 14px;
+}
+.form-group input[type="number"] {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+.form-group input[type="number"]:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+  outline: none;
+}
+
+.btn-submit {
+  width: 100%;
+  padding: 12px;
+  background-color: var(--primary-color);
+  color: var(--white);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 600;
+  transition: background-color 0.3s ease;
+}
+.btn-submit:hover {
+  background-color: var(--primary-hover);
+}
+
+.modal-message {
+  margin-top: 16px;
+  font-size: 14px;
+  text-align: center;
+  padding: 10px;
+  border-radius: 6px;
+  display: none;
+}
+.modal-message.success {
+  color: #004d00;
+  background-color: #d9f7d9;
+  display: block;
+}
+.modal-message.error {
+  color: #a80000;
+  background-color: #ffe6e6;
+  display: block;
+}
+
 /* ======================================
    Navbar Responsive
    ====================================== */

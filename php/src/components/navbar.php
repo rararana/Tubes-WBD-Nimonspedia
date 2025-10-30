@@ -25,10 +25,9 @@ function escapeHtml($text) {
             <a href="/" class="nav-link <?= $currentPage === 'index.php' ? 'active' : '' ?>">Beranda</a>
             
             <?php if ($isAuthenticated): ?>
-                <!-- Authenticated User Navigation -->
                 <?php if ($user['role'] === 'BUYER'): ?>
                     <a href="/buyer-dashboard.php" class="nav-link <?= strpos($currentPage, 'buyer-dashboard') !== false ? 'active' : '' ?>">Dashboard</a>
-                    <a href="/products.php" class="nav-link <?= $currentPage === 'products.php' ? 'active' : '' ?>">Produk</a>
+                    <a href="/prod-discovery.php" class="nav-link <?= $currentPage === 'products.php' ? 'active' : '' ?>">Produk</a>
                     <a href="/cart.php" class="nav-link <?= $currentPage === 'cart.php' ? 'active' : '' ?>">Keranjang</a>
                 <?php elseif ($user['role'] === 'SELLER'): ?>
                     <a href="/seller-dashboard.php" class="nav-link <?= strpos($currentPage, 'seller-dashboard') !== false ? 'active' : '' ?>">Dashboard</a>
@@ -38,13 +37,43 @@ function escapeHtml($text) {
                 
                 <div class="nav-user-info">
                     <span class="nav-user-name">👤 <?= escapeHtml($user['name']) ?></span>
+                    
+                    <?php if ($user['role'] === 'BUYER'): ?>
+                        <span class="nav-balance">
+                            Saldo: <strong>Rp <?= number_format($user['balance'] ?? 0, 0, ',', '.') ?></strong>
+                        </span>
+                        <button id="openTopupModal" class="nav-link btn-topup">➕ Tambah Saldo</button>
+                    <?php endif; ?>
+                    
                     <a href="/api/auth/logout.php" class="nav-link btn-logout" onclick="return confirm('Apakah Anda yakin ingin keluar?')">Keluar</a>
                 </div>
             <?php else: ?>
-                <!-- Guest Navigation -->
                 <a href="/login.php" class="nav-link btn-login <?= $currentPage === 'login.php' ? 'active' : '' ?>">Masuk</a>
                 <a href="/register.php" class="nav-link btn-register <?= $currentPage === 'register.php' ? 'active' : '' ?>">Daftar</a>
             <?php endif; ?>
         </div>
     </div>
 </nav>
+
+<?php if ($isAuthenticated && $user['role'] === 'BUYER'): ?>
+<div id="topupOverlay" class="modal-overlay"></div>
+<div id="topupModal" class="modal">
+    <div class="modal-header">
+        <h2>Tambah Saldo</h2>
+        <button id="closeTopupModal" class="modal-close">&times;</button>
+    </div>
+    <div class="modal-body">
+        <form id="topupForm">
+            <div class="form-group">
+                <label for="topupAmount">Jumlah Top-up (Rp)</label>
+                <input type="number" id="topupAmount" name="amount" min="10000" step="1000" placeholder="Minimal Rp 10.000" required>
+            </div>
+            <button type="submit" class="btn-submit">Konfirmasi</button>
+            <div id="topupMessage" class="modal-message"></div>
+        </form>
+    </div>
+</div>
+<?php endif; ?>
+<?php
+$additionalJS = ['/public/js/balance.js'];
+?>
