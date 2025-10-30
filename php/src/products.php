@@ -128,8 +128,11 @@ $user = getCurrentUser();
             </div>
             
             <div id="emptyState" class="empty-state" style="display: none;">
-                <h3>Belum Ada Produk</h3>
-                <p>Anda belum memiliki produk. Mulai dengan menambahkan produk pertama Anda!</p>
+                <h3 id="emptyStateTitle">Belum Ada Produk</h3>
+                <p id="emptyStateMessage">Anda belum memiliki produk. Mulai dengan menambahkan produk pertama Anda!</p>
+                <button id="addProductFromEmpty" class="btn btn-primary" style="margin-top: 15px;">
+                    Tambah Produk Pertama
+                </button>
             </div>
         </div>
     </div>
@@ -485,6 +488,11 @@ class ProductManager {
             this.showForm();
         });
 
+        // Add Product from empty state
+        document.getElementById('addProductFromEmpty').addEventListener('click', () => {
+            this.showForm();
+        });
+
         // Form submission
         document.getElementById('productForm').addEventListener('submit', (e) => {
             e.preventDefault();
@@ -641,12 +649,17 @@ class ProductManager {
                 url += '?' + params.toString();
             }
 
+            console.log('Filter search URL:', url);
+            console.log('Search term:', this.currentSearchTerm);
+            console.log('Category filter:', this.currentCategoryFilter);
+
             const response = await fetch(url, {
                 method: 'GET',
                 credentials: 'include'
             });
 
             const result = await response.json();
+            console.log('Filter search result:', result);
 
             if (result.success) {
                 this.displayProducts(result.products);
@@ -704,7 +717,6 @@ class ProductManager {
 
     hideLoading() {
         document.getElementById('loadingProducts').style.display = 'none';
-        document.getElementById('productsList').style.display = 'grid';
     }
 
     displayProducts(products) {
@@ -713,12 +725,37 @@ class ProductManager {
 
         if (products.length === 0) {
             container.style.display = 'none';
-            emptyState.style.display = 'block';
+            this.showEmptyState();
             return;
         }
 
         emptyState.style.display = 'none';
+        container.style.display = 'grid';
         container.innerHTML = products.map(product => this.createProductCard(product)).join('');
+    }
+
+    showEmptyState() {
+        const emptyState = document.getElementById('emptyState');
+        const emptyStateTitle = document.getElementById('emptyStateTitle');
+        const emptyStateMessage = document.getElementById('emptyStateMessage');
+        const addButton = document.getElementById('addProductFromEmpty');
+
+        // Check if any filters are active
+        const hasActiveFilters = this.currentSearchTerm || this.currentCategoryFilter;
+
+        if (hasActiveFilters) {
+            // Show filtered empty state
+            emptyStateTitle.textContent = 'Tidak Ada Produk Ditemukan';
+            emptyStateMessage.textContent = 'Tidak ada produk yang sesuai dengan kriteria pencarian atau filter Anda. Coba ubah kriteria pencarian atau hapus filter.';
+            addButton.style.display = 'none';
+        } else {
+            // Show general empty state
+            emptyStateTitle.textContent = 'Belum Ada Produk';
+            emptyStateMessage.textContent = 'Anda belum memiliki produk. Mulai dengan menambahkan produk pertama Anda!';
+            addButton.style.display = 'inline-block';
+        }
+
+        emptyState.style.display = 'block';
     }
 
     // FIX!!! KALAU DIKASIH GAMBAR MASIH ANCUR, HARUS DIBENERIN
