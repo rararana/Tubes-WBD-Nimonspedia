@@ -77,6 +77,18 @@ $user = getCurrentUser();
 
                 <div class="form-group">
                     <label for="main_image">Foto Produk</label>
+                    
+                    <!-- Current Image Preview -->
+                    <div class="current-image-preview" id="currentImagePreview" style="display: none;">
+                        <label class="current-image-label">Foto saat ini:</label>
+                        <div class="current-image-container">
+                            <img id="currentImg" src="" alt="Current Image">
+                            <div class="current-image-overlay">
+                                <span class="current-image-text">Foto saat ini</span>
+                            </div>
+                        </div>
+                    </div>
+                    
                     <div class="file-upload-container">
                         <input type="file" id="main_image" name="main_image" class="file-input" 
                                accept="image/jpeg,image/jpg,image/png,image/webp">
@@ -84,7 +96,10 @@ $user = getCurrentUser();
                             <i class="fas fa-cloud-upload-alt"></i>
                             <span class="file-upload-text">Pilih foto produk atau drag & drop</span>
                         </label>
+                        
+                        <!-- New Upload Preview -->
                         <div class="file-upload-preview" id="imagePreview" style="display: none;">
+                            <div class="preview-label">Preview foto baru:</div>
                             <img id="previewImg" src="" alt="Preview">
                             <button type="button" class="remove-image" id="removeImage">&times;</button>
                         </div>
@@ -266,6 +281,10 @@ $user = getCurrentUser();
     border-radius: 8px;
     overflow: hidden;
     transition: transform 0.2s, box-shadow 0.2s;
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 400px;
 }
 
 .product-card:hover {
@@ -281,21 +300,29 @@ $user = getCurrentUser();
     align-items: center;
     justify-content: center;
     position: relative;
+    flex-shrink: 0;
+    overflow: hidden;
 }
 
 .product-image img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    display: block;
 }
 
 .no-image {
     color: #999;
     font-size: 14px;
+    text-align: center;
+    padding: 20px;
 }
 
 .product-details {
     padding: 15px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
 }
 
 .product-name {
@@ -326,11 +353,14 @@ $user = getCurrentUser();
     color: #666;
     font-size: 14px;
     margin-bottom: 15px;
+    flex: 1;
 }
 
 .product-actions {
     display: flex;
     gap: 8px;
+    margin-top: auto;
+    padding-top: 10px;
 }
 
 .btn-edit, .btn-delete {
@@ -521,6 +551,135 @@ $user = getCurrentUser();
     .products-grid {
         grid-template-columns: 1fr;
     }
+}
+
+/* Current Image Preview */
+.current-image-preview {
+    margin-bottom: 15px;
+}
+
+.current-image-label {
+    display: block;
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: #333;
+    font-size: 14px;
+}
+
+.current-image-container {
+    position: relative;
+    display: inline-block;
+    max-width: 200px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 2px solid #e1e8ed;
+    background: #f8f9fa;
+}
+
+.current-image-container img {
+    width: 100%;
+    height: auto;
+    max-height: 150px;
+    object-fit: cover;
+    display: block;
+}
+
+.current-image-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 100%);
+    padding: 8px;
+}
+
+.current-image-text {
+    color: white;
+    font-size: 12px;
+    font-weight: 500;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+}
+
+.current-image-container:hover {
+    border-color: #3498db;
+    transform: scale(1.02);
+    transition: all 0.2s ease;
+}
+
+/* File Upload Preview */
+.file-upload-preview {
+    margin-top: 15px;
+}
+
+.file-upload-preview .preview-label {
+    display: block;
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: #333;
+    font-size: 14px;
+}
+
+.file-upload-preview {
+    position: relative;
+}
+
+.file-upload-preview img {
+    width: 100%;
+    height: auto;
+    max-height: 150px;
+    max-width: 200px;
+    object-fit: cover;
+    display: block;
+    border-radius: 8px;
+    border: 2px solid #e1e8ed;
+    background: #f8f9fa;
+    position: relative;
+}
+
+.file-upload-preview .remove-image {
+    position: absolute;
+    top: 24px;
+    right: 8px;
+    background: rgba(231, 76, 60, 0.9);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    line-height: 1;
+    z-index: 10;
+}
+
+.file-upload-preview .remove-image:hover {
+    background: rgba(192, 57, 43, 1);
+    transform: scale(1.1);
+}
+
+.file-upload-preview img::after {
+    content: 'Foto baru';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(to top, rgba(52, 152, 219, 0.8) 0%, transparent 100%);
+    color: white;
+    font-size: 12px;
+    font-weight: 500;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    padding: 8px;
+    border-radius: 0 0 6px 6px;
+}
+
+.file-upload-preview:hover img {
+    transform: scale(1.02);
+    transition: all 0.2s ease;
 }
 </style>
 
@@ -757,7 +916,12 @@ class ProductManager {
         // Clear any previous errors
         this.clearError('main_image_error');
 
-        // Create preview
+        const currentImagePreview = document.getElementById('currentImagePreview');
+        if (currentImagePreview) {
+            currentImagePreview.style.display = 'none';
+        }
+
+        // Create preview for new upload
         const reader = new FileReader();
         reader.onload = (e) => {
             img.src = e.target.result;
@@ -772,6 +936,13 @@ class ProductManager {
         preview.style.display = 'none';
         container.classList.remove('has-file');
         this.clearError('main_image_error');
+        
+        if (this.currentEditId && this.currentImagePath) {
+            const currentImagePreview = document.getElementById('currentImagePreview');
+            if (currentImagePreview) {
+                currentImagePreview.style.display = 'block';
+            }
+        }
     }
 
     validateFile(file) {
@@ -1206,18 +1377,21 @@ class ProductManager {
         emptyState.style.display = 'block';
     }
 
-    // FIX!!! KALAU DIKASIH GAMBAR MASIH ANCUR, HARUS DIBENERIN
     createProductCard(product) {
         const description = this.stripHtml(product.description);
         const truncatedDesc = description.length > 100 ? description.substring(0, 100) + '...' : description;
 
+        let imageHtml = '';
+        if (product.main_image_path) {
+            imageHtml = `<img src="${product.main_image_path}" alt="${this.escapeHtml(product.product_name)}" onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=&quot;no-image&quot;>Gambar tidak tersedia</div>';">`;
+        } else {
+            imageHtml = '<div class="no-image">Tidak ada gambar</div>';
+        }
+
         return `
             <div class="product-card" data-product-id="${product.product_id}">
                 <div class="product-image">
-                    ${product.main_image_path ? 
-                        `<img src="${product.main_image_path}" alt="${this.escapeHtml(product.product_name)}" onerror="this.parentElement.innerHTML='<div class=\\"no-image\\">Gambar tidak tersedia</div>'">` :
-                        '<div class="no-image">Tidak ada gambar</div>'
-                    }
+                    ${imageHtml}
                 </div>
                 <div class="product-details">
                     <div class="product-name">${this.escapeHtml(product.product_name)}</div>
@@ -1453,9 +1627,21 @@ class ProductManager {
         const preview = document.getElementById('imagePreview');
         this.removeFileUpload(fileInput, fileContainer, preview);
         
+        // Show current image preview if exists
+        const currentImagePreview = document.getElementById('currentImagePreview');
+        const currentImg = document.getElementById('currentImg');
+        
         if (product.main_image_path) {
+            currentImg.src = product.main_image_path;
+            currentImagePreview.style.display = 'block';
+            
             const fileLabel = document.querySelector('.file-upload-label .file-upload-text');
-            fileLabel.textContent = 'Gambar saat ini: ' + (product.main_image_path.split('/').pop() || 'ada gambar') + ' (pilih file baru untuk mengganti)';
+            fileLabel.textContent = 'Pilih foto baru untuk mengganti foto saat ini';
+        } else {
+            currentImagePreview.style.display = 'none';
+            
+            const fileLabel = document.querySelector('.file-upload-label .file-upload-text');
+            fileLabel.textContent = 'Pilih foto produk atau drag & drop';
         }
         
         // Set selected categories
@@ -1588,6 +1774,10 @@ class ProductManager {
         const fileContainer = document.querySelector('.file-upload-container');
         const preview = document.getElementById('imagePreview');
         this.removeFileUpload(document.getElementById('main_image'), fileContainer, preview);
+        
+        // Hide current image preview
+        const currentImagePreview = document.getElementById('currentImagePreview');
+        currentImagePreview.style.display = 'none';
         
         // Reset file upload label text
         const fileLabel = document.querySelector('.file-upload-label .file-upload-text');
