@@ -143,40 +143,77 @@ $user = getCurrentUser();
 
             <!-- Search and Filter Container -->
             <div class="search-filter-container">
-                <!-- Search Bar -->
-                <div class="search-container">
-                    <div class="search-input-wrapper">
-                        <input type="text" id="searchProducts" class="form-input" 
-                               placeholder="Cari produk berdasarkan nama..." maxlength="100">
+                <div class="search-filter-wrapper">
+                    <!-- Search Bar -->
+                    <div class="search-section">
+                        <div class="search-input-group">
+                            <div class="search-icon">
+                                <i class="fas fa-search"></i>
+                            </div>
+                            <input type="text" id="searchProducts" class="search-input" 
+                                   placeholder="Cari produk berdasarkan nama..." maxlength="100">
+                            <button type="button" id="clearSearch" class="clear-search-btn" style="display: none;">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
                     </div>
-                </div>
 
-                <!-- Category Filter -->
-                <div class="filter-container">
-                    <select id="categoryFilter" class="form-input category-filter">
-                        <option value="">Semua Kategori</option>
-                        <!-- Categories will be loaded dynamically -->
-                    </select>
-                </div>
+                    <!-- Filter Section -->
+                    <div class="filter-section">
+                        <div class="filter-group">
+                            <label class="filter-label">
+                                <i class="fas fa-tags"></i>
+                                Kategori
+                            </label>
+                            <div class="select-wrapper">
+                                <select id="categoryFilter" class="filter-select">
+                                    <option value="">Semua Kategori</option>
+                                    <!-- Categories will be loaded dynamically -->
+                                </select>
+                                <i class="fas fa-chevron-down select-arrow"></i>
+                            </div>
+                        </div>
 
-                <!-- Sort Filter -->
-                <div class="filter-container">
-                    <select id="sortFilter" class="form-input sort-filter">
-                        <option value="">Urutkan</option>
-                        <option value="name_asc">Nama (A-Z)</option>
-                        <option value="name_desc">Nama (Z-A)</option>
-                        <option value="price_asc">Harga (Termurah)</option>
-                        <option value="price_desc">Harga (Termahal)</option>
-                        <option value="stock_asc">Stok (Sedikit)</option>
-                        <option value="stock_desc">Stok (Banyak)</option>
-                    </select>
+                        <div class="filter-group">
+                            <label class="filter-label">
+                                <i class="fas fa-sort"></i>
+                                Urutkan
+                            </label>
+                            <div class="select-wrapper">
+                                <select id="sortFilter" class="filter-select">
+                                    <option value="">Default</option>
+                                    <option value="name_asc">Nama (A-Z)</option>
+                                    <option value="name_desc">Nama (Z-A)</option>
+                                    <option value="price_asc">Harga (Termurah)</option>
+                                    <option value="price_desc">Harga (Termahal)</option>
+                                    <option value="stock_asc">Stok (Sedikit)</option>
+                                    <option value="stock_desc">Stok (Banyak)</option>
+                                </select>
+                                <i class="fas fa-chevron-down select-arrow"></i>
+                            </div>
+                        </div>
+
+                        <!-- Clear All Filters -->
+                        <button type="button" id="clearAllFilters" class="clear-filters-btn" style="display: none;">
+                            <i class="fas fa-eraser"></i>
+                            Reset Filter
+                        </button>
+                    </div>
                 </div>
             </div>
 
             <!-- Search/Filter Results Info -->
-            <div id="searchResults" class="search-results-info" style="display: none;">
-                <span id="searchResultText"></span>
-                <button id="clearFilters" class="btn-clear-search">Clear</button>
+            <div id="searchResults" class="search-results-banner" style="display: none;">
+                <div class="search-results-content">
+                    <div class="search-results-info">
+                        <i class="fas fa-filter"></i>
+                        <span id="searchResultText"></span>
+                    </div>
+                    <button id="clearFilters" class="clear-results-btn">
+                        <i class="fas fa-times"></i>
+                        Hapus Filter
+                    </button>
+                </div>
             </div>
             
             <div id="loadingProducts" class="loading-state">
@@ -681,6 +718,294 @@ $user = getCurrentUser();
     transform: scale(1.02);
     transition: all 0.2s ease;
 }
+
+.search-filter-container {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    padding: 24px;
+    margin-bottom: 24px;
+    border: 1px solid #e8eaed;
+}
+
+.search-filter-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* Search Section */
+.search-section {
+    flex: 1;
+}
+
+.search-input-group {
+    position: relative;
+    display: flex;
+    align-items: center;
+    background: #f8f9fa;
+    border: 2px solid #e8eaed;
+    border-radius: 12px;
+    transition: all 0.3s ease;
+    overflow: hidden;
+}
+
+.search-input-group:focus-within {
+    border-color: #4285f4;
+    box-shadow: 0 0 0 3px rgba(66, 133, 244, 0.1);
+    background: white;
+}
+
+.search-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16px;
+    color: #5f6368;
+    font-size: 16px;
+    transition: color 0.3s ease;
+}
+
+.search-input-group:focus-within .search-icon {
+    color: #4285f4;
+}
+
+.search-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    padding: 16px 8px;
+    font-size: 14px;
+    background: transparent;
+    color: #202124;
+    placeholder-color: #5f6368;
+}
+
+.search-input::placeholder {
+    color: #9aa0a6;
+    font-weight: 400;
+}
+
+.clear-search-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: none;
+    background: none;
+    color: #5f6368;
+    cursor: pointer;
+    border-radius: 8px;
+    margin-right: 8px;
+    transition: all 0.2s ease;
+}
+
+.clear-search-btn:hover {
+    background: #f1f3f4;
+    color: #d73527;
+}
+
+/* Filter Section */
+.filter-section {
+    display: flex;
+    gap: 16px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 180px;
+}
+
+.filter-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #5f6368;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.filter-label i {
+    font-size: 12px;
+    color: #9aa0a6;
+}
+
+.select-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.filter-select {
+    appearance: none;
+    width: 100%;
+    padding: 12px 40px 12px 16px;
+    border: 2px solid #e8eaed;
+    border-radius: 10px;
+    background: white;
+    font-size: 14px;
+    color: #202124;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.filter-select:focus {
+    outline: none;
+    border-color: #4285f4;
+    box-shadow: 0 0 0 3px rgba(66, 133, 244, 0.1);
+}
+
+.filter-select:hover {
+    border-color: #dadce0;
+    background: #f8f9fa;
+}
+
+.select-arrow {
+    position: absolute;
+    right: 12px;
+    pointer-events: none;
+    color: #5f6368;
+    font-size: 12px;
+    transition: transform 0.3s ease;
+}
+
+.filter-select:focus + .select-arrow {
+    transform: rotate(180deg);
+    color: #4285f4;
+}
+
+/* Clear Filters Button */
+.clear-filters-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    border: 2px solid #ea4335;
+    background: white;
+    color: #ea4335;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    align-self: flex-end;
+}
+
+.clear-filters-btn:hover {
+    background: #ea4335;
+    color: white;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(234, 67, 53, 0.3);
+}
+
+/* Search Results Banner */
+.search-results-banner {
+    background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+    border: 1px solid #bbdefb;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    animation: slideDown 0.3s ease;
+}
+
+.search-results-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.search-results-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    color: #1976d2;
+    font-weight: 500;
+}
+
+.search-results-info i {
+    color: #1976d2;
+    font-size: 16px;
+}
+
+.clear-results-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: #1976d2;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.clear-results-btn:hover {
+    background: #1565c0;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(25, 118, 210, 0.3);
+}
+
+/* Responsive Design */
+@media (min-width: 768px) {
+    .search-filter-wrapper {
+        flex-direction: row;
+        align-items: flex-end;
+        gap: 24px;
+    }
+
+    .search-section {
+        flex: 2;
+    }
+
+    .filter-section {
+        flex: 3;
+    }
+}
+
+@media (max-width: 767px) {
+    .search-filter-container {
+        padding: 16px;
+    }
+
+    .filter-section {
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .filter-group {
+        min-width: 100%;
+    }
+
+    .clear-filters-btn {
+        align-self: stretch;
+        justify-content: center;
+    }
+}
+
+/* Animation */
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
 </style>
 
 <script>
@@ -767,6 +1092,21 @@ class ProductManager {
         // Clear search and filters
         document.getElementById('clearFilters').addEventListener('click', () => {
             this.clearFilters();
+        });
+
+        // Clear search button
+        document.getElementById('clearSearch').addEventListener('click', () => {
+            this.clearSearch();
+        });
+
+        // Clear all filters button
+        document.getElementById('clearAllFilters').addEventListener('click', () => {
+            this.clearAllFilters();
+        });
+
+        // Show/hide clear search button based on input
+        document.getElementById('searchProducts').addEventListener('input', (e) => {
+            this.toggleClearSearchButton(e.target.value);
         });
 
         // Delete modal events
@@ -1218,6 +1558,9 @@ class ProductManager {
             clearTimeout(this.searchDebounceTimer);
         }
 
+        // Update clear search button
+        this.toggleClearSearchButton(searchTerm);
+
         // Set new debounce timer (300ms delay)
         this.searchDebounceTimer = setTimeout(() => {
             this.currentSearchTerm = searchTerm.trim();
@@ -1273,7 +1616,8 @@ class ProductManager {
 
             if (result.success) {
                 this.displayProducts(result.products);
-                this.updateFilterResults(result.total_results, this.currentSearchTerm, this.currentCategoryFilter, this.currentSortBy);
+                this.updateSearchResults();
+                this.showMessage(`Ditemukan ${result.total_results} produk`, 'info');
             } else {
                 this.showMessage('Gagal memfilter produk', 'error');
             }
@@ -1285,38 +1629,6 @@ class ProductManager {
         }
     }
 
-    updateFilterResults(totalResults, searchTerm, categoryFilter, sortBy) {
-        const searchResults = document.getElementById('searchResults');
-        const searchResultText = document.getElementById('searchResultText');
-
-        let resultText = `Ditemukan ${totalResults} produk`;
-        
-        if (searchTerm || categoryFilter || (sortBy && sortBy !== 'name_asc')) {
-            const filters = [];
-            if (searchTerm) filters.push(`pencarian "${searchTerm}"`);
-            if (categoryFilter) {
-                const categorySelect = document.getElementById('categoryFilter');
-                const selectedOption = categorySelect.querySelector(`option[value="${categoryFilter}"]`);
-                if (selectedOption) {
-                    filters.push(`kategori "${selectedOption.textContent}"`);
-                }
-            }
-            if (sortBy && sortBy !== 'name_asc') {
-                const sortSelect = document.getElementById('sortFilter');
-                const selectedOption = sortSelect.querySelector(`option[value="${sortBy}"]`);
-                if (selectedOption) {
-                    filters.push(`diurutkan "${selectedOption.textContent}"`);
-                }
-            }
-            resultText += ` untuk ${filters.join(' dan ')}`;
-            searchResults.style.display = 'flex';
-        } else {
-            searchResults.style.display = 'none';
-        }
-        
-        searchResultText.textContent = resultText;
-    }
-
     clearFilters() {
         document.getElementById('searchProducts').value = '';
         document.getElementById('categoryFilter').value = '';
@@ -1325,7 +1637,73 @@ class ProductManager {
         this.currentSearchTerm = '';
         this.currentCategoryFilter = '';
         this.currentSortBy = 'name_asc';
+        this.toggleClearSearchButton('');
+        this.toggleClearAllFiltersButton();
         this.loadProducts();
+    }
+
+    clearSearch() {
+        const searchInput = document.getElementById('searchProducts');
+        searchInput.value = '';
+        searchInput.focus();
+        this.currentSearchTerm = '';
+        this.toggleClearSearchButton('');
+        this.updateSearchResults();
+        this.loadProducts();
+    }
+
+    clearAllFilters() {
+        this.clearFilters();
+    }
+
+    toggleClearSearchButton(value) {
+        const clearBtn = document.getElementById('clearSearch');
+        if (value && value.trim() !== '') {
+            clearBtn.style.display = 'flex';
+        } else {
+            clearBtn.style.display = 'none';
+        }
+    }
+
+    toggleClearAllFiltersButton() {
+        const clearAllBtn = document.getElementById('clearAllFilters');
+        const hasSearch = this.currentSearchTerm && this.currentSearchTerm.trim() !== '';
+        const hasCategory = this.currentCategoryFilter && this.currentCategoryFilter !== '';
+        const hasSort = this.currentSortBy && this.currentSortBy !== '' && this.currentSortBy !== 'name_asc';
+        
+        if (hasSearch || hasCategory || hasSort) {
+            clearAllBtn.style.display = 'flex';
+        } else {
+            clearAllBtn.style.display = 'none';
+        }
+    }
+
+    updateSearchResults() {
+        const searchResults = document.getElementById('searchResults');
+        const searchResultText = document.getElementById('searchResultText');
+        
+        let filters = [];
+        if (this.currentSearchTerm) filters.push(`"${this.currentSearchTerm}"`);
+        if (this.currentCategoryFilter) filters.push(`Kategori: ${this.currentCategoryFilter}`);
+        if (this.currentSortBy && this.currentSortBy !== 'name_asc') {
+            const sortOptions = {
+                'name_desc': 'Nama (Z-A)',
+                'price_asc': 'Harga (Termurah)',
+                'price_desc': 'Harga (Termahal)',
+                'stock_asc': 'Stok (Sedikit)',
+                'stock_desc': 'Stok (Banyak)'
+            };
+            filters.push(`Urut: ${sortOptions[this.currentSortBy] || this.currentSortBy}`);
+        }
+
+        if (filters.length > 0) {
+            searchResultText.textContent = `Filter aktif: ${filters.join(', ')}`;
+            searchResults.style.display = 'block';
+        } else {
+            searchResults.style.display = 'none';
+        }
+        
+        this.toggleClearAllFiltersButton();
     }
 
     showLoading() {
