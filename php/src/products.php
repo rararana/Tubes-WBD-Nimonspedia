@@ -24,7 +24,7 @@ $user = getCurrentUser();
         </div>
 
         <!-- Form Tambah/Edit Produk -->
-        <div class="dashboard-card">
+        <div id="productFormCard" class="dashboard-card" style="display: none;">
             <h2 id="form-title">Tambah Produk Baru</h2>
             <form id="productForm" class="product-form">
                 <input type="hidden" id="product_id" name="product_id">
@@ -77,8 +77,8 @@ $user = getCurrentUser();
                     <button type="submit" class="btn btn-primary">
                         <span id="submit-text">Simpan Produk</span>
                     </button>
-                    <button type="button" id="cancelEdit" class="btn btn-secondary" style="display: none;">
-                        Batal Edit
+                    <button type="button" id="cancelEdit" class="btn btn-secondary">
+                        Batal
                     </button>
                 </div>
             </form>
@@ -88,7 +88,22 @@ $user = getCurrentUser();
         <div class="dashboard-card">
             <div class="card-header-with-action">
                 <h2>Daftar Produk Anda</h2>
-                <button id="refreshProducts" class="btn btn-secondary">Refresh</button>
+                <div class="header-actions">
+                    <button id="addProductBtn" class="btn btn-primary">Tambah Produk</button>
+                    <button id="refreshProducts" class="btn btn-secondary">Refresh</button>
+                </div>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="search-container">
+                <div class="search-input-wrapper">
+                    <input type="text" id="searchProducts" class="form-input" 
+                           placeholder="Cari produk berdasarkan nama..." maxlength="100">
+                </div>
+                <div id="searchResults" class="search-results-info" style="display: none;">
+                    <span id="searchResultText"></span>
+                    <button id="clearSearch" class="btn-clear-search">×</button>
+                </div>
             </div>
             
             <div id="loadingProducts" class="loading-state">
@@ -422,6 +437,8 @@ class ProductManager {
         this.apiBase = '/api/products/products.php';
         this.currentEditId = null;
         this.quill = null;
+        this.searchDebounceTimer = null;
+        this.currentSearchTerm = '';
         this.init();
     }
 
@@ -449,6 +466,11 @@ class ProductManager {
     }
 
     bindEvents() {
+        // Add Product button
+        document.getElementById('addProductBtn').addEventListener('click', () => {
+            this.showForm();
+        });
+
         // Form submission
         document.getElementById('productForm').addEventListener('submit', (e) => {
             e.preventDefault();
@@ -457,12 +479,22 @@ class ProductManager {
 
         // Cancel edit
         document.getElementById('cancelEdit').addEventListener('click', () => {
-            this.resetForm();
+            this.hideForm();
         });
 
         // Refresh products
         document.getElementById('refreshProducts').addEventListener('click', () => {
             this.loadProducts();
+        });
+
+        // Search products with debounce
+        document.getElementById('searchProducts').addEventListener('input', (e) => {
+            this.handleSearch(e.target.value);
+        });
+
+        // Clear search
+        document.getElementById('clearSearch').addEventListener('click', () => {
+            this.clearSearch();
         });
 
         // Delete modal events
@@ -515,6 +547,11 @@ class ProductManager {
         try {
             this.showLoading();
             
+            // Clear search state when loading all products
+            this.currentSearchTerm = '';
+            document.getElementById('searchProducts').value = '';
+            document.getElementById('searchResults').style.display = 'none';
+            
             const response = await fetch(this.apiBase);
             const result = await response.json();
 
@@ -529,6 +566,67 @@ class ProductManager {
         } finally {
             this.hideLoading();
         }
+    }
+
+    handleSearch(searchTerm) {
+        // Clear previous debounce timer
+        if (this.searchDebounceTimer) {
+            clearTimeout(this.searchDebounceTimer);
+        }
+
+        // Set new debounce timer (300ms delay)
+        this.searchDebounceTimer = setTimeout(() => {
+            this.performSearch(searchTerm);
+        }, 300);
+    }
+
+    async performSearch(searchTerm) {
+        try {
+            this.currentSearchTerm = searchTerm.trim();
+            this.showLoading();
+
+            const url = this.currentSearchTerm 
+                ? `${this.apiBase}?search=${encodeURIComponent(this.currentSearchTerm)}`
+                : this.apiBase;
+
+            const response = await fetch(url, {
+                method: 'GET',
+                credentials: 'include'
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                this.displayProducts(result.products);
+                this.updateSearchResults(result.total_results, this.currentSearchTerm);
+            } else {
+                this.showMessage('Gagal mencari produk', 'error');
+            }
+        } catch (error) {
+            console.error('Error searching products:', error);
+            this.showMessage('Terjadi kesalahan saat mencari produk', 'error');
+        } finally {
+            this.hideLoading();
+        }
+    }
+
+    updateSearchResults(totalResults, searchTerm) {
+        const searchResults = document.getElementById('searchResults');
+        const searchResultText = document.getElementById('searchResultText');
+
+        if (searchTerm) {
+            searchResultText.textContent = `Ditemukan ${totalResults} produk untuk "${searchTerm}"`;
+            searchResults.style.display = 'flex';
+        } else {
+            searchResults.style.display = 'none';
+        }
+    }
+
+    clearSearch() {
+        document.getElementById('searchProducts').value = '';
+        document.getElementById('searchResults').style.display = 'none';
+        this.currentSearchTerm = '';
+        this.loadProducts();
     }
 
     showLoading() {
@@ -629,7 +727,7 @@ class ProductManager {
 
             if (result.success) {
                 this.showMessage(result.message, 'success');
-                this.resetForm();
+                this.hideForm();
                 await this.loadProducts();
             } else {
                 this.showMessage(result.message, 'error');
@@ -692,14 +790,14 @@ class ProductManager {
             const result = await response.json();
 
             if (result.success) {
+                document.getElementById('productFormCard').style.display = 'block';
                 this.populateForm(result.product);
                 document.getElementById('form-title').textContent = 'Edit Produk';
                 document.getElementById('submit-text').textContent = 'Update Produk';
-                document.getElementById('cancelEdit').style.display = 'inline-block';
                 this.currentEditId = productId;
                 
                 // Scroll to form
-                document.getElementById('productForm').scrollIntoView({ behavior: 'smooth' });
+                document.getElementById('productFormCard').scrollIntoView({ behavior: 'smooth' });
             } else {
                 this.showMessage('Gagal memuat data produk', 'error');
             }
@@ -808,12 +906,23 @@ class ProductManager {
         }
     }
 
+    showForm() {
+        document.getElementById('productFormCard').style.display = 'block';
+        this.resetForm();
+        // Scroll to form
+        document.getElementById('productFormCard').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    hideForm() {
+        document.getElementById('productFormCard').style.display = 'none';
+        this.resetForm();
+    }
+
     resetForm() {
         document.getElementById('productForm').reset();
         this.quill.setContents([]);
         document.getElementById('form-title').textContent = 'Tambah Produk Baru';
         document.getElementById('submit-text').textContent = 'Simpan Produk';
-        document.getElementById('cancelEdit').style.display = 'none';
         this.currentEditId = null;
         
         // Clear category selections

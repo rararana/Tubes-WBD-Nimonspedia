@@ -340,6 +340,45 @@ class Product {
     }
 
     /**
+     * Search products by seller with search term
+     */
+    public function searchProductsBySeller($sellerId, $searchTerm = '') {
+        try {
+            $searchTerm = trim($searchTerm);
+            
+            if (empty($searchTerm)) {
+                return $this->getProductsBySeller($sellerId);
+            }
+            
+            $sql = "SELECT p.product_id, p.store_id, p.product_name, p.description, p.price, p.stock, p.main_image_path, 
+                           p.created_at, p.updated_at, s.store_name 
+                    FROM products p 
+                    JOIN stores s ON p.store_id = s.store_id 
+                    WHERE s.user_id = :seller_id 
+                    AND p.deleted_at IS NULL 
+                    AND p.product_name ILIKE :search_term
+                    ORDER BY p.created_at DESC";
+            
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([
+                ':seller_id' => $sellerId,
+                ':search_term' => '%' . $searchTerm . '%'
+            ]);
+            
+            $products = $stmt->fetchAll();
+            
+            // Add categories to each product
+            foreach ($products as &$product) {
+                $product['categories'] = $this->getProductCategories($product['product_id']);
+            }
+            
+            return $products;
+        } catch (PDOException $e) {
+            return [];
+        }
+    }
+
+    /**
      * Get product by ID
      */
     public function getProductById($productId, $storeId = null) {

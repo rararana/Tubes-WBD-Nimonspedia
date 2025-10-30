@@ -159,11 +159,22 @@ try {
                 ]);
             }
         } else {
-            // Get all products for the seller
-            $products = $product->getProductsBySeller($sellerId);
+            // Get products
+            $searchTerm = isset($_GET['search']) ? $_GET['search'] : '';
+            
+            $searchTerm = substr(trim($searchTerm), 0, 100);
+            
+            if (!empty($searchTerm)) {
+                $products = $product->searchProductsBySeller($sellerId, $searchTerm);
+            } else {
+                $products = $product->getProductsBySeller($sellerId);
+            }
+            
             send_json(200, [
                 'success' => true,
-                'products' => $products
+                'products' => $products,
+                'search_term' => $searchTerm,
+                'total_results' => count($products)
             ]);
         }
 
