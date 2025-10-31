@@ -173,7 +173,7 @@ class OrderManager {
         this.init();
     }
 
-    async init() {
+    init() {
         // Bind event listeners
         document.getElementById('searchBtn').addEventListener('click', () => this.handleSearch());
         document.getElementById('clearSearchBtn').addEventListener('click', () => this.clearSearch());
@@ -196,10 +196,10 @@ class OrderManager {
         });
 
         // Load initial data
-        await this.loadOrders();
+        this.loadOrders();
     }
 
-    async loadOrders() {
+    loadOrders() {
         this.showLoading();
         
         try {
@@ -210,18 +210,45 @@ class OrderManager {
                 status: this.currentStatus
             });
 
-            const response = await fetch(`${this.apiBase}?${params}`);
-            const result = await response.json();
+            // Create an XMLHttpRequest object
+            const xhttp = new XMLHttpRequest();
 
-            if (result.success) {
-                this.allOrders = result.data;
-                this.renderOrders(result.data);
-                this.renderPagination(result.pagination);
-                this.updateStats(result.data);
-            } else {
-                this.showError(result.message || 'Gagal memuat pesanan');
+            // Define a callback function
+            xhttp.onload = () => {
+                if (xhttp.status === 200) {
+                    try {
+                        const result = JSON.parse(xhttp.responseText);
+
+                        if (result.success) {
+                            this.allOrders = result.data;
+                            this.renderOrders(result.data);
+                            this.renderPagination(result.pagination);
+                            this.updateStats(result.data);
+                        } else {
+                            this.showError(result.message || 'Gagal memuat pesanan');
+                            this.showEmptyState();
+                        }
+                    } catch (parseError) {
+                        console.error('Parse error:', parseError);
+                        this.showError('Terjadi kesalahan saat memuat pesanan');
+                        this.showEmptyState();
+                    }
+                } else {
+                    this.showError('Gagal memuat pesanan');
+                    this.showEmptyState();
+                }
+            };
+
+            // Handle errors
+            xhttp.onerror = () => {
+                console.error('Load orders error:', xhttp.statusText);
+                this.showError('Terjadi kesalahan saat memuat pesanan');
                 this.showEmptyState();
-            }
+            };
+
+            // Send request
+            xhttp.open('GET', `${this.apiBase}?${params}`);
+            xhttp.send();
         } catch (error) {
             console.error('Load orders error:', error);
             this.showError('Terjadi kesalahan saat memuat pesanan');
@@ -379,7 +406,8 @@ class OrderManager {
         if (order.status === 'approved' || order.status === 'on_delivery' || order.status === 'received') {
             history.push({
                 status: 'Disetujui',
-                date: order.confirmed_at || order.created_at,,
+                date: order.confirmed_at || order.created_at,
+                icon: '✓',
                 color: '#28a745'
             });
         }
@@ -388,6 +416,7 @@ class OrderManager {
             history.push({
                 status: 'Sedang Dikirim',
                 date: order.delivery_time || order.confirmed_at || order.created_at,
+                icon: '🚚',
                 color: '#007bff'
             });
         }
@@ -396,6 +425,7 @@ class OrderManager {
             history.push({
                 status: 'Diterima',
                 date: order.received_at || order.delivery_time || order.created_at,
+                icon: '✅',
                 color: '#6c757d'
             });
         }
@@ -404,6 +434,7 @@ class OrderManager {
             history.push({
                 status: 'Ditolak',
                 date: order.confirmed_at || order.created_at,
+                icon: '❌',
                 color: '#dc3545'
             });
         }
@@ -620,31 +651,49 @@ class OrderManager {
         this.loadOrders();
     }
 
-    async approveOrder(orderId) {
+    approveOrder(orderId) {
         if (!confirm('Apakah Anda yakin ingin menyetujui pesanan ini?')) {
             return;
         }
 
         try {
-            const response = await fetch(this.apiBase, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    action: 'approve',
-                    order_id: orderId
-                })
-            });
+            // Create an XMLHttpRequest object
+            const xhttp = new XMLHttpRequest();
 
-            const result = await response.json();
+            // Define a callback function
+            xhttp.onload = () => {
+                if (xhttp.status === 200) {
+                    try {
+                        const result = JSON.parse(xhttp.responseText);
 
-            if (result.success) {
-                this.showSuccess(result.message);
-                this.loadOrders();
-            } else {
-                this.showError(result.message);
-            }
+                        if (result.success) {
+                            this.showSuccess(result.message);
+                            this.loadOrders();
+                        } else {
+                            this.showError(result.message);
+                        }
+                    } catch (parseError) {
+                        console.error('Parse error:', parseError);
+                        this.showError('Terjadi kesalahan saat menyetujui pesanan');
+                    }
+                } else {
+                    this.showError('Terjadi kesalahan saat menyetujui pesanan');
+                }
+            };
+
+            // Handle errors
+            xhttp.onerror = () => {
+                console.error('Approve order error:', xhttp.statusText);
+                this.showError('Terjadi kesalahan saat menyetujui pesanan');
+            };
+
+            // Send request
+            xhttp.open('POST', this.apiBase);
+            xhttp.setRequestHeader('Content-Type', 'application/json');
+            xhttp.send(JSON.stringify({
+                action: 'approve',
+                order_id: orderId
+            }));
         } catch (error) {
             console.error('Approve order error:', error);
             this.showError('Terjadi kesalahan saat menyetujui pesanan');
@@ -751,7 +800,7 @@ class OrderManager {
         document.getElementById('detailModal').style.display = 'flex';
     }
 
-    async confirmReject() {
+    confirmReject() {
         const reason = document.getElementById('rejectReason').value.trim();
         
         if (!reason) {
@@ -760,27 +809,45 @@ class OrderManager {
         }
 
         try {
-            const response = await fetch(this.apiBase, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    action: 'reject',
-                    order_id: this.currentOrderId,
-                    reject_reason: reason
-                })
-            });
+            // Create an XMLHttpRequest object
+            const xhttp = new XMLHttpRequest();
 
-            const result = await response.json();
+            // Define a callback function
+            xhttp.onload = () => {
+                if (xhttp.status === 200) {
+                    try {
+                        const result = JSON.parse(xhttp.responseText);
 
-            if (result.success) {
-                this.showSuccess(result.message);
-                this.closeRejectModal();
-                this.loadOrders();
-            } else {
-                this.showError(result.message);
-            }
+                        if (result.success) {
+                            this.showSuccess(result.message);
+                            this.closeRejectModal();
+                            this.loadOrders();
+                        } else {
+                            this.showError(result.message);
+                        }
+                    } catch (parseError) {
+                        console.error('Parse error:', parseError);
+                        this.showError('Terjadi kesalahan saat menolak pesanan');
+                    }
+                } else {
+                    this.showError('Terjadi kesalahan saat menolak pesanan');
+                }
+            };
+
+            // Handle errors
+            xhttp.onerror = () => {
+                console.error('Reject order error:', xhttp.statusText);
+                this.showError('Terjadi kesalahan saat menolak pesanan');
+            };
+
+            // Send request
+            xhttp.open('POST', this.apiBase);
+            xhttp.setRequestHeader('Content-Type', 'application/json');
+            xhttp.send(JSON.stringify({
+                action: 'reject',
+                order_id: this.currentOrderId,
+                reject_reason: reason
+            }));
         } catch (error) {
             console.error('Reject order error:', error);
             this.showError('Terjadi kesalahan saat menolak pesanan');
@@ -799,7 +866,7 @@ class OrderManager {
         document.getElementById('deliveryModal').style.display = 'flex';
     }
 
-    async confirmDelivery() {
+    confirmDelivery() {
         const deliveryTime = document.getElementById('deliveryTime').value;
         
         if (!deliveryTime) {
@@ -808,27 +875,45 @@ class OrderManager {
         }
 
         try {
-            const response = await fetch(this.apiBase, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    action: 'set_delivery',
-                    order_id: this.currentOrderId,
-                    delivery_time: deliveryTime
-                })
-            });
+            // Create an XMLHttpRequest object
+            const xhttp = new XMLHttpRequest();
 
-            const result = await response.json();
+            // Define a callback function
+            xhttp.onload = () => {
+                if (xhttp.status === 200) {
+                    try {
+                        const result = JSON.parse(xhttp.responseText);
 
-            if (result.success) {
-                this.showSuccess(result.message);
-                this.closeDeliveryModal();
-                this.loadOrders();
-            } else {
-                this.showError(result.message);
-            }
+                        if (result.success) {
+                            this.showSuccess(result.message);
+                            this.closeDeliveryModal();
+                            this.loadOrders();
+                        } else {
+                            this.showError(result.message);
+                        }
+                    } catch (parseError) {
+                        console.error('Parse error:', parseError);
+                        this.showError('Terjadi kesalahan saat mengatur pengiriman');
+                    }
+                } else {
+                    this.showError('Terjadi kesalahan saat mengatur pengiriman');
+                }
+            };
+
+            // Handle errors
+            xhttp.onerror = () => {
+                console.error('Set delivery error:', xhttp.statusText);
+                this.showError('Terjadi kesalahan saat mengatur pengiriman');
+            };
+
+            // Send request
+            xhttp.open('POST', this.apiBase);
+            xhttp.setRequestHeader('Content-Type', 'application/json');
+            xhttp.send(JSON.stringify({
+                action: 'set_delivery',
+                order_id: this.currentOrderId,
+                delivery_time: deliveryTime
+            }));
         } catch (error) {
             console.error('Set delivery error:', error);
             this.showError('Terjadi kesalahan saat mengatur pengiriman');
@@ -843,6 +928,14 @@ class OrderManager {
     closeDeliveryModal() {
         document.getElementById('deliveryModal').style.display = 'none';
         this.currentOrderId = null;
+    }
+
+    formatCurrency(amount) {
+        return new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            maximumFractionDigits: 0
+        }).format(amount);
     }
 
     showSuccess(message) {
