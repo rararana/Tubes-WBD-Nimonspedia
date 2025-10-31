@@ -96,21 +96,54 @@ html > body > div > span > div:first-child > div:first-child h3 {
   margin-bottom: 16px;
 }
 
-html > body > div > span > div:first-child > div:first-child p {
-  display: block;
-  text-decoration: none;
-  color: var(--text-light);
-  font-size: 14px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  transition: all 0.2s ease;
-  margin: 6px 0;
-  cursor: pointer;
+.category-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-html > body > div > span > div:first-child > div:first-child p:hover {
+.category-btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-family: "Poppins", sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-light);
+  background-color: transparent;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.category-btn:hover {
   background-color: var(--bg-light);
   color: var(--fern-green);
+}
+
+.category-btn.active {
+  background-color: var(--dark-green);
+  color: var(--bg-white);
+}
+
+.category-btn.active:hover {
+  background-color: var(--dark-green);
+  color: var(--bg-white);
+}
+
+.category-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.category-header h3 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--text-dark);
 }
 
 .price-card {
@@ -134,8 +167,8 @@ html > body > div > span > div:first-child > div:first-child p:hover {
   margin: 0;
   font-size: 16px;
 }
-
-.price-header .reset {
+.price-header .reset,
+.reset-category {
   font-size: 13px;
   color: var(--dark-green);
   cursor: pointer;
@@ -251,6 +284,7 @@ div.product > h3 {
 }
 
 .card {
+  position: relative;
   background: var(--bg-white);
   border-radius: 12px;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
@@ -258,6 +292,7 @@ div.product > h3 {
   display: flex;
   flex-direction: column;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
+  text-decoration: none;
 }
 
 .card:hover {
@@ -310,6 +345,197 @@ div.product > h3 {
   color: var(--text-light);
   margin-bottom: 16px;
   margin-top: auto;
+}
+
+.card.hidden {
+  display: none;
+}
+
+.card.no-stock img {
+  filter: grayscale(100%);
+}
+
+.card.no-stock::after {
+  content: "Stok Habis";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--text-dark);
+  z-index: 5;
+}
+
+.slider-track {
+  --percent1: 0%;
+  --percent2: 100%;
+  background: linear-gradient(
+    to right,
+    var(--asparagus-green) var(--percent1),
+    var(--dark-green) var(--percent1),
+    var(--dark-green) var(--percent2),
+    var(--asparagus-green) var(--percent2)
+  );
+}
+
+#no-products-message {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 16px;
+  color: var(--text-grey);
+  padding: 40px 0;
+  font-weight: 500;
+}
+
+#no-products-message.hidden {
+  display: none;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -468px 0;
+  }
+  100% {
+    background-position: 468px 0;
+  }
+}
+
+.card.skeleton {
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.card.skeleton > * {
+  visibility: hidden;
+}
+
+.card.skeleton img {
+  visibility: visible;
+  background: #eee;
+  min-height: 180px;
+}
+
+.card.skeleton::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: linear-gradient(
+    to right,
+    #eee 0%,
+    #ddd 20%,
+    #eee 40%,
+    #eee 100%
+  );
+  background-repeat: no-repeat;
+  background-size: 800px 100%;
+  animation: shimmer 1.5s linear infinite;
+}
+
+.main-content-area {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pagination-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 0;
+  margin-top: 24px;
+  border-top: 1px solid var(--border-color);
+  font-size: 14px;
+  color: var(--text-light);
+  transition: opacity 0.3s;
+}
+
+.pagination-controls.hidden {
+  display: none;
+}
+
+.pagination-info {
+  flex-grow: 1;
+  margin-right: 16px;
+  margin-bottom: 10px;
+}
+
+.pagination-links {
+  flex-grow: 2;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.pagination-links a,
+.pagination-links span {
+  display: inline-block;
+  padding: 6px 12px;
+  margin: 0 3px;
+  text-decoration: none;
+  color: var(--dark-green);
+  border-radius: 6px;
+  transition: background-color 0.2s;
+  cursor: pointer;
+}
+
+.pagination-links a:hover {
+  background-color: var(--bg-light);
+}
+
+.pagination-links span.active {
+  background-color: var(--dark-green);
+  color: var(--bg-white);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.pagination-links span.disabled {
+  color: var(--text-grey);
+  pointer-events: none;
+}
+
+.pagination-limit {
+  flex-grow: 1;
+  text-align: right;
+  margin-bottom: 10px;
+}
+
+.pagination-limit label {
+  margin-right: 8px;
+}
+
+.pagination-limit select {
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-white);
+  font-family: "Poppins", sans-serif;
+  color: var(--text-dark);
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .pagination-controls {
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  .pagination-info {
+    text-align: center;
+    margin-right: 0;
+  }
+  .pagination-limit {
+    text-align: center;
+  }
 }
 
 @media (max-width: 992px) {
