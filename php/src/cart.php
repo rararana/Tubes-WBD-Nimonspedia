@@ -52,7 +52,7 @@ $user = getCurrentUser();
             <div class="empty-icon">🛒</div>
             <h2>Keranjang Belanja Kosong</h2>
             <p>Belum ada produk di keranjang Anda. Yuk, mulai belanja sekarang!</p>
-            <a href="/prod-discovery.php" class="btn-shop">Mulai Belanja</a>
+            <a href="/product-discovery.php" class="btn-shop">Mulai Belanja</a>
         </div>
     </div>
 </main>
