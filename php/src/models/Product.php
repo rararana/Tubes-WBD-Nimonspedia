@@ -48,7 +48,7 @@ class Product {
                 $countParams[':max_price'] = (float)$maxPrice;
             }
 
-            $sql = "SELECT DISTINCT p.*, s.store_name 
+            $sql = "SELECT DISTINCT p.*, s.store_name, s.store_logo_path 
                     FROM products p
                     JOIN stores s ON p.store_id = s.store_id"
                     . $sqlJoins
@@ -522,7 +522,7 @@ class Product {
     public function getProductById($productId, $storeId = null) {
         try {
             $sql = "SELECT p.product_id, p.store_id, p.product_name, p.description, p.price, p.stock, p.main_image_path, 
-                           p.created_at, p.updated_at, s.store_name 
+                           p.created_at, p.updated_at, s.store_name, s.store_logo_path 
                     FROM products p 
                     JOIN stores s ON p.store_id = s.store_id 
                     WHERE p.product_id = :product_id AND p.deleted_at IS NULL";
@@ -672,6 +672,19 @@ class Product {
         } catch (PDOException $e) {
             error_log("Error getting max product price: " . $e->getMessage());
             return 100000000;
+        }
+    }
+
+    public function getAllProductsCategories() {
+        try {
+            $sql = "SELECT DISTINCT name FROM categories ORDER BY name";
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute();
+            
+            return $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+        } catch (PDOException $e) {
+            die("Error mengambil kategori: " . $e->getMessage());
         }
     }
 }

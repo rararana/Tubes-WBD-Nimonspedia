@@ -9,15 +9,13 @@ $pageCSS = ['product-discovery'];
 
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/config/database.php';
-require_once __DIR__ . '/models/Category.php';
 require_once __DIR__ . '/models/Product.php';
 
 $categories = [];
 try {
     $db_connection = Database::getInstance()->getConnection();
-    $categoryModel = new Category($db_connection);
-    $categories = $categoryModel->getAllCategories();
     $productModel = new Product();
+    $categories = $productModel->getAllProductsCategories();
     $maxPrice = $productModel->getMaxProductPrice();
 } catch (Exception $e) {
     // catch exception

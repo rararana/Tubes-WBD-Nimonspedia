@@ -339,14 +339,6 @@ div.product > h3 {
   margin-bottom: 12px;
 }
 
-.card p:nth-of-type(2) {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-light);
-  margin-bottom: 16px;
-  margin-top: auto;
-}
-
 .card.hidden {
   display: none;
 }
@@ -521,6 +513,44 @@ div.product > h3 {
   font-family: "Poppins", sans-serif;
   color: var(--text-dark);
   cursor: pointer;
+}
+
+.store-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  margin-top: auto;
+  margin-bottom: 16px;
+}
+
+.store-info .store-logo {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid var(--border-color);
+}
+
+.store-info .store-logo-placeholder {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: var(--fern-green);
+  flex-shrink: 0;
+}
+
+.store-info p {
+  padding: 0;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-light);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 24px;
 }
 
 @media (max-width: 768px) {

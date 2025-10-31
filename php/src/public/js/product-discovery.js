@@ -96,6 +96,14 @@ document.addEventListener("DOMContentLoaded", () => {
         currency: "IDR",
         maximumFractionDigits: 0,
       }).format(product.price);
+      const storeLogo = product.store_logo_path
+        ? `<img 
+             src="${product.store_logo_path}" 
+             alt="${product.store_name} logo" 
+             class="store-logo"
+             onerror="this.outerHTML = '<div class=\\'store-logo-placeholder\\'></div>';"
+           >`
+        : `<div class="store-logo-placeholder"></div>`;
 
       const cardHTML = `
         <a 
@@ -110,7 +118,10 @@ document.addEventListener("DOMContentLoaded", () => {
           }" onerror="this.src='https://placehold.co/600x400/e0e0e0/777?text=Error';"/>
           <p>${product.product_name}</p>
           <h4>${formattedPrice}</h4>
-          <p>${product.store_name}</p>
+          <span class="store-info">
+            ${storeLogo}
+            <p>${product.store_name}</p>
+          </span>
         </a>
       `;
       productContainer.insertAdjacentHTML("beforeend", cardHTML);

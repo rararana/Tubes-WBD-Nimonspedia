@@ -14,8 +14,7 @@ require_once __DIR__ . '/components/header.php';
                 <div class="hero-buttons">
                     <?php if (isset($_SESSION['user_id'])): ?>
                         <?php if ($_SESSION['role'] === 'BUYER'): ?>
-                            <a href="/products.php" class="btn btn-primary">Mulai Belanja</a>
-                            <a href="/buyer-dashboard.php" class="btn btn-secondary">Dashboard</a>
+                            <a href="/product-discovery.php" class="btn btn-primary">Mulai Belanja</a>
                         <?php else: ?>
                             <a href="/seller-dashboard.php" class="btn btn-primary">Dashboard Toko</a>
                             <a href="/products.php" class="btn btn-secondary">Produk Saya</a>
