@@ -52,10 +52,10 @@ function initQuillEditor() {
 
   // Sync Quill content with hidden input
   quillEditor.on("text-change", function () {
-    const html = quillEditor.root.innerHTML;
+    const text = quillEditor.getText().trim();
     const hiddenInput = document.getElementById("store_description");
     if (hiddenInput) {
-      hiddenInput.value = html;
+      hiddenInput.value = text;
     }
   });
 }
@@ -254,7 +254,7 @@ function initRegisterForm() {
   const form = document.getElementById("register-form");
   const registerBtn = document.getElementById("register-btn");
 
-  form.addEventListener("submit", async function (e) {
+  form.addEventListener("submit", function (e) {
     e.preventDefault();
     hideAlert();
 
@@ -344,9 +344,9 @@ function initRegisterForm() {
       if (role === "SELLER") {
         formData.append("store_name", document.getElementById("store_name").value.trim());
 
-        // Get HTML content from Quill
-        const storeDescriptionHTML = quillEditor ? quillEditor.root.innerHTML : "";
-        formData.append("store_description", storeDescriptionHTML);
+        // Get plain text content from Quill (without HTML tags)
+        const storeDescriptionText = quillEditor ? quillEditor.getText().trim() : "";
+        formData.append("store_description", storeDescriptionText);
 
         // Add logo file if selected
         const logoFile = document.getElementById("store_logo").files[0];
@@ -355,30 +355,54 @@ function initRegisterForm() {
         }
       }
 
-      // Send request
-      const response = await fetch("/api/auth/register.php", {
-        method: "POST",
-        body: formData,
-      });
+      // Create an XMLHttpRequest object
+      const xhttp = new XMLHttpRequest();
 
-      const result = await response.json();
-
-      if (result.success) {
-        showAlert("Registrasi berhasil! Mengalihkan...", "success");
-        setTimeout(() => {
-          // Redirect based on role
-          if (result.role === "SELLER" || role === "SELLER") {
-            window.location.href = "/seller-dashboard.php";
-          } else {
-            window.location.href = "/buyer-dashboard.php";
-          }
-        }, 1500);
-      } else {
-        showAlert(result.message || "Registrasi gagal", "error");
+      // Define a callback function
+      xhttp.onload = function() {
+        // Reset button state
         registerBtn.disabled = false;
         registerBtn.classList.remove("loading");
         registerBtn.textContent = originalText;
-      }
+
+        if (xhttp.status === 200) {
+          try {
+            const result = JSON.parse(xhttp.responseText);
+
+            if (result.success) {
+              showAlert("Registrasi berhasil! Mengalihkan...", "success");
+              setTimeout(() => {
+                // Redirect based on role
+                if (result.role === "SELLER" || role === "SELLER") {
+                  window.location.href = "/seller-dashboard.php";
+                } else {
+                  window.location.href = "/buyer-dashboard.php";
+                }
+              }, 1500);
+            } else {
+              showAlert(result.message || "Registrasi gagal", "error");
+            }
+          } catch (parseError) {
+            console.error("Parse error:", parseError);
+            showAlert("Terjadi kesalahan saat memproses response", "error");
+          }
+        } else {
+          showAlert("Terjadi kesalahan saat registrasi", "error");
+        }
+      };
+
+      // Handle errors
+      xhttp.onerror = function() {
+        console.error("Registration error:", xhttp.statusText);
+        showAlert("Terjadi kesalahan saat registrasi", "error");
+        registerBtn.disabled = false;
+        registerBtn.classList.remove("loading");
+        registerBtn.textContent = originalText;
+      };
+
+      // Send request
+      xhttp.open("POST", "/api/auth/register.php");
+      xhttp.send(formData);
     } catch (error) {
       console.error("Registration error:", error);
       showAlert("Terjadi kesalahan saat registrasi", "error");

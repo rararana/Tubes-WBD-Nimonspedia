@@ -20,7 +20,7 @@ function initLoginForm() {
   const btnText = loginBtn.querySelector(".btn-text");
   const btnLoading = loginBtn.querySelector(".btn-loading");
 
-  form.addEventListener("submit", async function (e) {
+  form.addEventListener("submit", function (e) {
     e.preventDefault();
     hideAlert();
 
@@ -55,29 +55,53 @@ function initLoginForm() {
       formData.append("email", email);
       formData.append("password", password);
 
-      // Send request to API
-      const response = await fetch("/api/auth/login.php", {
-        method: "POST",
-        body: formData,
-      });
+      // Create an XMLHttpRequest object
+      const xhttp = new XMLHttpRequest();
 
-      const result = await response.json();
+      // Define a callback function
+      xhttp.onload = function() {
+        // Reset button state
+        loginBtn.disabled = false;
+        btnText.style.display = "inline";
+        btnLoading.style.display = "none";
 
-      if (result.success) {
-        showAlert(result.message || "Login berhasil! Mengalihkan...", "success");
+        if (xhttp.status === 200) {
+          try {
+            const result = JSON.parse(xhttp.responseText);
 
-        // Redirect to dashboard after 1 second
-        setTimeout(() => {
-          window.location.href = result.redirect;
-        }, 1000);
-      } else {
-        showAlert(result.message || "Login gagal", "error");
+            if (result.success) {
+              showAlert(result.message || "Login berhasil! Mengalihkan...", "success");
+
+              // Redirect to dashboard after 1 second
+              setTimeout(() => {
+                window.location.href = result.redirect;
+              }, 1000);
+            } else {
+              showAlert(result.message || "Login gagal", "error");
+            }
+          } catch (parseError) {
+            console.error("Parse error:", parseError);
+            showAlert("Terjadi kesalahan saat memproses response", "error");
+          }
+        } else {
+          showAlert("Terjadi kesalahan saat login. Silakan coba lagi.", "error");
+        }
+      };
+
+      // Handle errors
+      xhttp.onerror = function() {
+        console.error("Login error:", xhttp.statusText);
+        showAlert("Terjadi kesalahan saat login. Silakan coba lagi.", "error");
 
         // Reset button state
         loginBtn.disabled = false;
         btnText.style.display = "inline";
         btnLoading.style.display = "none";
-      }
+      };
+
+      // Send request
+      xhttp.open("POST", "/api/auth/login.php");
+      xhttp.send(formData);
     } catch (error) {
       console.error("Login error:", error);
       showAlert("Terjadi kesalahan saat login. Silakan coba lagi.", "error");

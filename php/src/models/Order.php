@@ -230,10 +230,30 @@ class Order
             $stmt = $this->db->prepare($query);
             $stmt->bindParam(':buyer_id', $buyerId, PDO::PARAM_INT);
             $stmt->execute();
+            
+            $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            
+            // Get items for each order
+            foreach ($orders as &$order) {
+                $itemsQuery = "
+                    SELECT 
+                        oi.*,
+                        p.product_name,
+                        p.main_image_path
+                    FROM order_items oi
+                    INNER JOIN products p ON oi.product_id = p.product_id
+                    WHERE oi.order_id = :order_id
+                ";
+
+                $stmt = $this->db->prepare($itemsQuery);
+                $stmt->bindParam(':order_id', $order['order_id'], PDO::PARAM_INT);
+                $stmt->execute();
+                $order['items'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            }
 
             return [
                 'success' => true,
-                'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)
+                'data' => $orders
             ];
         } catch (PDOException $e) {
             return [
@@ -281,7 +301,115 @@ class Order
     }
 
     /**
-     * Update order status (Seller actions: approve, reject, set on_delivery)
+     * Get orders for seller's store
+     */
+    public function getSellerOrdersWithFilters($sellerId, $options = [])
+    {
+        try {
+            $search = $options['search'] ?? '';
+            $status = $options['status'] ?? '';
+            $page = max(1, intval($options['page'] ?? 1));
+            $limit = max(1, intval($options['limit'] ?? 10));
+            $offset = ($page - 1) * $limit;
+            
+            $params = [':seller_id' => $sellerId];
+            $countParams = [':seller_id' => $sellerId];
+            
+            $whereClause = "WHERE s.user_id = :seller_id";
+            
+            // Add search filter
+            if (!empty($search)) {
+                $whereClause .= " AND (CAST(o.order_id AS TEXT) ILIKE :search OR u.name ILIKE :search)";
+                $params[':search'] = '%' . $search . '%';
+                $countParams[':search'] = '%' . $search . '%';
+            }
+            
+            // Add status filter
+            if (!empty($status)) {
+                $whereClause .= " AND o.status = :status";
+                $params[':status'] = $status;
+                $countParams[':status'] = $status;
+            }
+            
+            $query = "
+                SELECT 
+                    o.order_id,
+                    o.buyer_id,
+                    o.total_price,
+                    o.shipping_address,
+                    o.status,
+                    o.reject_reason,
+                    o.confirmed_at,
+                    o.delivery_time,
+                    o.received_at,
+                    o.created_at,
+                    u.name as buyer_name,
+                    u.email as buyer_email,
+                    s.store_name,
+                    s.store_id
+                FROM orders o
+                INNER JOIN users u ON o.buyer_id = u.user_id
+                INNER JOIN stores s ON o.store_id = s.store_id
+                {$whereClause}
+                ORDER BY o.created_at DESC
+                LIMIT :limit OFFSET :offset
+            ";
+            
+            $stmt = $this->db->prepare($query);
+            foreach ($params as $key => $value) {
+                if ($key !== ':limit' && $key !== ':offset') {
+                    $stmt->bindValue($key, $value);
+                }
+            }
+            $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+            $stmt->execute();
+            $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            
+            // Get order items for each order
+            foreach ($orders as &$order) {
+                $order['order_items'] = $this->getOrderItems($order['order_id']);
+            }
+            
+            // Get total count
+            $countQuery = "
+                SELECT COUNT(DISTINCT o.order_id) 
+                FROM orders o
+                INNER JOIN users u ON o.buyer_id = u.user_id
+                INNER JOIN stores s ON o.store_id = s.store_id
+                {$whereClause}
+            ";
+            
+            $countStmt = $this->db->prepare($countQuery);
+            foreach ($countParams as $key => $value) {
+                $countStmt->bindValue($key, $value);
+            }
+            $countStmt->execute();
+            $totalOrders = (int) $countStmt->fetchColumn();
+            
+            $totalPages = ceil($totalOrders / $limit);
+            
+            return [
+                'success' => true,
+                'orders' => $orders,
+                'pagination' => [
+                    'total_orders' => $totalOrders,
+                    'total_pages' => $totalPages,
+                    'current_page' => $page,
+                    'limit' => $limit
+                ]
+            ];
+        } catch (PDOException $e) {
+            error_log("getSellerOrdersWithFilters Error: " . $e->getMessage());
+            return [
+                'success' => false,
+                'message' => 'Gagal mengambil data pesanan'
+            ];
+        }
+    }
+
+    /**
+     * Update order status
      */
     public function updateOrderStatus($orderId, $sellerId, $newStatus, $rejectReason = null)
     {
@@ -315,7 +443,7 @@ class Order
             $validTransitions = [
                 'waiting_approval' => ['approved', 'rejected'],
                 'approved' => ['on_delivery'],
-                'on_delivery' => [] // Only buyer can set to 'received'
+                'on_delivery' => []
             ];
 
             if (!isset($validTransitions[$order['status']]) || !in_array($newStatus, $validTransitions[$order['status']])) {
@@ -326,7 +454,7 @@ class Order
                 ];
             }
 
-            // Handle approved status (deduct stock and balance)
+            // Handle approved status
             if ($newStatus === 'approved') {
                 // Deduct product stock
                 $itemsQuery = "SELECT product_id, quantity FROM order_items WHERE order_id = :order_id";
@@ -357,7 +485,6 @@ class Order
                     }
                 }
 
-                // Deduct buyer balance and add to store balance
                 $updateBalanceQuery = "
                     UPDATE users
                     SET balance = balance - :total_price
@@ -396,14 +523,16 @@ class Order
             $updateQuery = "
                 UPDATE orders
                 SET status = :status,
-                    confirmed_at = CASE WHEN :status = 'approved' THEN NOW() ELSE confirmed_at END,
-                    delivery_time = CASE WHEN :status = 'on_delivery' THEN NOW() ELSE delivery_time END,
+                    confirmed_at = CASE WHEN :status_check1 = 'approved' THEN NOW() ELSE confirmed_at END,
+                    delivery_time = CASE WHEN :status_check2 = 'on_delivery' THEN NOW() ELSE delivery_time END,
                     reject_reason = :reject_reason
                 WHERE order_id = :order_id
             ";
 
             $stmt = $this->db->prepare($updateQuery);
             $stmt->bindParam(':status', $newStatus, PDO::PARAM_STR);
+            $stmt->bindParam(':status_check1', $newStatus, PDO::PARAM_STR);
+            $stmt->bindParam(':status_check2', $newStatus, PDO::PARAM_STR);
             $stmt->bindParam(':reject_reason', $rejectReason, PDO::PARAM_STR);
             $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
             $stmt->execute();
@@ -424,37 +553,126 @@ class Order
     }
 
     /**
+     * Set delivery time
+     */
+    public function setDeliveryTime($orderId, $sellerId, $deliveryTime)
+    {
+        try {
+            $this->db->beginTransaction();
+            
+            $checkQuery = "
+                SELECT o.order_id, o.status
+                FROM orders o
+                INNER JOIN stores s ON o.store_id = s.store_id
+                WHERE o.order_id = :order_id
+                AND s.user_id = :seller_id
+                AND o.status = 'approved'
+            ";
+            
+            $stmt = $this->db->prepare($checkQuery);
+            $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
+            $stmt->bindParam(':seller_id', $sellerId, PDO::PARAM_INT);
+            $stmt->execute();
+            $order = $stmt->fetch(PDO::FETCH_ASSOC);
+            
+            if (!$order) {
+                $this->db->rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'Pesanan tidak ditemukan atau belum disetujui'
+                ];
+            }
+            
+            $updateQuery = "
+                UPDATE orders 
+                SET status = 'on_delivery', delivery_time = :delivery_time 
+                WHERE order_id = :order_id
+            ";
+            
+            $stmt = $this->db->prepare($updateQuery);
+            $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
+            $stmt->bindParam(':delivery_time', $deliveryTime, PDO::PARAM_STR);
+            $stmt->execute();
+            
+            $this->db->commit();
+            
+            return [
+                'success' => true,
+                'message' => 'Waktu pengiriman berhasil diatur'
+            ];
+        } catch (PDOException $e) {
+            $this->db->rollBack();
+            error_log("setDeliveryTime Error: " . $e->getMessage());
+            return [
+                'success' => false,
+                'message' => 'Gagal mengatur waktu pengiriman'
+            ];
+        }
+    }
+
+    /**
      * Buyer confirms order received
      */
     public function confirmReceived($orderId, $buyerId)
     {
         try {
-            $updateQuery = "
-                UPDATE orders
-                SET status = 'received',
-                    received_at = NOW()
-                WHERE order_id = :order_id
-                AND buyer_id = :buyer_id
-                AND status = 'on_delivery'
+            $this->db->beginTransaction();
+
+            // Get order details and verify ownership
+            $checkQuery = "
+                SELECT o.order_id, o.status, o.total_price, o.store_id
+                FROM orders o
+                WHERE o.order_id = :order_id
+                AND o.buyer_id = :buyer_id
+                AND o.status = 'on_delivery'
             ";
 
-            $stmt = $this->db->prepare($updateQuery);
+            $stmt = $this->db->prepare($checkQuery);
             $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
             $stmt->bindParam(':buyer_id', $buyerId, PDO::PARAM_INT);
             $stmt->execute();
+            $order = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            if ($stmt->rowCount() === 0) {
+            if (!$order) {
+                $this->db->rollBack();
                 return [
                     'success' => false,
                     'message' => 'Order tidak ditemukan atau status tidak valid'
                 ];
             }
 
+            // Update order status to received
+            $updateQuery = "
+                UPDATE orders
+                SET status = 'received',
+                    received_at = NOW()
+                WHERE order_id = :order_id
+            ";
+
+            $stmt = $this->db->prepare($updateQuery);
+            $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
+            $stmt->execute();
+
+            // Add order amount to seller's store balance
+            $updateStoreBalanceQuery = "
+                UPDATE users
+                SET balance = balance + :total_price
+                WHERE users.user_id = (SELECT user_id FROM stores WHERE store_id = :store_id)
+            ";
+
+            $stmt = $this->db->prepare($updateStoreBalanceQuery);
+            $stmt->bindParam(':total_price', $order['total_price'], PDO::PARAM_INT);
+            $stmt->bindParam(':store_id', $order['store_id'], PDO::PARAM_INT);
+            $stmt->execute();
+
+            $this->db->commit();
+
             return [
                 'success' => true,
                 'message' => 'Order berhasil dikonfirmasi diterima'
             ];
         } catch (PDOException $e) {
+            $this->db->rollBack();
             return [
                 'success' => false,
                 'message' => 'Gagal konfirmasi penerimaan: ' . $e->getMessage()
@@ -463,7 +681,7 @@ class Order
     }
 
     /**
-     * Cancel order (only if status is waiting_approval)
+     * Cancel order
      */
     public function cancelOrder($orderId, $buyerId)
     {
@@ -496,6 +714,36 @@ class Order
                 'success' => false,
                 'message' => 'Gagal membatalkan order: ' . $e->getMessage()
             ];
+        }
+    }
+
+    /**
+     * Get order items for a specific order
+     */
+    private function getOrderItems($orderId)
+    {
+        try {
+            $query = "
+                SELECT 
+                    p.product_id,
+                    p.product_name,
+                    oi.quantity,
+                    oi.price_at_order,
+                    oi.subtotal,
+                    p.main_image_path
+                FROM order_items oi
+                INNER JOIN products p ON oi.product_id = p.product_id
+                WHERE oi.order_id = :order_id
+            ";
+            
+            $stmt = $this->db->prepare($query);
+            $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
+            $stmt->execute();
+            
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (PDOException $e) {
+            error_log("getOrderItems Error: " . $e->getMessage());
+            return [];
         }
     }
 }
