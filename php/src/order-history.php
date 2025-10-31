@@ -107,7 +107,14 @@ function formatCurrency(amount) {
 // Format date
 function formatDate(dateString) {
     const date = new Date(dateString);
-    const options = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+    const options = { 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric', 
+        hour: '2-digit', 
+        minute: '2-digit',
+        timeZone: 'Asia/Jakarta'
+    };
     return date.toLocaleDateString('id-ID', options);
 }
 
@@ -412,7 +419,7 @@ async function showOrderDetail(orderId) {
                 ${order.status === 'on_delivery' ? `
                     <div class="detail-section delivery-info">
                         <h3>🚚 Delivery Information</h3>
-                        <p><strong>Time Of Arrival:</strong> ${formatDate(order.delivery_time)}</p>
+                        <p><strong>Estimasi Waktu Tiba:</strong> ${formatDate(order.delivery_time)}</p>
                         ${needsConfirmation ? `
                             <div class="alert alert-warning">
                                 ⚠️ <strong>Action Required:</strong> Delivery time has passed. Please confirm receipt of your order.

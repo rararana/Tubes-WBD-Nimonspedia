@@ -44,7 +44,7 @@ function escapeHtml($text) {
                     
                     <?php if ($user['role'] === 'BUYER'): ?>
                         <span class="nav-balance">
-                            Saldo: <strong>Rp <?= number_format($user['balance'] ?? 0, 0, ',', '.') ?></strong>
+                            Saldo: <strong id="navbar-balance">Rp <?= number_format($user['balance'] ?? 0, 0, ',', '.') ?></strong>
                         </span>
                         <button id="openTopupModal" class="nav-link btn-topup">➕ Tambah Saldo</button>
                     <?php endif; ?>

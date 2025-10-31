@@ -1,4 +1,9 @@
 <?php
+// Start session
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 $pageTitle = 'Checkout';
 $pageCSS = ['checkout'];
 require_once __DIR__ . '/components/header.php';
@@ -417,8 +422,10 @@ function confirmCheckout() {
             // Define a callback function
             xhttp.onload = function() {
                 completedRequests++;
+                
+                console.log('Response received for store:', storeId, 'Status:', xhttp.status, 'Response:', xhttp.responseText);
 
-                if (xhttp.status === 200) {
+                if (xhttp.status === 200 || xhttp.status === 201) {
                     try {
                         const result = JSON.parse(xhttp.responseText);
 
@@ -434,13 +441,22 @@ function confirmCheckout() {
                         console.error('Parse error:', parseError);
                         failedStores.push({
                             store: groups[storeId].store_name,
-                            error: 'Gagal memproses response'
+                            error: 'Gagal memproses response: ' + parseError.message
                         });
                     }
                 } else {
+                    // Handle HTTP errors
+                    let errorMessage = 'HTTP Error: ' + xhttp.status;
+                    try {
+                        const errorResult = JSON.parse(xhttp.responseText);
+                        errorMessage = errorResult.message || errorMessage;
+                    } catch (e) {
+                        // Use default error message
+                    }
+                    
                     failedStores.push({
                         store: groups[storeId].store_name,
-                        error: 'Gagal menghubungi server'
+                        error: errorMessage
                     });
                 }
 
@@ -468,10 +484,15 @@ function confirmCheckout() {
             // Send request
             xhttp.open('POST', '/api/order/order.php');
             xhttp.setRequestHeader('Content-Type', 'application/json');
-            xhttp.send(JSON.stringify({
+            
+            // Log the request data for debugging
+            const requestData = {
                 store_id: parseInt(storeId),
                 shipping_address: shippingAddress
-            }));
+            };
+            console.log('Sending checkout request for store:', storeId, requestData);
+            
+            xhttp.send(JSON.stringify(requestData));
         });
 
     } catch (error) {
@@ -488,22 +509,24 @@ function processCheckoutResults(successCount, failedStores, totalStores) {
 
     // Handle results
     if (successCount === totalStores) {
-        // All successful
-        sessionStorage.setItem('checkout_success', `Checkout berhasil! ${successCount} order telah dibuat dan menunggu persetujuan seller.`);
-        window.location.href = '/buyer-dashboard.php?tab=orders';
-    } else if (successCount > 0) {
-        // Partial success
-        let errorMsg = `${successCount} order berhasil dibuat. `;
-        errorMsg += `${failedStores.length} order gagal:\n`;
-        failedStores.forEach(fail => {
-            errorMsg += `- ${fail.store}: ${fail.error}\n`;
+        updateBalanceFromServer(() => {
+            sessionStorage.setItem('checkout_success', `Checkout berhasil! ${successCount} order telah dibuat dan menunggu persetujuan seller.`);
+            window.location.href = '/buyer-dashboard.php?tab=orders';
         });
-        showAlert(errorMsg, 'error');
-        
-        // Reload cart to show remaining items
-        setTimeout(() => {
-            window.location.reload();
-        }, 3000);
+    } else if (successCount > 0) {
+        updateBalanceFromServer(() => {
+            let errorMsg = `${successCount} order berhasil dibuat. `;
+            errorMsg += `${failedStores.length} order gagal:\n`;
+            failedStores.forEach(fail => {
+                errorMsg += `- ${fail.store}: ${fail.error}\n`;
+            });
+            showAlert(errorMsg, 'error');
+            
+            // Reload cart to show remaining items
+            setTimeout(() => {
+                window.location.reload();
+            }, 3000);
+        });
     } else {
         // All failed
         let errorMsg = 'Semua checkout gagal:\n';
@@ -511,6 +534,52 @@ function processCheckoutResults(successCount, failedStores, totalStores) {
             errorMsg += `- ${fail.store}: ${fail.error}\n`;
         });
         showAlert(errorMsg, 'error');
+    }
+}
+
+// Update balance from server
+function updateBalanceFromServer(callback) {
+    try {
+        const xhttp = new XMLHttpRequest();
+        
+        xhttp.onload = function() {
+            if (xhttp.status === 200) {
+                try {
+                    const result = JSON.parse(xhttp.responseText);
+                    if (result.success) {
+                        currentBalance = result.balance;
+                        document.getElementById('current-balance').textContent = result.formatted_balance;
+                        
+                        // Update balance in navbar if present
+                        const navbarBalance = document.getElementById('navbar-balance');
+                        if (navbarBalance) {
+                            navbarBalance.textContent = result.formatted_balance;
+                        }
+                        
+                        // Update balance in session storage for dashboard
+                        sessionStorage.setItem('updated_balance', result.balance);
+                        sessionStorage.setItem('updated_balance_formatted', result.formatted_balance);
+                    }
+                } catch (parseError) {
+                    console.error('Parse error updating balance:', parseError);
+                }
+            }
+            
+            // Call callback regardless of success
+            if (callback) callback();
+        };
+        
+        xhttp.onerror = function() {
+            console.error('Error updating balance');
+            // Call callback even on error
+            if (callback) callback();
+        };
+        
+        xhttp.open('GET', '/api/user/balance.php');
+        xhttp.send();
+    } catch (error) {
+        console.error('Error updating balance:', error);
+        if (callback) callback();
     }
 }
 

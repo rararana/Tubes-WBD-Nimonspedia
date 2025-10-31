@@ -77,6 +77,27 @@ class Order
                 ];
             }
 
+            // Deduct buyer balance immediately when order is created
+            $updateBalanceQuery = "
+                UPDATE users
+                SET balance = balance - :total_price
+                WHERE user_id = :buyer_id
+                AND balance >= :total_price
+            ";
+
+            $stmt = $this->db->prepare($updateBalanceQuery);
+            $stmt->bindParam(':total_price', $totalPrice, PDO::PARAM_INT);
+            $stmt->bindParam(':buyer_id', $buyerId, PDO::PARAM_INT);
+            $stmt->execute();
+
+            if ($stmt->rowCount() === 0) {
+                $this->db->rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'Saldo tidak mencukupi'
+                ];
+            }
+
             // Create order
             $orderQuery = "
                 INSERT INTO orders (buyer_id, store_id, total_price, shipping_address, status)
@@ -409,6 +430,32 @@ class Order
     }
 
     /**
+     * Get pending orders count for seller
+     */
+    public function getPendingOrdersCount($sellerId)
+    {
+        try {
+            $query = "
+                SELECT COUNT(o.order_id) as pending_count
+                FROM orders o
+                INNER JOIN stores s ON o.store_id = s.store_id
+                WHERE s.user_id = :seller_id
+                AND o.status = 'waiting_approval'
+            ";
+            
+            $stmt = $this->db->prepare($query);
+            $stmt->bindParam(':seller_id', $sellerId, PDO::PARAM_INT);
+            $stmt->execute();
+            
+            $result = $stmt->fetch(PDO::FETCH_ASSOC);
+            return (int) $result['pending_count'];
+        } catch (PDOException $e) {
+            error_log("getPendingOrdersCount Error: " . $e->getMessage());
+            return 0;
+        }
+    }
+
+    /**
      * Update order status
      */
     public function updateOrderStatus($orderId, $sellerId, $newStatus, $rejectReason = null)
@@ -484,38 +531,20 @@ class Order
                         ];
                     }
                 }
+                // NOTE: Buyer balance already deducted when order was created
+            }
 
+            // Handle rejected status - refund buyer balance
+            if ($newStatus === 'rejected') {
                 $updateBalanceQuery = "
                     UPDATE users
-                    SET balance = balance - :total_price
+                    SET balance = balance + :total_price
                     WHERE user_id = :buyer_id
-                    AND balance >= :total_price
                 ";
 
                 $stmt = $this->db->prepare($updateBalanceQuery);
                 $stmt->bindParam(':total_price', $order['total_price'], PDO::PARAM_INT);
                 $stmt->bindParam(':buyer_id', $order['buyer_id'], PDO::PARAM_INT);
-                $stmt->execute();
-
-                if ($stmt->rowCount() === 0) {
-                    $this->db->rollBack();
-                    return [
-                        'success' => false,
-                        'message' => 'Saldo buyer tidak mencukupi'
-                    ];
-                }
-
-                // Add to store balance
-                $getStoreQuery = "SELECT store_id FROM orders WHERE order_id = :order_id";
-                $stmt = $this->db->prepare($getStoreQuery);
-                $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
-                $stmt->execute();
-                $storeData = $stmt->fetch(PDO::FETCH_ASSOC);
-
-                $updateStoreQuery = "UPDATE stores SET balance = balance + :total_price WHERE store_id = :store_id";
-                $stmt = $this->db->prepare($updateStoreQuery);
-                $stmt->bindParam(':total_price', $order['total_price'], PDO::PARAM_INT);
-                $stmt->bindParam(':store_id', $storeData['store_id'], PDO::PARAM_INT);
                 $stmt->execute();
             }
 
@@ -560,6 +589,23 @@ class Order
         try {
             $this->db->beginTransaction();
             
+            $jakartaTimezone = new DateTimeZone('Asia/Jakarta');
+            
+            // Validate delivery time (minimum 2 minutes gap)
+            $currentTime = new DateTime('now', $jakartaTimezone);
+            $minDeliveryTime = clone $currentTime;
+            $minDeliveryTime->add(new DateInterval('PT2M'));
+            
+            $deliveryDateTime = new DateTime($deliveryTime, $jakartaTimezone);
+            
+            if ($deliveryDateTime < $minDeliveryTime) {
+                $this->db->rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'Estimasi waktu tiba harus minimal 2 menit dari sekarang'
+                ];
+            }
+            
             $checkQuery = "
                 SELECT o.order_id, o.status
                 FROM orders o
@@ -589,16 +635,19 @@ class Order
                 WHERE order_id = :order_id
             ";
             
+            // Format delivery time for database (convert to ISO format)
+            $deliveryTimeForDB = $deliveryDateTime->format('Y-m-d H:i:sP');
+            
             $stmt = $this->db->prepare($updateQuery);
             $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
-            $stmt->bindParam(':delivery_time', $deliveryTime, PDO::PARAM_STR);
+            $stmt->bindParam(':delivery_time', $deliveryTimeForDB, PDO::PARAM_STR);
             $stmt->execute();
             
             $this->db->commit();
             
             return [
                 'success' => true,
-                'message' => 'Waktu pengiriman berhasil diatur'
+                'message' => 'Estimasi waktu tiba berhasil diatur'
             ];
         } catch (PDOException $e) {
             $this->db->rollBack();
@@ -606,6 +655,13 @@ class Order
             return [
                 'success' => false,
                 'message' => 'Gagal mengatur waktu pengiriman'
+            ];
+        } catch (Exception $e) {
+            $this->db->rollBack();
+            error_log("setDeliveryTime DateTime Error: " . $e->getMessage());
+            return [
+                'success' => false,
+                'message' => 'Format waktu tidak valid'
             ];
         }
     }
@@ -686,6 +742,44 @@ class Order
     public function cancelOrder($orderId, $buyerId)
     {
         try {
+            $this->db->beginTransaction();
+
+            // Get order details before deletion to refund balance
+            $getOrderQuery = "
+                SELECT total_price
+                FROM orders
+                WHERE order_id = :order_id
+                AND buyer_id = :buyer_id
+                AND status = 'waiting_approval'
+            ";
+
+            $stmt = $this->db->prepare($getOrderQuery);
+            $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
+            $stmt->bindParam(':buyer_id', $buyerId, PDO::PARAM_INT);
+            $stmt->execute();
+            $order = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$order) {
+                $this->db->rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'Order tidak ditemukan atau tidak dapat dibatalkan'
+                ];
+            }
+
+            // Refund buyer balance
+            $updateBalanceQuery = "
+                UPDATE users
+                SET balance = balance + :total_price
+                WHERE user_id = :buyer_id
+            ";
+
+            $stmt = $this->db->prepare($updateBalanceQuery);
+            $stmt->bindParam(':total_price', $order['total_price'], PDO::PARAM_INT);
+            $stmt->bindParam(':buyer_id', $buyerId, PDO::PARAM_INT);
+            $stmt->execute();
+
+            // Delete the order
             $deleteQuery = "
                 DELETE FROM orders
                 WHERE order_id = :order_id
@@ -698,18 +792,14 @@ class Order
             $stmt->bindParam(':buyer_id', $buyerId, PDO::PARAM_INT);
             $stmt->execute();
 
-            if ($stmt->rowCount() === 0) {
-                return [
-                    'success' => false,
-                    'message' => 'Order tidak ditemukan atau tidak dapat dibatalkan'
-                ];
-            }
+            $this->db->commit();
 
             return [
                 'success' => true,
-                'message' => 'Order berhasil dibatalkan'
+                'message' => 'Order berhasil dibatalkan dan saldo dikembalikan'
             ];
         } catch (PDOException $e) {
+            $this->db->rollBack();
             return [
                 'success' => false,
                 'message' => 'Gagal membatalkan order: ' . $e->getMessage()

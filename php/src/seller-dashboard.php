@@ -7,6 +7,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/components/header.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/utils/auth.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/models/Store.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/models/Product.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/models/Order.php';
 
 // Require seller authentication
 requireRole('SELLER');
@@ -17,9 +18,13 @@ $store = $storeModel->getStoreForOwner($user['user_id']);
 
 // Get total products for this store
 $totalProducts = 0;
+$pendingOrders = 0;
 if ($store) {
     $productModel = new Product();
     $totalProducts = $productModel->getProductCountByStoreId($store['store_id']);
+    
+    $orderModel = new Order();
+    $pendingOrders = $orderModel->getPendingOrdersCount($user['user_id']);
 }
 ?>
 
@@ -128,13 +133,18 @@ if ($store) {
                     <p class="stat-value"><?= $totalProducts ?> produk</p>
                 </div>
             </div>
-            <div class="stat-card">
-                <div class="stat-icon">🛍️</div>
-                <div class="stat-info">
-                    <h3>Pesanan Baru</h3>
-                    <p class="stat-value">0 pesanan</p>
+            <a href="/order-management.php?status=waiting_approval" class="stat-card-link">
+                <div class="stat-card <?= $pendingOrders > 0 ? 'stat-card-highlight' : '' ?>">
+                    <div class="stat-icon">🛍️</div>
+                    <div class="stat-info">
+                        <h3>Pesanan Baru</h3>
+                        <p class="stat-value"><?= $pendingOrders ?> pesanan</p>
+                        <?php if ($pendingOrders > 0): ?>
+                            <small class="stat-action">Klik untuk melihat</small>
+                        <?php endif; ?>
+                    </div>
                 </div>
-            </div>
+            </a>
             <div class="stat-card">
                 <div class="stat-icon">💰</div>
                 <div class="stat-info">
@@ -154,7 +164,7 @@ if ($store) {
             <div class="dashboard-card">
                 <h2>🛍️ Pesanan</h2>
                 <p>Lihat dan proses pesanan dari pembeli</p>
-                <a href="/orders.php" class="btn btn-primary">Lihat Pesanan</a>
+                <a href="/order-management.php" class="btn btn-primary">Lihat Pesanan</a>
             </div>
 
             <div class="dashboard-card">

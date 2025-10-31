@@ -5,7 +5,14 @@ class AuthMiddleware {
      * Check if user is logged in
      */
     public static function isAuthenticated() {
+        // Check if session is started
+        if (session_status() === PHP_SESSION_NONE) {
+            error_log("AuthMiddleware: Session not started");
+            return false;
+        }
+        
         if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
+            error_log("AuthMiddleware: User not logged in. Session data: " . print_r($_SESSION, true));
             return false;
         }
         
@@ -13,6 +20,7 @@ class AuthMiddleware {
         if (isset($_SESSION['login_time'])) {
             $sessionAge = time() - $_SESSION['login_time'];
             if ($sessionAge > SESSION_TIMEOUT) {
+                error_log("AuthMiddleware: Session timeout. Age: $sessionAge seconds");
                 self::logout();
                 return false;
             }
@@ -26,7 +34,7 @@ class AuthMiddleware {
      */
     public static function requireAuth() {
         if (!self::isAuthenticated()) {
-            header('Location: /login.html');
+            header('Location: /login.php');
             exit();
         }
     }
@@ -52,15 +60,20 @@ class AuthMiddleware {
      */
     public static function getCurrentUser() {
         if (!self::isAuthenticated()) {
+            error_log("AuthMiddleware: getCurrentUser called but user not authenticated");
             return null;
         }
         
-        return [
+        $userData = [
             'user_id' => $_SESSION['user_id'] ?? null,
             'email' => $_SESSION['email'] ?? null,
             'role' => $_SESSION['role'] ?? null,
-            'name' => $_SESSION['name'] ?? null
+            'name' => $_SESSION['name'] ?? null,
+            'balance' => $_SESSION['balance'] ?? null
         ];
+        
+        error_log("AuthMiddleware: getCurrentUser returning: " . print_r($userData, true));
+        return $userData;
     }
 
     public static function isSeller() {
