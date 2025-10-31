@@ -553,6 +553,47 @@ div.product > h3 {
   line-height: 24px;
 }
 
+.store-header-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  background-color: var(--bg-white);
+  padding: 24px;
+  border-radius: 12px;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+}
+
+.store-logo-large,
+.store-logo-placeholder-large {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.store-logo-large {
+  object-fit: cover;
+  border: 1px solid var(--border-color);
+}
+
+.store-logo-placeholder-large {
+  background-color: var(--fern-green);
+}
+
+.store-info-details h1 {
+  margin: 0 0 8px 0;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.store-info-details p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-light);
+}
+
 @media (max-width: 768px) {
   .pagination-controls {
     flex-direction: column;

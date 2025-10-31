@@ -4,8 +4,8 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-$pageTitle = 'Produk';
-$pageCSS = ['product-discovery'];
+$storeId = $_GET['id'] ?? null;
+$storeInfo = null;
 
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/config/database.php';
@@ -17,16 +17,46 @@ try {
     $db_connection = Database::getInstance()->getConnection();
     $productModel = new Product();
     $maxPrice = $productModel->getMaxProductPrice();
+    $categories = $productModel->getAllProductsCategories();
+    if ($storeId && is_numeric($storeId)) {
+        try {
+            $storeModel = new Store(); 
+            $storeInfo = $storeModel->findById($storeId); 
+        } catch (Exception $e) {
+            $storeInfo = null;
+            error_log("Failed to load store info: " . $e->getMessage());
+        }
+    }
 } catch (Exception $e) {
     // catch exception
 }
+
+$pageTitle = $storeInfo['store_name'];
+$pageCSS = ['product-discovery'];
 
 require_once __DIR__ . '/components/header.php';
 ?>
 
 <html>
     <div>
-        <h1>Selamat Datang di Nimonspedia!</h1>
+    <?php if ($storeInfo): ?>
+            <div class="store-header-card">
+                <?php if (!empty($storeInfo['store_logo_path'])): ?>
+                    <img src="<?= htmlspecialchars($storeInfo['store_logo_path']) ?>" 
+                         alt="<?= htmlspecialchars($storeInfo['store_name']) ?> logo" 
+                         class="store-logo-large"
+                         onerror="this.outerHTML = '<div class=\'store-logo-placeholder-large\'></div>';">
+                <?php else: ?>
+                    <div class="store-logo-placeholder-large"></div>
+                <?php endif; ?>
+                <div class="store-info-details">
+                    <h1><?= htmlspecialchars($storeInfo['store_name']) ?></h1>
+                    <p>Menjual berbagai produk berkualitas.</p> 
+                </div>
+            </div>
+        <?php else: ?>
+            <h1>Selamat Datang di Nimonspedia!</h1>
+        <?php endif; ?>
         <div class='search-bar'>
             <span>🔍︎</span>
             <input
@@ -104,6 +134,6 @@ require_once __DIR__ . '/components/header.php';
 </html>
 
 <?php
-$additionalJS = ['/public/js/main.js', '/public/js/product-discovery.js'];
+$additionalJS = ['/public/js/main.js', '/public/js/store.js'];
 require_once __DIR__ . '/components/footer.php';
 ?>
