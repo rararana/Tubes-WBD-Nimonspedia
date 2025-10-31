@@ -230,10 +230,30 @@ class Order
             $stmt = $this->db->prepare($query);
             $stmt->bindParam(':buyer_id', $buyerId, PDO::PARAM_INT);
             $stmt->execute();
+            
+            $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            
+            // Get items for each order
+            foreach ($orders as &$order) {
+                $itemsQuery = "
+                    SELECT 
+                        oi.*,
+                        p.product_name,
+                        p.main_image_path
+                    FROM order_items oi
+                    INNER JOIN products p ON oi.product_id = p.product_id
+                    WHERE oi.order_id = :order_id
+                ";
+
+                $stmt = $this->db->prepare($itemsQuery);
+                $stmt->bindParam(':order_id', $order['order_id'], PDO::PARAM_INT);
+                $stmt->execute();
+                $order['items'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            }
 
             return [
                 'success' => true,
-                'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)
+                'data' => $orders
             ];
         } catch (PDOException $e) {
             return [
@@ -429,32 +449,63 @@ class Order
     public function confirmReceived($orderId, $buyerId)
     {
         try {
-            $updateQuery = "
-                UPDATE orders
-                SET status = 'received',
-                    received_at = NOW()
-                WHERE order_id = :order_id
-                AND buyer_id = :buyer_id
-                AND status = 'on_delivery'
+            $this->db->beginTransaction();
+
+            // Get order details and verify ownership
+            $checkQuery = "
+                SELECT o.order_id, o.status, o.total_price, o.store_id
+                FROM orders o
+                WHERE o.order_id = :order_id
+                AND o.buyer_id = :buyer_id
+                AND o.status = 'on_delivery'
             ";
 
-            $stmt = $this->db->prepare($updateQuery);
+            $stmt = $this->db->prepare($checkQuery);
             $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
             $stmt->bindParam(':buyer_id', $buyerId, PDO::PARAM_INT);
             $stmt->execute();
+            $order = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            if ($stmt->rowCount() === 0) {
+            if (!$order) {
+                $this->db->rollBack();
                 return [
                     'success' => false,
                     'message' => 'Order tidak ditemukan atau status tidak valid'
                 ];
             }
 
+            // Update order status to received
+            $updateQuery = "
+                UPDATE orders
+                SET status = 'received',
+                    received_at = NOW()
+                WHERE order_id = :order_id
+            ";
+
+            $stmt = $this->db->prepare($updateQuery);
+            $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
+            $stmt->execute();
+
+            // Add order amount to seller's store balance
+            $updateStoreBalanceQuery = "
+                UPDATE users
+                SET balance = balance + :total_price
+                WHERE users.user_id = (SELECT user_id FROM stores WHERE store_id = :store_id)
+            ";
+
+            $stmt = $this->db->prepare($updateStoreBalanceQuery);
+            $stmt->bindParam(':total_price', $order['total_price'], PDO::PARAM_INT);
+            $stmt->bindParam(':store_id', $order['store_id'], PDO::PARAM_INT);
+            $stmt->execute();
+
+            $this->db->commit();
+
             return [
                 'success' => true,
                 'message' => 'Order berhasil dikonfirmasi diterima'
             ];
         } catch (PDOException $e) {
+            $this->db->rollBack();
             return [
                 'success' => false,
                 'message' => 'Gagal konfirmasi penerimaan: ' . $e->getMessage()
