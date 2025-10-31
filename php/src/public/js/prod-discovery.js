@@ -5,6 +5,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const maxInput = document.getElementById("maxInput");
   const track = document.getElementById("track");
   const resetButton = document.querySelector(".price-header .reset");
+  const categoryResetButton = document.getElementById("category-reset-btn");
   const searchInput = document.getElementById("search");
 
   const paginationContainer = document.getElementById("pagination-container");
@@ -13,6 +14,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const limitSelect = document.getElementById("limit-select");
 
   const productContainer = document.getElementById("product-grid-container");
+  const categoryContainer = document.getElementById(
+    "category-filter-container"
+  );
 
   const noProductsMessage = document.createElement("p");
   noProductsMessage.id = "no-products-message";
@@ -32,6 +36,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const sliderMaxValue = parseInt(minRange.max, 10);
   const sliderStep = parseInt(minRange.step, 10);
   let currentPage = 1;
+  let currentCategory = "";
   let debounceTimer;
 
   async function fetchAndRenderProducts() {
@@ -44,6 +49,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const params = new URLSearchParams();
     params.append("search", searchTerm);
+    params.append("category", currentCategory);
     params.append("min", minPrice);
     params.append("max", maxPrice);
     params.append("page", currentPage);
@@ -190,7 +196,6 @@ document.addEventListener("DOMContentLoaded", () => {
     clearProductGrid();
     noProductsMessage.textContent = message;
     noProductsMessage.classList.remove("hidden");
-
     paginationContainer.classList.add("hidden");
   }
 
@@ -275,11 +280,27 @@ document.addEventListener("DOMContentLoaded", () => {
     maxRange.value = sliderMaxValue;
     minInput.value = 0;
     maxInput.value = sliderMaxValue;
-    searchInput.value = "";
-    limitSelect.value = "12";
     currentPage = 1;
     updateTrack();
     fetchAndRenderProducts();
+  }
+
+  function resetCategory() {
+    currentCategory = "";
+    currentPage = 1;
+    updateActiveCategoryButton();
+    fetchAndRenderProducts();
+  }
+
+  function updateActiveCategoryButton() {
+    const allCategoryBtns = categoryContainer.querySelectorAll(".category-btn");
+    allCategoryBtns.forEach((btn) => {
+      btn.classList.remove("active");
+      if (btn.dataset.category === currentCategory) {
+        // data-category
+        btn.classList.add("active");
+      }
+    });
   }
 
   function readUrlParamsOnLoad() {
@@ -289,6 +310,7 @@ document.addEventListener("DOMContentLoaded", () => {
     maxInput.value = params.get("max") || 16000000;
     searchInput.value = params.get("search") || "";
     currentPage = parseInt(params.get("page") || 1, 10);
+    currentCategory = params.get("category") || "";
 
     const validLimits = ["4", "8", "12", "20"];
     const urlLimit = params.get("limit");
@@ -301,6 +323,7 @@ document.addEventListener("DOMContentLoaded", () => {
     minRange.value = minInput.value;
     maxRange.value = maxInput.value;
     updateTrack();
+    updateActiveCategoryButton();
   }
 
   minRange.addEventListener("input", syncRangeToInput);
@@ -312,6 +335,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (resetButton) {
     resetButton.addEventListener("click", resetRange);
+  }
+
+  if (categoryResetButton) {
+    categoryResetButton.addEventListener("click", resetCategory);
   }
 
   if (searchInput) {
@@ -335,6 +362,17 @@ document.addEventListener("DOMContentLoaded", () => {
       if (target.tagName === "A" && target.dataset.page) {
         currentPage = parseInt(target.dataset.page, 10);
         fetchAndRenderProducts();
+      }
+    });
+  }
+
+  if (categoryContainer) {
+    categoryContainer.addEventListener("click", (e) => {
+      const target = e.target;
+      if (target.classList.contains("category-btn")) {
+        currentCategory = target.dataset.category;
+        updateActiveCategoryButton();
+        debounce(fetchAndRenderProducts);
       }
     });
   }

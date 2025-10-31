@@ -96,21 +96,54 @@ html > body > div > span > div:first-child > div:first-child h3 {
   margin-bottom: 16px;
 }
 
-html > body > div > span > div:first-child > div:first-child p {
-  display: block;
-  text-decoration: none;
-  color: var(--text-light);
-  font-size: 14px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  transition: all 0.2s ease;
-  margin: 6px 0;
-  cursor: pointer;
+.category-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-html > body > div > span > div:first-child > div:first-child p:hover {
+.category-btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-family: "Poppins", sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-light);
+  background-color: transparent;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.category-btn:hover {
   background-color: var(--bg-light);
   color: var(--fern-green);
+}
+
+.category-btn.active {
+  background-color: var(--dark-green);
+  color: var(--bg-white);
+}
+
+.category-btn.active:hover {
+  background-color: var(--dark-green);
+  color: var(--bg-white);
+}
+
+.category-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.category-header h3 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--text-dark);
 }
 
 .price-card {
@@ -134,8 +167,8 @@ html > body > div > span > div:first-child > div:first-child p:hover {
   margin: 0;
   font-size: 16px;
 }
-
-.price-header .reset {
+.price-header .reset,
+.reset-category {
   font-size: 13px;
   color: var(--dark-green);
   cursor: pointer;
@@ -329,7 +362,6 @@ div.product > h3 {
   width: 100%;
   height: 100%;
   background: rgba(255, 255, 255, 0.6);
-  backdrop-filter: blur(1px);
   display: flex;
   justify-content: center;
   align-items: center;

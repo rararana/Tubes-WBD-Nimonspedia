@@ -54,6 +54,7 @@ try {
 try {
     $options = [
         'search' => $_GET['search'] ?? null,
+        'category' => $_GET['category'] ?? null,
         'min_price' => $_GET['min'] ??  null,
         'max_price' => $_GET['max'] ?? null,
         'page' => $_GET['page'] ?? 1,

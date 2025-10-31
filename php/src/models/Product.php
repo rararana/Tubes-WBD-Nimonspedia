@@ -13,6 +13,7 @@ class Product {
     public function getAllProducts($options = []) {
         try {
             $search = $options['search'] ?? '';
+            $category = $options['category'] ?? '';
             $minPrice = $options['min_price'] ?? null;
             $maxPrice = $options['max_price'] ?? null;
             $page = max(1, intval($options['page'] ?? 1));
@@ -21,35 +22,43 @@ class Product {
             
             $params = [];
             $countParams = [];
-            
-            $sql = "SELECT p.*, s.store_name 
-                    FROM products p 
-                    JOIN stores s ON p.store_id = s.store_id 
-                    WHERE p.deleted_at IS NULL";
-                    
-            $countSql = "SELECT COUNT(p.product_id) 
-                        FROM products p 
-                        JOIN stores s ON p.store_id = s.store_id 
-                        WHERE p.deleted_at IS NULL";
+            $sqlJoins = "";
+            $sqlWhere = " WHERE p.deleted_at IS NULL";
             
             if (!empty($search)) {
-                $sql .= " AND p.product_name ILIKE :search";
-                $countSql .= " AND p.product_name ILIKE :search";
+                $sqlWhere .= " AND p.product_name ILIKE :search";
                 $params[':search'] = '%' . $search . '%';
                 $countParams[':search'] = '%' . $search . '%';
             }
+            if (!empty($category)) {
+                $sqlJoins .= " JOIN category_items ci ON p.product_id = ci.product_id
+                    JOIN categories c ON ci.category_id = c.category_id ";
+                $sqlWhere .= " AND c.name ILIKE :category ";
+                $params[':category'] = $category;
+                $countParams[':category'] = $category;
+            }
             if ($minPrice !== null && is_numeric($minPrice)) {
-                $sql .= " AND p.price >= :min_price";
-                $countSql .= " AND p.price >= :min_price";
+                $sqlWhere .= " AND p.price >= :min_price";
                 $params[':min_price'] = (float)$minPrice;
                 $countParams[':min_price'] = (float)$minPrice;
             }
             if ($maxPrice !== null && is_numeric($maxPrice)) {
-                $sql .= " AND p.price <= :max_price";
-                $countSql .= " AND p.price <= :max_price";
+                $sqlWhere .= " AND p.price <= :max_price";
                 $params[':max_price'] = (float)$maxPrice;
                 $countParams[':max_price'] = (float)$maxPrice;
             }
+
+            $sql = "SELECT DISTINCT p.*, s.store_name 
+                    FROM products p
+                    JOIN stores s ON p.store_id = s.store_id"
+                    . $sqlJoins
+                    . $sqlWhere;
+                    
+            $countSql = "SELECT COUNT(DISTINCT p.product_id) 
+                        FROM products p 
+                        JOIN stores s ON p.store_id = s.store_id"
+                        . $sqlJoins
+                        . $sqlWhere;
             
             $sql .= " ORDER BY p.created_at DESC LIMIT :limit OFFSET :offset";
             $stmt = $this->db->prepare($sql);

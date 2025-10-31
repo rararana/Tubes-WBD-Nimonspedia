@@ -38,12 +38,19 @@ require_once __DIR__ . '/components/header.php';
         <span>
             <div>
                 <div>
-                    <h3>Kategori</h3>
-                    <?php
-                        foreach ($categories as $category) {
-                            echo "<p>". htmlspecialchars($category). "</p>";
-                        }
-                    ?>
+                    <div class="category-header">
+                        <h3>Kategori</h3>
+                        <span class="reset-category" id="category-reset-btn">Reset</span>
+                    </div>
+                    <div class="category-filters" id="category-filter-container">
+                        <button class="category-btn active" data-category="">Semua Kategori</button>
+                        <?php
+                            foreach ($categories as $category) {
+                                $categoryName = htmlspecialchars($category);
+                                echo "<button class=\"category-btn\" data-category=\"{$categoryName}\">{$categoryName}</button>";
+                            }
+                        ?>
+                    </div>
                 </div>
                 <div>
                     <div class="price-card">
