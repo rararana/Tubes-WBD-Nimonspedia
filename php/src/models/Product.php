@@ -660,6 +660,20 @@ class Product {
             return 0;
         }
     }
+
+    public function getMaxProductPrice() {
+        try {
+            $sql = "SELECT MAX(price) as max_price FROM products WHERE deleted_at IS NULL";
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute();
+            
+            $result = $stmt->fetch();
+            return $result && $result['max_price'] ? (int)$result['max_price'] : 100000000;
+        } catch (PDOException $e) {
+            error_log("Error getting max product price: " . $e->getMessage());
+            return 100000000;
+        }
+    }
 }
 ?>
     

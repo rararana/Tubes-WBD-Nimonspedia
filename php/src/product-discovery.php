@@ -10,12 +10,15 @@ $pageCSS = ['product-discovery'];
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/models/Category.php';
+require_once __DIR__ . '/models/Product.php';
 
 $categories = [];
 try {
     $db_connection = Database::getInstance()->getConnection();
     $categoryModel = new Category($db_connection);
     $categories = $categoryModel->getAllCategories();
+    $productModel = new Product();
+    $maxPrice = $productModel->getMaxProductPrice();
 } catch (Exception $e) {
     // catch exception
 }
@@ -60,13 +63,13 @@ require_once __DIR__ . '/components/header.php';
                         </div>
                         <div class="range-container">
                             <div class="slider-track" id="track"></div>
-                            <input type="range" min="0" max="16000000" value="0" id="minRange" step="10000">
-                            <input type="range" min="0" max="16000000" value="16000000" id="maxRange" step="10000">
+                            <input type="range" min="0" max="<?php echo $maxPrice; ?>" value="0" id="minRange" step="10000">
+                            <input type="range" min="0" max="<?php echo $maxPrice; ?>" value="<?php echo $maxPrice; ?>" id="maxRange" step="10000">
                         </div>
                         <div class="price-values">
                             <input type="number" id="minInput" value="0" step="10000">
                             <span>-</span>
-                            <input type="number" id="maxInput" value="16000000" step="10000">
+                            <input type="number" id="maxInput" value="<?php echo $maxPrice; ?>" step="10000">
                         </div>
                     </div>
                 </div>
@@ -95,6 +98,11 @@ require_once __DIR__ . '/components/header.php';
             </div>
         </span>
     </div>
+
+    <script>
+        // pass max price to JavaScript
+        window.MAX_PRODUCT_PRICE = <?php echo $maxPrice; ?>;
+    </script>
 </html>
 
 <?php
