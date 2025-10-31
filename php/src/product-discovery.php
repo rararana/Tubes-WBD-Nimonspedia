@@ -5,7 +5,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 $pageTitle = 'Produk';
-$pageCSS = ['prod-discovery'];
+$pageCSS = ['product-discovery'];
 
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/config/database.php';
@@ -98,6 +98,6 @@ require_once __DIR__ . '/components/header.php';
 </html>
 
 <?php
-$additionalJS = ['/public/js/main.js', '/public/js/prod-discovery.js'];
+$additionalJS = ['/public/js/main.js', '/public/js/product-discovery.js'];
 require_once __DIR__ . '/components/footer.php';
 ?>

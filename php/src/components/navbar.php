@@ -27,7 +27,7 @@ function escapeHtml($text) {
             <?php if ($isAuthenticated): ?>
                 <?php if ($user['role'] === 'BUYER'): ?>
                     <a href="/buyer-dashboard.php" class="nav-link <?= strpos($currentPage, 'buyer-dashboard') !== false ? 'active' : '' ?>">Dashboard</a>
-                    <a href="/prod-discovery.php" class="nav-link <?= $currentPage === 'products.php' ? 'active' : '' ?>">Produk</a>
+                    <a href="/product-discovery.php" class="nav-link <?= $currentPage === 'products.php' ? 'active' : '' ?>">Produk</a>
                     <a href="/cart.php" class="nav-link <?= $currentPage === 'cart.php' ? 'active' : '' ?>">Keranjang</a>
                 <?php elseif ($user['role'] === 'SELLER'): ?>
                     <a href="/seller-dashboard.php" class="nav-link <?= strpos($currentPage, 'seller-dashboard') !== false ? 'active' : '' ?>">Dashboard</a>

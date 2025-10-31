@@ -529,7 +529,6 @@ class Product {
             
             $params = [':product_id' => $productId];
             
-            // Add store validation if provided
             if ($storeId !== null) {
                 $sql .= " AND p.store_id = :store_id";
                 $params[':store_id'] = $storeId;
@@ -538,7 +537,13 @@ class Product {
             $stmt = $this->db->prepare($sql);
             $stmt->execute($params);
             
-            return $stmt->fetch();
+            $product = $stmt->fetch();
+            
+            if ($product) {
+                $product['categories'] = $this->getProductCategories($productId);
+            }
+            
+            return $product;
         } catch (PDOException $e) {
             return null;
         }

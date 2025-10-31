@@ -98,9 +98,12 @@ document.addEventListener("DOMContentLoaded", () => {
       }).format(product.price);
 
       const cardHTML = `
-        <div class="card ${stockClass}" data-price="${
-        product.price
-      }" data-name="${product.product_name}">
+        <a 
+          href="/product-detail.php?id=${product.product_id}" 
+          class="card ${stockClass}" 
+          data-price="${product.price}" 
+          data-name="${product.product_name}"
+        >
           <img src="${
             product.main_image_path ||
             "https://placehold.co/600x400/e0e0e0/777?text=Gambar"
@@ -108,7 +111,7 @@ document.addEventListener("DOMContentLoaded", () => {
           <p>${product.product_name}</p>
           <h4>${formattedPrice}</h4>
           <p>${product.store_name}</p>
-        </div>
+        </a>
       `;
       productContainer.insertAdjacentHTML("beforeend", cardHTML);
     });
