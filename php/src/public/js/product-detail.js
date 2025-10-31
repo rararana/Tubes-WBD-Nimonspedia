@@ -63,11 +63,11 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      messageEl.textContent = "Menambahkan ke keranjang...";
-      messageEl.className = "success";
+      // messageEl.textContent = "Menambahkan ke keranjang...";
+      // messageEl.className = "success";
 
       try {
-        const response = await fetch("/api/cart/add.php", {
+        const response = await fetch("/api/cart/cart.php", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -81,6 +81,10 @@ document.addEventListener("DOMContentLoaded", () => {
         if (response.ok && result.success) {
           messageEl.textContent = "Produk berhasil ditambahkan!";
           messageEl.className = "success";
+
+          if (window.updateCartBadge) {
+            window.updateCartBadge();
+          }
         } else {
           messageEl.textContent = result.message || "Gagal menambahkan produk.";
           messageEl.className = "error";
