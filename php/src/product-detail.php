@@ -1,0 +1,126 @@
+<?php
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+$isAuthenticated = isset($_SESSION['user_id']);
+$isBuyer = ($isAuthenticated && isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER');
+
+$productId  = $_GET['id'] ?? null;
+if (!$productId || !is_numeric($productId)) {
+    header("Location: /product-discovery.php"); 
+    exit;
+}
+
+require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/models/Product.php';
+
+try {
+    $db_connection = Database::getInstance()->getConnection();
+    $productModel = new Product($db_connection);
+    $product = $productModel->getProductById($productId);
+} catch (Exception $e) {
+    http_response_code(500);
+    die("Terjadi kesalahan server.");
+}
+
+if (!$product) {
+    http_response_code(404);
+    die("Produk tidak ditemukan.");
+}
+
+$pageTitle = $product['product_name'];
+$pageCSS = ['product-detail']; 
+
+require_once __DIR__ . '/components/header.php';
+?>
+
+<html>
+    <div class="detail-container">
+        <div class="detail-image-gallery">
+            <img src="<?= htmlspecialchars($product['main_image_path'] ?? 'https://placehold.co/600x400/e0e0e0/777?text=Gambar') ?>" class="product-image" alt="<?= htmlspecialchars($product["product_name"]) ?>" />
+        </div>
+
+        <div class="detail-info-panel">
+            
+            <h1><?= htmlspecialchars($product["product_name"]) ?></h1>
+
+            <div class="detail-meta">
+                <?php if (!empty($product['categories'])): ?>
+                    <?php foreach ($product['categories'] as $category): ?>
+                        <span class="category-tag"><?= htmlspecialchars($category['name']) ?></span>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <span class="category-tag">Tidak ada kategori</span>
+                <?php endif; ?>
+            </div>
+
+            <h2 class="detail-price">
+                Rp <?= number_format($product["price"], 0, ',', '.') ?>
+            </h2>
+
+            <div class="detail-section">
+                <h3>Deskripsi Produk</h3>
+                <p><?= nl2br(htmlspecialchars($product["description"])) ?></p>
+            </div>
+
+            <div class="detail-section">
+                <div class="detail-seller-card">
+                    <div class="seller-icon">
+                        <span>🏪</span>
+                    </div>
+                    <div class="seller-info">
+                        <strong><?= htmlspecialchars($product["store_name"]) ?></strong>
+                    </div>
+                    <a href="/store.php?id=<?= $product['store_id'] ?>" class="btn-outline">Kunjungi Toko</a>
+                </div>
+            </div>
+
+            <div class="action-panel">
+                <?php if ($product['stock'] > 0): ?>
+                    
+                    <?php if ($isBuyer): ?>
+                        <form id="add-to-cart-form">
+                            <input type="hidden" name="product_id" value="<?= $product['product_id'] ?>">
+                            <input type="hidden" name="quantity" id="quantity-form-input" value="1">
+                            
+                            <div class="quantity-control-detail" data-max-stock="<?= $product['stock'] ?>">
+                                <label>Jumlah:</label>
+                                <button type="button" class="quantity-btn-detail" id="quantity-decrement" disabled>−</button>
+                                <span id="quantity-value" class="quantity-value-detail">1</span>
+                                <button type="button" class="quantity-btn-detail" id="quantity-increment" <?= ($product['stock'] <= 1) ? 'disabled' : '' ?>>+</button>
+                                <span class="stock-info">Stok: <?= $product['stock'] ?></span>
+                            </div>
+                            
+                            <div class="action-buttons">
+                                <button type="submit" class="btn-primary" id="add-to-cart-btn">
+                                    <span>🛒</span> Tambah ke Keranjang
+                                </button>
+                            </div>
+                        </form>
+                        <div id="cart-message"></div>
+                    
+                    <?php elseif (!$isAuthenticated): ?>
+                        <div class="quantity-control-detail">
+                            <span class="stock-info">Stok: <?= $product['stock'] ?></span>
+                        </div>
+                        <div class="action-buttons">
+                            <a href="/login.php" class="btn-primary full-width">Login untuk Membeli</a>
+                        </div>
+
+                    <?php endif; ?>
+
+                <?php else: ?>
+                    <button class="btn-disabled" disabled>Stok Habis</button>
+                <?php endif; ?>
+            </div>
+            
+        </div>
+    </div>
+</html>
+
+<?php
+$additionalJS = ['/public/js/main.js', '/public/js/product-detail.js'];
+require_once __DIR__ . '/components/footer.php';
+?>
