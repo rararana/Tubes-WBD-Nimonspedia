@@ -33,6 +33,7 @@ function escapeHtml($text) {
                     <a href="/seller-dashboard.php" class="nav-link <?= strpos($currentPage, 'seller-dashboard') !== false ? 'active' : '' ?>">Dashboard</a>
                     <a href="/store.php" class="nav-link <?= $currentPage === 'store.php' ? 'active' : '' ?>">Toko Saya</a>
                     <a href="/products.php" class="nav-link <?= $currentPage === 'products.php' ? 'active' : '' ?>">Kelola Produk</a>
+                    <a href="/order-management.php" class="nav-link <?= $currentPage === 'order-management.php' ? 'active' : '' ?>">Kelola Pesanan</a>
                 <?php endif; ?>
                 
                 <div class="nav-user-info">
