@@ -172,29 +172,57 @@ function showAlert(message, type = 'success') {
 }
 
 // Load cart data
-async function loadCart() {
+function loadCart() {
     try {
-        const response = await fetch('/api/cart/cart.php');
-        const result = await response.json();
+        // Create an XMLHttpRequest object
+        const xhttp = new XMLHttpRequest();
 
-        document.getElementById('loading-state').style.display = 'none';
+        // Define a callback function
+        xhttp.onload = function() {
+            document.getElementById('loading-state').style.display = 'none';
 
-        if (result.success && result.data.length > 0) {
-            cartData = result.data;
-            
-            if (cartData.length === 0) {
-                document.getElementById('checkout-content').style.display = 'none';
+            if (xhttp.status === 200) {
+                try {
+                    const result = JSON.parse(xhttp.responseText);
+
+                    if (result.success && result.data.length > 0) {
+                        cartData = result.data;
+                        
+                        if (cartData.length === 0) {
+                            document.getElementById('checkout-content').style.display = 'none';
+                            document.getElementById('empty-checkout').style.display = 'block';
+                            return;
+                        }
+                        
+                        renderCheckout();
+                        document.getElementById('checkout-content').style.display = 'grid';
+                        document.getElementById('empty-checkout').style.display = 'none';
+                    } else {
+                        document.getElementById('checkout-content').style.display = 'none';
+                        document.getElementById('empty-checkout').style.display = 'block';
+                    }
+                } catch (parseError) {
+                    console.error('Parse error:', parseError);
+                    showAlert('Gagal memuat data checkout', 'error');
+                    document.getElementById('empty-checkout').style.display = 'block';
+                }
+            } else {
+                showAlert('Gagal memuat data checkout', 'error');
                 document.getElementById('empty-checkout').style.display = 'block';
-                return;
             }
-            
-            renderCheckout();
-            document.getElementById('checkout-content').style.display = 'grid';
-            document.getElementById('empty-checkout').style.display = 'none';
-        } else {
-            document.getElementById('checkout-content').style.display = 'none';
+        };
+
+        // Handle errors
+        xhttp.onerror = function() {
+            console.error('Error loading cart:', xhttp.statusText);
+            showAlert('Gagal memuat data checkout', 'error');
+            document.getElementById('loading-state').style.display = 'none';
             document.getElementById('empty-checkout').style.display = 'block';
-        }
+        };
+
+        // Send request
+        xhttp.open('GET', '/api/cart/cart.php');
+        xhttp.send();
     } catch (error) {
         console.error('Error loading cart:', error);
         showAlert('Gagal memuat data checkout', 'error');
@@ -367,7 +395,7 @@ function closeCheckoutModal() {
 }
 
 // Process checkout
-async function confirmCheckout() {
+function confirmCheckout() {
     closeCheckoutModal();
     
     // Show processing modal
@@ -379,74 +407,110 @@ async function confirmCheckout() {
         
         let successCount = 0;
         let failedStores = [];
+        let completedRequests = 0;
         
         // Create orders for each store
-        for (const storeId of storeIds) {
-            try {
-                const response = await fetch('/api/order/order.php', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        store_id: parseInt(storeId),
-                        shipping_address: shippingAddress
-                    })
-                });
+        storeIds.forEach((storeId) => {
+            // Create an XMLHttpRequest object
+            const xhttp = new XMLHttpRequest();
 
-                const result = await response.json();
+            // Define a callback function
+            xhttp.onload = function() {
+                completedRequests++;
 
-                if (result.success) {
-                    successCount++;
+                if (xhttp.status === 200) {
+                    try {
+                        const result = JSON.parse(xhttp.responseText);
+
+                        if (result.success) {
+                            successCount++;
+                        } else {
+                            failedStores.push({
+                                store: groups[storeId].store_name,
+                                error: result.message
+                            });
+                        }
+                    } catch (parseError) {
+                        console.error('Parse error:', parseError);
+                        failedStores.push({
+                            store: groups[storeId].store_name,
+                            error: 'Gagal memproses response'
+                        });
+                    }
                 } else {
                     failedStores.push({
                         store: groups[storeId].store_name,
-                        error: result.message
+                        error: 'Gagal menghubungi server'
                     });
                 }
-            } catch (error) {
-                console.error('Error creating order for store:', storeId, error);
+
+                // Check if all requests completed
+                if (completedRequests === storeIds.length) {
+                    processCheckoutResults(successCount, failedStores, storeIds.length);
+                }
+            };
+
+            // Handle errors
+            xhttp.onerror = function() {
+                console.error('Error creating order for store:', storeId, xhttp.statusText);
+                completedRequests++;
                 failedStores.push({
                     store: groups[storeId].store_name,
                     error: 'Gagal menghubungi server'
                 });
-            }
-        }
 
-        // Hide processing modal
-        document.getElementById('processing-modal').classList.remove('active');
+                // Check if all requests completed
+                if (completedRequests === storeIds.length) {
+                    processCheckoutResults(successCount, failedStores, storeIds.length);
+                }
+            };
 
-        // Handle results
-        if (successCount === storeIds.length) {
-            // All successful
-            sessionStorage.setItem('checkout_success', `Checkout berhasil! ${successCount} order telah dibuat dan menunggu persetujuan seller.`);
-            window.location.href = '/buyer-dashboard.php?tab=orders';
-        } else if (successCount > 0) {
-            // Partial success
-            let errorMsg = `${successCount} order berhasil dibuat. `;
-            errorMsg += `${failedStores.length} order gagal:\n`;
-            failedStores.forEach(fail => {
-                errorMsg += `- ${fail.store}: ${fail.error}\n`;
-            });
-            showAlert(errorMsg, 'error');
-            
-            // Reload cart to show remaining items
-            setTimeout(() => {
-                window.location.reload();
-            }, 3000);
-        } else {
-            // All failed
-            let errorMsg = 'Semua checkout gagal:\n';
-            failedStores.forEach(fail => {
-                errorMsg += `- ${fail.store}: ${fail.error}\n`;
-            });
-            showAlert(errorMsg, 'error');
-        }
+            // Send request
+            xhttp.open('POST', '/api/order/order.php');
+            xhttp.setRequestHeader('Content-Type', 'application/json');
+            xhttp.send(JSON.stringify({
+                store_id: parseInt(storeId),
+                shipping_address: shippingAddress
+            }));
+        });
 
     } catch (error) {
         console.error('Error during checkout:', error);
         document.getElementById('processing-modal').classList.remove('active');
         showAlert('Terjadi kesalahan saat proses checkout', 'error');
+    }
+}
+
+// Process checkout results
+function processCheckoutResults(successCount, failedStores, totalStores) {
+    // Hide processing modal
+    document.getElementById('processing-modal').classList.remove('active');
+
+    // Handle results
+    if (successCount === totalStores) {
+        // All successful
+        sessionStorage.setItem('checkout_success', `Checkout berhasil! ${successCount} order telah dibuat dan menunggu persetujuan seller.`);
+        window.location.href = '/buyer-dashboard.php?tab=orders';
+    } else if (successCount > 0) {
+        // Partial success
+        let errorMsg = `${successCount} order berhasil dibuat. `;
+        errorMsg += `${failedStores.length} order gagal:\n`;
+        failedStores.forEach(fail => {
+            errorMsg += `- ${fail.store}: ${fail.error}\n`;
+        });
+        showAlert(errorMsg, 'error');
+        
+        // Reload cart to show remaining items
+        setTimeout(() => {
+            window.location.reload();
+        }, 3000);
+    } else {
+        // All failed
+        let errorMsg = 'Semua checkout gagal:\n';
+        failedStores.forEach(fail => {
+            errorMsg += `- ${fail.store}: ${fail.error}\n`;
+        });
+        showAlert(errorMsg, 'error');
     }
 }
 

@@ -37,7 +37,7 @@ document.addEventListener("DOMContentLoaded", () => {
     overlay.addEventListener("click", closeModal);
 
     // Handle Form Submission
-    topupForm.addEventListener("submit", async (e) => {
+    topupForm.addEventListener("submit", function(e) {
       e.preventDefault();
       const amount = topupAmountInput.value;
       clearMessage();
@@ -50,31 +50,55 @@ document.addEventListener("DOMContentLoaded", () => {
       showMessage("Memproses top-up...", "success");
 
       try {
-        const response = await fetch("/api/balance/balance.php", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: JSON.stringify({ amount: parseInt(amount), action: "topup" }),
+        // Create an XMLHttpRequest object
+        const xhttp = new XMLHttpRequest();
+
+        // Define a callback function
+        xhttp.onload = function() {
+          if (xhttp.status === 200) {
+            try {
+              const result = JSON.parse(xhttp.responseText);
+
+              if (result.success) {
+                showMessage(
+                  "Top-up berhasil! Saldo Anda telah diperbarui.",
+                  "success"
+                );
+
+                if (navBalanceEl && result.newBalanceFormatted) {
+                  navBalanceEl.textContent = result.newBalanceFormatted;
+                }
+
+                setTimeout(closeModal, 2000);
+              } else {
+                showMessage(result.message || "Terjadi kesalahan.", "error");
+              }
+            } catch (parseError) {
+              console.error("Parse error:", parseError);
+              showMessage("Terjadi kesalahan saat memproses response.", "error");
+            }
+          } else {
+            showMessage("Terjadi kesalahan.", "error");
+          }
+        };
+
+        // Handle errors
+        xhttp.onerror = function() {
+          console.error("Error:", xhttp.statusText);
+          showMessage("Tidak dapat terhubung ke server.", "error");
+        };
+
+        // Prepare request data
+        const requestData = JSON.stringify({ 
+          amount: parseInt(amount), 
+          action: "topup" 
         });
 
-        const result = await response.json();
-
-        if (response.ok && result.success) {
-          showMessage(
-            "Top-up berhasil! Saldo Anda telah diperbarui.",
-            "success"
-          );
-
-          if (navBalanceEl && result.newBalanceFormatted) {
-            navBalanceEl.textContent = result.newBalanceFormatted;
-          }
-
-          setTimeout(closeModal, 2000);
-        } else {
-          showMessage(result.message || "Terjadi kesalahan.", "error");
-        }
+        // Send request
+        xhttp.open("POST", "/api/balance/balance.php");
+        xhttp.setRequestHeader("Content-Type", "application/json");
+        xhttp.setRequestHeader("Accept", "application/json");
+        xhttp.send(requestData);
       } catch (error) {
         console.error("Error:", error);
         showMessage("Tidak dapat terhubung ke server.", "error");

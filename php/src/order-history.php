@@ -126,24 +126,52 @@ function showAlert(message, type = 'success') {
 }
 
 // Load orders
-async function loadOrders() {
+function loadOrders() {
     try {
-        const response = await fetch('/api/order/order.php');
-        const result = await response.json();
+        // Create an XMLHttpRequest object
+        const xhttp = new XMLHttpRequest();
 
-        document.getElementById('loading-state').style.display = 'none';
+        // Define a callback function
+        xhttp.onload = function() {
+            document.getElementById('loading-state').style.display = 'none';
 
-        if (result.success && result.data && result.data.length > 0) {
-            allOrders = result.data;
-            updateOrderCounts();
-            renderOrders();
-            document.getElementById('orders-container').style.display = 'block';
-            document.getElementById('empty-state').style.display = 'none';
-        } else {
-            document.getElementById('orders-container').style.display = 'none';
+            if (xhttp.status === 200) {
+                try {
+                    const result = JSON.parse(xhttp.responseText);
+
+                    if (result.success && result.data && result.data.length > 0) {
+                        allOrders = result.data;
+                        updateOrderCounts();
+                        renderOrders();
+                        document.getElementById('orders-container').style.display = 'block';
+                        document.getElementById('empty-state').style.display = 'none';
+                    } else {
+                        document.getElementById('orders-container').style.display = 'none';
+                        document.getElementById('empty-state').style.display = 'block';
+                        updateEmptyMessage();
+                    }
+                } catch (parseError) {
+                    console.error('Parse error:', parseError);
+                    document.getElementById('empty-state').style.display = 'block';
+                    document.getElementById('empty-message').textContent = 'Failed to load orders. Please try again.';
+                }
+            } else {
+                document.getElementById('empty-state').style.display = 'block';
+                document.getElementById('empty-message').textContent = 'Failed to load orders. Please try again.';
+            }
+        };
+
+        // Handle errors
+        xhttp.onerror = function() {
+            console.error('Error loading orders:', xhttp.statusText);
+            document.getElementById('loading-state').style.display = 'none';
             document.getElementById('empty-state').style.display = 'block';
-            updateEmptyMessage();
-        }
+            document.getElementById('empty-message').textContent = 'Failed to load orders. Please try again.';
+        };
+
+        // Send request
+        xhttp.open('GET', '/api/order/order.php');
+        xhttp.send();
     } catch (error) {
         console.error('Error loading orders:', error);
         document.getElementById('loading-state').style.display = 'none';
@@ -314,80 +342,140 @@ function isDelivered(deliveredTime) {
 }
 
 // Show order detail modal
-async function showOrderDetail(orderId) {
+function showOrderDetail(orderId) {
     try {
-        const response = await fetch(`/api/order/order.php?order_id=${orderId}`);
-        const result = await response.json();
+        // Create an XMLHttpRequest object
+        const xhttp = new XMLHttpRequest();
 
-        if (result.success && result.data) {
-            const order = result.data;
-            const config = statusConfig[order.status] || { label: order.status, color: 'secondary', icon: '•' };
-            const needsConfirmation = order.status === 'on_delivery' && isDelivered(order.delivery_time);
+        // Define a callback function
+        xhttp.onload = function() {
+            if (xhttp.status === 200) {
+                try {
+                    const result = JSON.parse(xhttp.responseText);
 
-            let html = `
-                <div class="detail-section">
-                    <h3>Order Information</h3>
-                    <div class="detail-grid">
-                        <div class="detail-item">
-                            <span class="label">Order ID:</span>
-                            <span class="value">#${order.order_id}</span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="label">Status:</span>
-                            <span class="value">
-                                <span class="status-badge status-${config.color}">
-                                    ${config.icon} ${config.label}
-                                </span>
-                            </span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="label">Store:</span>
-                            <span class="value">${escapeHtml(order.store_name)}</span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="label">Order Date:</span>
-                            <span class="value">${formatDate(order.created_at)}</span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="label">Total Price:</span>
-                            <span class="value"><strong>${formatCurrency(order.total_price)}</strong></span>
-                        </div>
-                    </div>
-                </div>
+                    if (result.success && result.data) {
+                        const order = result.data;
+                        const config = statusConfig[order.status] || { label: order.status, color: 'secondary', icon: '•' };
+                        const needsConfirmation = order.status === 'on_delivery' && isDelivered(order.delivery_time);
 
-                <div class="detail-section">
-                    <h3>Shipping Address</h3>
-                    <p class="address-text">${escapeHtml(order.shipping_address).replace(/\n/g, '<br>')}</p>
-                </div>
-
-                <div class="detail-section">
-                    <h3>Order Items</h3>
-                    <div class="detail-items">
-                        ${order.items.map(item => {
-                            const imageSrc = item.main_image_path || '/public/images/products/default.png';
-                            return `
-                                <div class="detail-item-row">
-                                    <img src="${imageSrc}" alt="${escapeHtml(item.product_name)}" onerror="this.src='/public/images/products/default.png'">
-                                    <div class="item-details">
-                                        <p class="item-name">${escapeHtml(item.product_name)}</p>
-                                        <p class="item-price">${formatCurrency(item.price_at_order)} × ${item.quantity}</p>
+                        let html = `
+                            <div class="detail-section">
+                                <h3>Order Information</h3>
+                                <div class="detail-grid">
+                                    <div class="detail-item">
+                                        <span class="label">Order ID:</span>
+                                        <span class="value">#${order.order_id}</span>
                                     </div>
-                                    <div class="item-subtotal">
-                                        ${formatCurrency(item.price_at_order * item.quantity)}
+                                    <div class="detail-item">
+                                        <span class="label">Status:</span>
+                                        <span class="value">
+                                            <span class="status-badge status-${config.color}">
+                                                ${config.icon} ${config.label}
+                                            </span>
+                                        </span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="label">Store:</span>
+                                        <span class="value">${escapeHtml(order.store_name)}</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="label">Order Date:</span>
+                                        <span class="value">${formatDate(order.created_at)}</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="label">Total Price:</span>
+                                        <span class="value"><strong>${formatCurrency(order.total_price)}</strong></span>
                                     </div>
                                 </div>
-                            `;
-                        }).join('')}
-                    </div>
-                </div>
+                            </div>
 
-                ${order.status === 'on_delivery' ? `
-                    <div class="detail-section delivery-info">
-                        <h3>🚚 Delivery Information</h3>
-                        <p><strong>Time Of Arrival:</strong> ${formatDate(order.delivery_time)}</p>
-                        ${needsConfirmation ? `
-                            <div class="alert alert-warning">
-                                ⚠️ <strong>Action Required:</strong> Delivery time has passed. Please confirm receipt of your order.
+                            <div class="detail-section">
+                                <h3>Shipping Address</h3>
+                                <p class="address-text">${escapeHtml(order.shipping_address).replace(/\n/g, '<br>')}</p>
+                            </div>
+
+                            <div class="detail-section">
+                                <h3>Order Items</h3>
+                                <div class="detail-items">
+                                    ${order.items.map(item => {
+                                        const imageSrc = item.main_image_path || '/public/images/products/default.png';
+                                        return `
+                                            <div class="detail-item-row">
+                                                <img src="${imageSrc}" alt="${escapeHtml(item.product_name)}" onerror="this.src='/public/images/products/default.png'">
+                                                <div class="item-details">
+                                                    <p class="item-name">${escapeHtml(item.product_name)}</p>
+                                                    <p class="item-price">${formatCurrency(item.price_at_order)} × ${item.quantity}</p>
+                                                </div>
+                                                <div class="item-subtotal">
+                                                    ${formatCurrency(item.price_at_order * item.quantity)}
+                                                </div>
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            </div>
+
+                            ${order.status === 'on_delivery' ? `
+                                <div class="detail-section delivery-info">
+                                    <h3>🚚 Delivery Information</h3>
+                                    <p><strong>Time Of Arrival:</strong> ${formatDate(order.delivery_time)}</p>
+                                    ${needsConfirmation ? `
+                                        <div class="alert alert-warning">
+                                            ⚠️ <strong>Action Required:</strong> Delivery time has passed. Please confirm receipt of your order.
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            ` : ''}
+
+                            ${order.status === 'rejected' && order.reject_reason ? `
+                                <div class="detail-section reject-section">
+                                    <h3>❌ Rejection Information</h3>
+                                    <p><strong>Reason:</strong></p>
+                                    <p class="reject-reason">${escapeHtml(order.reject_reason)}</p>
+                                    <div class="refund-info-box">
+                                        <p><strong>💰 Refund Amount:</strong> <span class="refund-amount">${formatCurrency(order.total_price)}</span></p>
+                                        <p class="refund-note">The amount has been automatically refunded to your balance</p>
+                                    </div>
+                                </div>
+                            ` : ''}
+
+                            ${needsConfirmation ? `
+                                <div class="modal-actions">
+                                    <button class="btn-confirm-modal" onclick="confirmReceipt(${order.order_id})">
+                                        Confirm Receipt
+                                    </button>
+                                </div>
+                            ` : ''}
+                        `;
+
+                        document.getElementById('modal-body').innerHTML = html;
+                        document.getElementById('order-detail-modal').classList.add('active');
+                    } else {
+                        showAlert('Failed to load order details', 'error');
+                    }
+                } catch (parseError) {
+                    console.error('Parse error:', parseError);
+                    showAlert('Failed to load order details', 'error');
+                }
+            } else {
+                showAlert('Failed to load order details', 'error');
+            }
+        };
+
+        // Handle errors
+        xhttp.onerror = function() {
+            console.error('Error loading order detail:', xhttp.statusText);
+            showAlert('Failed to load order details', 'error');
+        };
+
+        // Send request
+        xhttp.open('GET', `/api/order/order.php?order_id=${orderId}`);
+        xhttp.send();
+    } catch (error) {
+        console.error('Error loading order detail:', error);
+        showAlert('Failed to load order details', 'error');
+    }
+}
                             </div>
                         ` : ''}
                     </div>
@@ -431,32 +519,50 @@ function closeOrderDetailModal() {
 }
 
 // Confirm receipt
-async function confirmReceipt(orderId) {
+function confirmReceipt(orderId) {
     if (!confirm('Confirm that you have received this order?')) {
         return;
     }
 
     try {
-        const response = await fetch('/api/order/order.php', {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                order_id: orderId,
-                action: 'confirm_received'
-            })
-        });
+        // Create an XMLHttpRequest object
+        const xhttp = new XMLHttpRequest();
 
-        const result = await response.json();
+        // Define a callback function
+        xhttp.onload = function() {
+            if (xhttp.status === 200) {
+                try {
+                    const result = JSON.parse(xhttp.responseText);
 
-        if (result.success) {
-            showAlert('Order confirmed successfully!', 'success');
-            closeOrderDetailModal();
-            loadOrders(); // Reload orders
-        } else {
-            showAlert(result.message || 'Failed to confirm order', 'error');
-        }
+                    if (result.success) {
+                        showAlert('Order confirmed successfully!', 'success');
+                        closeOrderDetailModal();
+                        loadOrders(); // Reload orders
+                    } else {
+                        showAlert(result.message || 'Failed to confirm order', 'error');
+                    }
+                } catch (parseError) {
+                    console.error('Parse error:', parseError);
+                    showAlert('Failed to confirm order', 'error');
+                }
+            } else {
+                showAlert('Failed to confirm order', 'error');
+            }
+        };
+
+        // Handle errors
+        xhttp.onerror = function() {
+            console.error('Error confirming receipt:', xhttp.statusText);
+            showAlert('Failed to confirm order', 'error');
+        };
+
+        // Send request
+        xhttp.open('PUT', '/api/order/order.php');
+        xhttp.setRequestHeader('Content-Type', 'application/json');
+        xhttp.send(JSON.stringify({
+            order_id: orderId,
+            action: 'confirm_received'
+        }));
     } catch (error) {
         console.error('Error confirming receipt:', error);
         showAlert('Failed to confirm order', 'error');

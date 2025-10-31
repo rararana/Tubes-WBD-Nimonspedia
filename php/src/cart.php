@@ -91,26 +91,54 @@ function showAlert(message, type = 'success') {
 }
 
 // Load cart data
-async function loadCart() {
+function loadCart() {
     try {
-        const response = await fetch('/api/cart/cart.php');
-        const result = await response.json();
+        // Create an XMLHttpRequest object
+        const xhttp = new XMLHttpRequest();
 
-        document.getElementById('loading-state').style.display = 'none';
+        // Define a callback function
+        xhttp.onload = function() {
+            document.getElementById('loading-state').style.display = 'none';
 
-        if (result.success && result.data.length > 0) {
-            cartData = result.data;
-            
-            // Check and auto-fix quantities that exceed stock
-            await validateAndFixQuantities();
-            
-            renderCart();
-            document.getElementById('cart-content').style.display = 'grid';
-            document.getElementById('empty-cart').style.display = 'none';
-        } else {
-            document.getElementById('cart-content').style.display = 'none';
+            if (xhttp.status === 200) {
+                try {
+                    const result = JSON.parse(xhttp.responseText);
+
+                    if (result.success && result.data.length > 0) {
+                        cartData = result.data;
+                        
+                        // Check and auto-fix quantities that exceed stock
+                        validateAndFixQuantities();
+                        
+                        renderCart();
+                        document.getElementById('cart-content').style.display = 'grid';
+                        document.getElementById('empty-cart').style.display = 'none';
+                    } else {
+                        document.getElementById('cart-content').style.display = 'none';
+                        document.getElementById('empty-cart').style.display = 'block';
+                    }
+                } catch (parseError) {
+                    console.error('Parse error:', parseError);
+                    showAlert('Gagal memuat keranjang', 'error');
+                    document.getElementById('empty-cart').style.display = 'block';
+                }
+            } else {
+                showAlert('Gagal memuat keranjang', 'error');
+                document.getElementById('empty-cart').style.display = 'block';
+            }
+        };
+
+        // Handle errors
+        xhttp.onerror = function() {
+            console.error('Error loading cart:', xhttp.statusText);
+            showAlert('Gagal memuat keranjang', 'error');
+            document.getElementById('loading-state').style.display = 'none';
             document.getElementById('empty-cart').style.display = 'block';
-        }
+        };
+
+        // Send request
+        xhttp.open('GET', '/api/cart/cart.php');
+        xhttp.send();
     } catch (error) {
         console.error('Error loading cart:', error);
         showAlert('Gagal memuat keranjang', 'error');
@@ -120,7 +148,7 @@ async function loadCart() {
 }
 
 // Validate and fix quantities that exceed stock
-async function validateAndFixQuantities() {
+function validateAndFixQuantities() {
     const itemsToFix = cartData.filter(item => item.quantity > item.stock);
     
     if (itemsToFix.length === 0) {
@@ -128,42 +156,54 @@ async function validateAndFixQuantities() {
     }
 
     let hasWarnings = false;
-    const fixPromises = itemsToFix.map(async (item) => {
+    let fixCount = 0;
+    
+    itemsToFix.forEach((item) => {
         if (item.stock === 0) {
             // If stock is 0, show warning but don't delete (user might want to keep it for later)
             hasWarnings = true;
             return;
         }
 
-        try {
-            const response = await fetch('/api/cart/cart.php', {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    cart_item_id: item.cart_item_id,
-                    quantity: item.stock
-                })
-            });
+        // Create an XMLHttpRequest object
+        const xhttp = new XMLHttpRequest();
 
-            const result = await response.json();
+        // Define a callback function
+        xhttp.onload = function() {
+            if (xhttp.status === 200) {
+                try {
+                    const result = JSON.parse(xhttp.responseText);
 
-            if (result.success) {
-                // Update local data
-                item.quantity = item.stock;
-                hasWarnings = true;
+                    if (result.success) {
+                        // Update local data
+                        item.quantity = item.stock;
+                        hasWarnings = true;
+                    }
+                } catch (parseError) {
+                    console.error('Parse error:', parseError);
+                }
             }
-        } catch (error) {
-            console.error('Error fixing quantity:', error);
-        }
+            
+            fixCount++;
+            if (fixCount === itemsToFix.length && hasWarnings) {
+                showAlert('Beberapa jumlah item telah disesuaikan karena stok telah berubah', 'error');
+            }
+        };
+
+        // Handle errors
+        xhttp.onerror = function() {
+            console.error('Error fixing quantity:', xhttp.statusText);
+            fixCount++;
+        };
+
+        // Send request
+        xhttp.open('PUT', '/api/cart/cart.php');
+        xhttp.setRequestHeader('Content-Type', 'application/json');
+        xhttp.send(JSON.stringify({
+            cart_item_id: item.cart_item_id,
+            quantity: item.stock
+        }));
     });
-
-    await Promise.all(fixPromises);
-
-    if (hasWarnings) {
-        showAlert('Beberapa jumlah item telah disesuaikan karena stok telah berubah', 'error');
-    }
 }
 
 // Group items by store
@@ -263,40 +303,58 @@ function renderCart() {
 }
 
 // Update quantity
-async function updateQuantity(cartItemId, newQuantity, stock) {
+function updateQuantity(cartItemId, newQuantity, stock) {
     if (newQuantity < 1 || newQuantity > stock) {
         return;
     }
 
     try {
-        const response = await fetch('/api/cart/cart.php', {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                cart_item_id: cartItemId,
-                quantity: newQuantity
-            })
-        });
+        // Create an XMLHttpRequest object
+        const xhttp = new XMLHttpRequest();
 
-        const result = await response.json();
+        // Define a callback function
+        xhttp.onload = function() {
+            if (xhttp.status === 200) {
+                try {
+                    const result = JSON.parse(xhttp.responseText);
 
-        if (result.success) {
-            // Update local data
-            const item = cartData.find(i => i.cart_item_id === cartItemId);
-            if (item) {
-                item.quantity = newQuantity;
+                    if (result.success) {
+                        // Update local data
+                        const item = cartData.find(i => i.cart_item_id === cartItemId);
+                        if (item) {
+                            item.quantity = newQuantity;
+                        }
+                        renderCart();
+                        showAlert('Jumlah berhasil diperbarui', 'success');
+                        // Update cart badge
+                        if (typeof window.updateCartBadge === 'function') {
+                            window.updateCartBadge();
+                        }
+                    } else {
+                        showAlert(result.message || 'Gagal memperbarui jumlah', 'error');
+                    }
+                } catch (parseError) {
+                    console.error('Parse error:', parseError);
+                    showAlert('Gagal memperbarui jumlah', 'error');
+                }
+            } else {
+                showAlert('Gagal memperbarui jumlah', 'error');
             }
-            renderCart();
-            showAlert('Jumlah berhasil diperbarui', 'success');
-            // Update cart badge
-            if (typeof window.updateCartBadge === 'function') {
-                window.updateCartBadge();
-            }
-        } else {
-            showAlert(result.message || 'Gagal memperbarui jumlah', 'error');
-        }
+        };
+
+        // Handle errors
+        xhttp.onerror = function() {
+            console.error('Error updating quantity:', xhttp.statusText);
+            showAlert('Gagal memperbarui jumlah', 'error');
+        };
+
+        // Send request
+        xhttp.open('PUT', '/api/cart/cart.php');
+        xhttp.setRequestHeader('Content-Type', 'application/json');
+        xhttp.send(JSON.stringify({
+            cart_item_id: cartItemId,
+            quantity: newQuantity
+        }));
     } catch (error) {
         console.error('Error updating quantity:', error);
         showAlert('Gagal memperbarui jumlah', 'error');
@@ -316,39 +374,61 @@ function closeDeleteModal() {
 }
 
 // Confirm delete
-async function confirmDelete() {
+function confirmDelete() {
     if (!itemToDelete) return;
 
     try {
-        const response = await fetch(`/api/cart/cart.php?cart_item_id=${itemToDelete}`, {
-            method: 'DELETE'
-        });
+        // Create an XMLHttpRequest object
+        const xhttp = new XMLHttpRequest();
 
-        const result = await response.json();
+        // Define a callback function
+        xhttp.onload = function() {
+            if (xhttp.status === 200) {
+                try {
+                    const result = JSON.parse(xhttp.responseText);
 
-        if (result.success) {
-            // Remove from local data
-            cartData = cartData.filter(item => item.cart_item_id !== itemToDelete);
-            
-            if (cartData.length === 0) {
-                document.getElementById('cart-content').style.display = 'none';
-                document.getElementById('empty-cart').style.display = 'block';
+                    if (result.success) {
+                        // Remove from local data
+                        cartData = cartData.filter(item => item.cart_item_id !== itemToDelete);
+                        
+                        if (cartData.length === 0) {
+                            document.getElementById('cart-content').style.display = 'none';
+                            document.getElementById('empty-cart').style.display = 'block';
+                        } else {
+                            renderCart();
+                        }
+                        
+                        showAlert('Item berhasil dihapus', 'success');
+                        // Update cart badge
+                        if (typeof window.updateCartBadge === 'function') {
+                            window.updateCartBadge();
+                        }
+                    } else {
+                        showAlert(result.message || 'Gagal menghapus item', 'error');
+                    }
+                } catch (parseError) {
+                    console.error('Parse error:', parseError);
+                    showAlert('Gagal menghapus item', 'error');
+                }
             } else {
-                renderCart();
+                showAlert('Gagal menghapus item', 'error');
             }
-            
-            showAlert('Item berhasil dihapus', 'success');
-            // Update cart badge
-            if (typeof window.updateCartBadge === 'function') {
-                window.updateCartBadge();
-            }
-        } else {
-            showAlert(result.message || 'Gagal menghapus item', 'error');
-        }
+            closeDeleteModal();
+        };
+
+        // Handle errors
+        xhttp.onerror = function() {
+            console.error('Error deleting item:', xhttp.statusText);
+            showAlert('Gagal menghapus item', 'error');
+            closeDeleteModal();
+        };
+
+        // Send request
+        xhttp.open('DELETE', `/api/cart/cart.php?cart_item_id=${itemToDelete}`);
+        xhttp.send();
     } catch (error) {
         console.error('Error deleting item:', error);
         showAlert('Gagal menghapus item', 'error');
-    } finally {
         closeDeleteModal();
     }
 }
