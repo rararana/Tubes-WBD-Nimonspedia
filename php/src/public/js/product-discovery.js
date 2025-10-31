@@ -33,7 +33,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // state & config
   const minGap = 10000;
-  const sliderMaxValue = parseInt(minRange.max, 10);
+  const sliderMaxValue = window.MAX_PRODUCT_PRICE || parseInt(minRange.max, 10);
   const sliderStep = parseInt(minRange.step, 10);
   let currentPage = 1;
   let currentCategory = "";
@@ -310,7 +310,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const params = new URLSearchParams(window.location.search);
 
     minInput.value = params.get("min") || 0;
-    maxInput.value = params.get("max") || 16000000;
+    maxInput.value = params.get("max") || sliderMaxValue;
     searchInput.value = params.get("search") || "";
     currentPage = parseInt(params.get("page") || 1, 10);
     currentCategory = params.get("category") || "";
