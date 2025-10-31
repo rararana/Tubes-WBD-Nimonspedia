@@ -371,3 +371,60 @@
         text-align: center;
     }
 }
+
+/* Clickable Stat Card */
+.stat-card-link {
+    text-decoration: none;
+    color: inherit;
+}
+
+.stat-card-link:hover .stat-card {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    border-color: #4285f4;
+}
+
+.stat-card-highlight {
+    border: 2px solid #4285f4 !important;
+    background: linear-gradient(135deg, #f8f9ff 0%, #e8f0fe 100%) !important;
+    position: relative;
+}
+
+.stat-card-highlight::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    background: linear-gradient(45deg, #4285f4, #667eea);
+    border-radius: 14px;
+    z-index: -1;
+    animation: pulse 2s infinite;
+}
+
+.stat-card-highlight .stat-icon {
+    color: #4285f4;
+    animation: bounce 1s infinite;
+}
+
+.stat-action {
+    display: block;
+    color: #4285f4;
+    font-weight: 600;
+    margin-top: 4px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
+
+@keyframes bounce {
+    0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-3px); }
+    60% { transform: translateY(-2px); }
+}

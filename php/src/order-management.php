@@ -127,20 +127,25 @@ $user = getCurrentUser();
     </div>
 
     <!-- Set Delivery Time -->
+    <!-- Delivery Modal -->
     <div id="deliveryModal" class="modal" style="display: none;">
         <div class="modal-content">
-            <div class="modal-header">
-                <h3>Atur Waktu Pengiriman</h3>
-                <span class="modal-close" onclick="closeDeliveryModal()">&times;</span>
-            </div>
-            <div class="modal-body">
-                <p>Pilih tanggal dan waktu pengiriman:</p>
-                <input type="datetime-local" id="deliveryTime" required>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" onclick="closeDeliveryModal()">Batal</button>
-                <button type="button" class="btn btn-primary" onclick="confirmDelivery()">Atur Pengiriman</button>
-            </div>
+            <h3>Atur Estimasi Waktu Tiba</h3>
+            <span class="close-delivery" onclick="closeDeliveryModal()">&times;</span>
+            
+            <p>Pilih tanggal dan waktu estimasi barang sampai ke pembeli:</p>
+            
+            <form onsubmit="event.preventDefault(); orderManager.confirmDelivery();">
+                <div class="form-group">
+                    <label for="deliveryTime">Estimasi Waktu Tiba:</label>
+                    <input type="datetime-local" id="deliveryTime" name="deliveryTime" required>
+                </div>
+                
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeDeliveryModal()">Batal</button>
+                    <button type="submit" class="btn btn-primary">Konfirmasi</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -787,9 +792,16 @@ class OrderManager {
                 
                 ${order.delivery_time ? `
                     <div class="detail-section">
-                        <h5>Waktu Pengiriman</h5>
+                        <h5>Estimasi Waktu Tiba</h5>
                         <div class="detail-content">
-                            <p>${new Date(order.delivery_time).toLocaleString('id-ID')}</p>
+                            <p>${new Date(order.delivery_time).toLocaleString('id-ID', {
+                                timeZone: 'Asia/Jakarta',
+                                year: 'numeric',
+                                month: 'long', 
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                            })}</p>
                         </div>
                     </div>
                 ` : ''}
@@ -857,10 +869,10 @@ class OrderManager {
     openDeliveryModal(orderId) {
         this.currentOrderId = orderId;
         
-        // Set minimum date to tomorrow
-        const tomorrow = new Date();
-        tomorrow.setDate(tomorrow.getDate() + 1);
-        document.getElementById('deliveryTime').min = tomorrow.toISOString().slice(0, 16);
+        // Set minimum date to 2 minutes from now
+        const now = new Date();
+        now.setMinutes(now.getMinutes() + 2);
+        document.getElementById('deliveryTime').min = now.toISOString().slice(0, 16);
         document.getElementById('deliveryTime').value = '';
         
         document.getElementById('deliveryModal').style.display = 'flex';
@@ -870,7 +882,17 @@ class OrderManager {
         const deliveryTime = document.getElementById('deliveryTime').value;
         
         if (!deliveryTime) {
-            alert('Harap pilih waktu pengiriman');
+            alert('Harap pilih estimasi waktu tiba');
+            return;
+        }
+
+        // Validate that delivery time is at least 2 minutes from now
+        const selectedTime = new Date(deliveryTime);
+        const minTime = new Date();
+        minTime.setMinutes(minTime.getMinutes() + 2);
+        
+        if (selectedTime < minTime) {
+            alert('Estimasi waktu tiba harus minimal 2 menit dari sekarang');
             return;
         }
 
@@ -984,6 +1006,20 @@ function confirmDelivery() {
 // Initialize when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
     window.orderManager = new OrderManager();
+    
+    // Handle URL parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    const statusParam = urlParams.get('status');
+    
+    if (statusParam) {
+        const statusFilter = document.getElementById('statusFilter');
+        if (statusFilter) {
+            // Set the filter value
+            statusFilter.value = statusParam;
+            // Trigger the filter
+            orderManager.handleFilter();
+        }
+    }
 });
 </script>
 

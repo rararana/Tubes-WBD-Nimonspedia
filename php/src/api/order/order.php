@@ -15,6 +15,17 @@ require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../models/Order.php';
 require_once __DIR__ . '/../../middleware/AuthMiddleware.php';
 
+// Log request for debugging
+error_log("Order API called - Method: " . $_SERVER['REQUEST_METHOD']);
+error_log("Request URI: " . $_SERVER['REQUEST_URI']);
+if (!empty($_POST)) {
+    error_log("POST data: " . print_r($_POST, true));
+}
+$input = file_get_contents('php://input');
+if (!empty($input)) {
+    error_log("Raw input: " . $input);
+}
+
 // Helper function to send JSON response
 function sendResponse($statusCode, $data)
 {
@@ -26,6 +37,8 @@ function sendResponse($statusCode, $data)
 try {
     // Check if user is authenticated
     if (!AuthMiddleware::isAuthenticated()) {
+        error_log("Order API: Authentication failed");
+        error_log("Session data: " . print_r($_SESSION, true));
         sendResponse(401, [
             'success' => false,
             'message' => 'Unauthorized. Silakan login terlebih dahulu.'
@@ -34,8 +47,19 @@ try {
 
     // Get current user
     $currentUser = AuthMiddleware::getCurrentUser();
+    error_log("Order API: Current user: " . print_r($currentUser, true));
+    
+    if (!$currentUser || !isset($currentUser['user_id'])) {
+        error_log("Order API: Invalid user data");
+        sendResponse(401, [
+            'success' => false,
+            'message' => 'Invalid user session'
+        ]);
+    }
+    
     $userId = $currentUser['user_id'];
     $userRole = $currentUser['role'];
+    error_log("Order API: User ID: $userId, Role: $userRole");
 
     $orderModel = new Order();
     $method = $_SERVER['REQUEST_METHOD'];
@@ -66,7 +90,10 @@ try {
 
     // POST - Create new order (Buyer only)
     if ($method === 'POST') {
+        error_log("Order API: Processing POST request");
+        
         if ($userRole !== 'BUYER') {
+            error_log("Order API: Access denied - User role: $userRole");
             sendResponse(403, [
                 'success' => false,
                 'message' => 'Hanya buyer yang dapat membuat order'
@@ -74,24 +101,35 @@ try {
         }
 
         // Get JSON data
-        $data = json_decode(file_get_contents('php://input'), true);
-
+        $input = file_get_contents('php://input');
+        error_log("Order API: Raw input data: " . $input);
+        
+        $data = json_decode($input, true);
+        
         if (!$data) {
+            error_log("Order API: Failed to parse JSON, trying POST data");
             $data = $_POST;
         }
+        
+        error_log("Order API: Parsed data: " . print_r($data, true));
 
         // Validate input
         if (!isset($data['store_id']) || !isset($data['shipping_address'])) {
+            error_log("Order API: Missing required fields - store_id or shipping_address");
             sendResponse(400, [
                 'success' => false,
-                'message' => 'store_id dan shipping_address harus diisi'
+                'message' => 'store_id dan shipping_address harus diisi',
+                'received_data' => $data
             ]);
         }
 
         $storeId = (int)$data['store_id'];
         $shippingAddress = trim($data['shipping_address']);
+        
+        error_log("Order API: Processing order for store_id: $storeId, buyer_id: $userId");
 
         if (empty($shippingAddress)) {
+            error_log("Order API: Empty shipping address");
             sendResponse(400, [
                 'success' => false,
                 'message' => 'Alamat pengiriman tidak boleh kosong'
@@ -99,6 +137,8 @@ try {
         }
 
         $result = $orderModel->createOrder($userId, $storeId, $shippingAddress);
+        error_log("Order API: createOrder result: " . print_r($result, true));
+        
         sendResponse($result['success'] ? 201 : 400, $result);
     }
 
