@@ -195,9 +195,10 @@ try {
                 ]);
             }
             
-            $uploadResult = FileUpload::handleImageUpload($_FILES['main_image']);
+            $fileUpload = new FileUpload();
+            $uploadResult = $fileUpload->handleImageUpload($_FILES['main_image'], 'products');
             if ($uploadResult['success']) {
-                $imagePath = $uploadResult['file_path'];
+                $imagePath = $uploadResult['path'];
             } else {
                 send_json(400, [
                     'success' => false,
@@ -430,8 +431,17 @@ try {
 
         // Handle image upload if present
         $imagePath = null;
-        if (isset($input['main_image_base64']) && !empty($input['main_image_base64'])) {
-            $imagePath = $input['main_image_path']; // For now, keep existing logic
+        if (isset($_FILES['main_image']) && $_FILES['main_image']['error'] === UPLOAD_ERR_OK) {
+            $fileUpload = new FileUpload();
+            $uploadResult = $fileUpload->handleImageUpload($_FILES['main_image'], 'products');
+            if ($uploadResult['success']) {
+                $imagePath = $uploadResult['path'];
+            } else {
+                send_json(400, [
+                    'success' => false,
+                    'message' => 'Failed to upload image: ' . $uploadResult['message']
+                ]);
+            }
         } else if (isset($input['main_image_path']) && !empty($input['main_image_path'])) {
             $imagePath = $input['main_image_path'];
         }
