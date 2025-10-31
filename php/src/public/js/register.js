@@ -52,10 +52,10 @@ function initQuillEditor() {
 
   // Sync Quill content with hidden input
   quillEditor.on("text-change", function () {
-    const html = quillEditor.root.innerHTML;
+    const text = quillEditor.getText().trim();
     const hiddenInput = document.getElementById("store_description");
     if (hiddenInput) {
-      hiddenInput.value = html;
+      hiddenInput.value = text;
     }
   });
 }
@@ -344,9 +344,9 @@ function initRegisterForm() {
       if (role === "SELLER") {
         formData.append("store_name", document.getElementById("store_name").value.trim());
 
-        // Get HTML content from Quill
-        const storeDescriptionHTML = quillEditor ? quillEditor.root.innerHTML : "";
-        formData.append("store_description", storeDescriptionHTML);
+        // Get plain text content from Quill (without HTML tags)
+        const storeDescriptionText = quillEditor ? quillEditor.getText().trim() : "";
+        formData.append("store_description", storeDescriptionText);
 
         // Add logo file if selected
         const logoFile = document.getElementById("store_logo").files[0];
