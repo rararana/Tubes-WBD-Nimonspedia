@@ -25,6 +25,11 @@
     </footer>
 
     <script src="/public/js/main.js?v=<?= time() ?>"></script>
+    <?php 
+    // Check if user is logged in as BUYER and load cart badge script
+    if (isset($_SESSION['user_id']) && $_SESSION['role'] === 'BUYER'): ?>
+        <script src="/public/js/cart-badge.js?v=<?= time() ?>"></script>
+    <?php endif; ?>
     <?php if (isset($additionalJS)): ?>
         <?php foreach ($additionalJS as $js): ?>
             <script src="<?= htmlspecialchars($js) ?><?= strpos($js, '?') !== false ? '&' : '?' ?>v=<?= time() ?>"></script>
