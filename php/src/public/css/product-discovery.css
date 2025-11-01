@@ -522,6 +522,9 @@ div.product > h3 {
   padding: 0 16px;
   margin-top: auto;
   margin-bottom: 16px;
+  cursor: pointer;
+  position: relative;
+  z-index: 2;
 }
 
 .store-info .store-logo {
@@ -592,6 +595,11 @@ div.product > h3 {
   margin: 0;
   font-size: 14px;
   color: var(--text-light);
+}
+
+.store-info.link:hover p {
+  text-decoration: underline;
+  color: var(--dark-green);
 }
 
 @media (max-width: 768px) {

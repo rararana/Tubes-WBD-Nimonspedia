@@ -118,11 +118,15 @@ document.addEventListener("DOMContentLoaded", () => {
           }" onerror="this.src='https://placehold.co/600x400/e0e0e0/777?text=Error';"/>
           <p>${product.product_name}</p>
           <h4>${formattedPrice}</h4>
-          <span class="store-info">
+          
+                    <div 
+            class="store-info link" 
+            data-store-id="${product.store_id}"
+          >
             ${storeLogo}
             <p>${product.store_name}</p>
-          </span>
-        </a>
+          </div>
+                  </a>
       `;
       productContainer.insertAdjacentHTML("beforeend", cardHTML);
     });
@@ -387,6 +391,18 @@ document.addEventListener("DOMContentLoaded", () => {
         currentCategory = target.dataset.category;
         updateActiveCategoryButton();
         debounce(fetchAndRenderProducts);
+      }
+    });
+  }
+
+  if (productContainer) {
+    productContainer.addEventListener("click", (e) => {
+      const storeInfoLink = e.target.closest(".store-info");
+      if (storeInfoLink && storeInfoLink.dataset.storeId) {
+        e.preventDefault();
+        e.stopPropagation();
+        const storeId = storeInfoLink.dataset.storeId;
+        window.location.href = `/store.php?id=${storeId}`;
       }
     });
   }
