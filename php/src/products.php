@@ -1474,58 +1474,76 @@ class ProductManager {
         return isNameValid && isDescValid && isPriceValid && isStockValid;
     }
 
-    async loadCategories() {
+    loadCategories() {
         try {
             console.log('Loading categories...');
-            const response = await fetch('/api/categories/categories.php', {
-                method: 'GET',
-                credentials: 'include'
-            });
             
-            console.log('Categories response status:', response.status);
-            const data = await response.json();
-            console.log('Categories data:', data);
-            
-            if (data.success) {
-                // Populate form category select
-                const categorySelect = document.getElementById('categories');
-                while (categorySelect.children.length > 1) {
-                    categorySelect.removeChild(categorySelect.lastChild);
+            // Create an XMLHttpRequest object
+            const xhttp = new XMLHttpRequest();
+
+            // Define a callback function
+            xhttp.onload = function() {
+                console.log('Categories response status:', xhttp.status);
+                
+                if (xhttp.status === 200) {
+                    try {
+                        const data = JSON.parse(xhttp.responseText);
+                        console.log('Categories data:', data);
+                        
+                        if (data.success) {
+                            // Populate form category select
+                            const categorySelect = document.getElementById('categories');
+                            while (categorySelect.children.length > 1) {
+                                categorySelect.removeChild(categorySelect.lastChild);
+                            }
+                            
+                            // Populate filter category select
+                            const categoryFilter = document.getElementById('categoryFilter');
+                            while (categoryFilter.children.length > 1) {
+                                categoryFilter.removeChild(categoryFilter.lastChild);
+                            }
+                            
+                            // Add category options to both dropdowns
+                            data.categories.forEach(category => {
+                                console.log('Adding category:', category);
+                                
+                                // For form select
+                                const formOption = document.createElement('option');
+                                formOption.value = category.category_id;
+                                formOption.textContent = category.name;
+                                categorySelect.appendChild(formOption);
+                                
+                                // For filter select
+                                const filterOption = document.createElement('option');
+                                filterOption.value = category.category_id;
+                                filterOption.textContent = category.name;
+                                categoryFilter.appendChild(filterOption);
+                            });
+                            
+                            console.log('Categories loaded successfully:', data.categories.length);
+                        } else {
+                            console.warn('Failed to load categories:', data.message);
+                        }
+                    } catch (parseError) {
+                        console.error('Parse error:', parseError);
+                    }
                 }
-                
-                // Populate filter category select
-                const categoryFilter = document.getElementById('categoryFilter');
-                while (categoryFilter.children.length > 1) {
-                    categoryFilter.removeChild(categoryFilter.lastChild);
-                }
-                
-                // Add category options to both dropdowns
-                data.categories.forEach(category => {
-                    console.log('Adding category:', category);
-                    
-                    // For form select
-                    const formOption = document.createElement('option');
-                    formOption.value = category.category_id;
-                    formOption.textContent = category.name;
-                    categorySelect.appendChild(formOption);
-                    
-                    // For filter select
-                    const filterOption = document.createElement('option');
-                    filterOption.value = category.category_id;
-                    filterOption.textContent = category.name;
-                    categoryFilter.appendChild(filterOption);
-                });
-                
-                console.log('Categories loaded successfully:', data.categories.length);
-            } else {
-                console.warn('Failed to load categories:', data.message);
-            }
+            };
+
+            // Handle errors
+            xhttp.onerror = function() {
+                console.error('Error loading categories:', xhttp.statusText);
+            };
+
+            // Send request
+            xhttp.open('GET', '/api/categories/categories.php');
+            xhttp.send();
         } catch (error) {
             console.error('Error loading categories:', error);
         }
     }
 
-    async loadProducts() {
+    loadProducts() {
         try {
             this.showLoading();
             
@@ -1536,18 +1554,44 @@ class ProductManager {
             document.getElementById('categoryFilter').value = '';
             document.getElementById('searchResults').style.display = 'none';
             
-            const response = await fetch(this.apiBase);
-            const result = await response.json();
+            // Create an XMLHttpRequest object
+            const xhttp = new XMLHttpRequest();
 
-            if (result.success) {
-                this.displayProducts(result.products);
-            } else {
-                this.showMessage('Gagal memuat produk: ' + result.message, 'error');
-            }
+            // Define a callback function
+            xhttp.onload = () => {
+                this.hideLoading();
+                
+                if (xhttp.status === 200) {
+                    try {
+                        const result = JSON.parse(xhttp.responseText);
+                        
+                        if (result.success) {
+                            this.displayProducts(result.products);
+                        } else {
+                            this.showMessage('Gagal memuat produk: ' + result.message, 'error');
+                        }
+                    } catch (parseError) {
+                        console.error('Parse error:', parseError);
+                        this.showMessage('Terjadi kesalahan saat memproses data produk', 'error');
+                    }
+                } else {
+                    this.showMessage('Gagal memuat produk', 'error');
+                }
+            };
+
+            // Handle errors
+            xhttp.onerror = () => {
+                console.error('Error loading products:', xhttp.statusText);
+                this.showMessage('Terjadi kesalahan saat memuat produk', 'error');
+                this.hideLoading();
+            };
+
+            // Send request
+            xhttp.open('GET', this.apiBase);
+            xhttp.send();
         } catch (error) {
             console.error('Error loading products:', error);
             this.showMessage('Terjadi kesalahan saat memuat produk', 'error');
-        } finally {
             this.hideLoading();
         }
     }
@@ -1578,7 +1622,7 @@ class ProductManager {
         this.performFilterSearch();
     }
 
-    async performFilterSearch() {
+    performFilterSearch() {
         try {
             this.showLoading();
 
@@ -1606,25 +1650,47 @@ class ProductManager {
             console.log('Category filter:', this.currentCategoryFilter);
             console.log('Sort by:', this.currentSortBy);
 
-            const response = await fetch(url, {
-                method: 'GET',
-                credentials: 'include'
-            });
+            // Create an XMLHttpRequest object
+            const xhttp = new XMLHttpRequest();
 
-            const result = await response.json();
-            console.log('Filter search result:', result);
+            // Define a callback function
+            xhttp.onload = () => {
+                this.hideLoading();
+                
+                if (xhttp.status === 200) {
+                    try {
+                        const result = JSON.parse(xhttp.responseText);
+                        console.log('Filter search result:', result);
+                        
+                        if (result.success) {
+                            this.displayProducts(result.products);
+                            this.updateSearchResults();
+                            this.showMessage(`Ditemukan ${result.total_results} produk`, 'info');
+                        } else {
+                            this.showMessage('Gagal memfilter produk', 'error');
+                        }
+                    } catch (parseError) {
+                        console.error('Parse error:', parseError);
+                        this.showMessage('Terjadi kesalahan saat memproses data', 'error');
+                    }
+                } else {
+                    this.showMessage('Gagal memfilter produk', 'error');
+                }
+            };
 
-            if (result.success) {
-                this.displayProducts(result.products);
-                this.updateSearchResults();
-                this.showMessage(`Ditemukan ${result.total_results} produk`, 'info');
-            } else {
-                this.showMessage('Gagal memfilter produk', 'error');
-            }
+            // Handle errors
+            xhttp.onerror = () => {
+                console.error('Error filtering products:', xhttp.statusText);
+                this.showMessage('Terjadi kesalahan saat memfilter produk', 'error');
+                this.hideLoading();
+            };
+
+            // Send request
+            xhttp.open('GET', url);
+            xhttp.send();
         } catch (error) {
             console.error('Error filtering products:', error);
             this.showMessage('Terjadi kesalahan saat memfilter produk', 'error');
-        } finally {
             this.hideLoading();
         }
     }
@@ -1804,7 +1870,6 @@ class ProductManager {
             const fileInput = document.getElementById('main_image');
             const hasFile = fileInput.files.length > 0;
             
-            let response;
             if (hasFile || !this.currentEditId) {
                 // Use FormData for new products or when updating with new file
                 const formData = this.getFormDataForUpload();
@@ -1814,52 +1879,104 @@ class ProductManager {
                 }
                 
                 console.log('Sending FormData request');
-                response = await fetch(this.apiBase, {
-                    method: 'POST',
-                    body: formData
-                });
+                
+                // Create an XMLHttpRequest object
+                const xhttp = new XMLHttpRequest();
+
+                // Define a callback function
+                xhttp.onload = () => {
+                    console.log('Response status:', xhttp.status);
+                    console.log('Response text:', xhttp.responseText);
+
+                    // Reset button state
+                    this.setSubmitButtonLoading(false);
+
+                    if (xhttp.status === 200) {
+                        try {
+                            const result = JSON.parse(xhttp.responseText);
+                            
+                            if (result.success) {
+                                this.showMessage(result.message, 'success');
+                                this.hideForm();
+                                this.loadProducts();
+                            } else {
+                                this.showMessage(result.message, 'error');
+                            }
+                        } catch (parseError) {
+                            console.error('JSON Parse Error:', parseError);
+                            console.error('Response was not valid JSON:', xhttp.responseText);
+                            this.showMessage('Server mengembalikan response yang tidak valid. Cek console untuk detail.', 'error');
+                        }
+                    } else {
+                        this.showMessage('Terjadi kesalahan saat menyimpan produk', 'error');
+                    }
+                };
+
+                // Handle errors
+                xhttp.onerror = () => {
+                    console.error('Error submitting form:', xhttp.statusText);
+                    this.showMessage('Terjadi kesalahan saat menyimpan produk', 'error');
+                    this.setSubmitButtonLoading(false);
+                };
+
+                // Send request
+                xhttp.open('POST', this.apiBase);
+                xhttp.send(formData);
             } else {
                 // Use JSON for updates without file changes
                 const jsonData = await this.getFormData();
                 console.log('Sending JSON request for update without file');
-                response = await fetch(this.apiBase, {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(jsonData)
-                });
+                
+                // Create an XMLHttpRequest object
+                const xhttp = new XMLHttpRequest();
+
+                // Define a callback function
+                xhttp.onload = () => {
+                    console.log('Response status:', xhttp.status);
+                    console.log('Response text:', xhttp.responseText);
+
+                    // Reset button state
+                    this.setSubmitButtonLoading(false);
+
+                    if (xhttp.status === 200) {
+                        try {
+                            const result = JSON.parse(xhttp.responseText);
+                            
+                            if (result.success) {
+                                this.showMessage(result.message, 'success');
+                                this.hideForm();
+                                this.loadProducts();
+                            } else {
+                                this.showMessage(result.message, 'error');
+                            }
+                        } catch (parseError) {
+                            console.error('JSON Parse Error:', parseError);
+                            console.error('Response was not valid JSON:', xhttp.responseText);
+                            this.showMessage('Server mengembalikan response yang tidak valid. Cek console untuk detail.', 'error');
+                        }
+                    } else {
+                        this.showMessage('Terjadi kesalahan saat menyimpan produk', 'error');
+                    }
+                };
+
+                // Handle errors
+                xhttp.onerror = () => {
+                    console.error('Error submitting form:', xhttp.statusText);
+                    this.showMessage('Terjadi kesalahan saat menyimpan produk', 'error');
+                    this.setSubmitButtonLoading(false);
+                };
+
+                // Send request
+                xhttp.open('PUT', this.apiBase);
+                xhttp.setRequestHeader('Content-Type', 'application/json');
+                xhttp.send(JSON.stringify(jsonData));
             }
-
-            console.log('Response status:', response.status);
-            console.log('Response headers:', response.headers);
-
-            // Get response text first to check if it's valid JSON
-            const responseText = await response.text();
-            console.log('Response text:', responseText);
-
-            let result;
-            try {
-                result = JSON.parse(responseText);
-            } catch (parseError) {
-                console.error('JSON Parse Error:', parseError);
-                console.error('Response was not valid JSON:', responseText);
-                this.showMessage('Server mengembalikan response yang tidak valid. Cek console untuk detail.', 'error');
-                return;
-            }
-
-            if (result.success) {
-                this.showMessage(result.message, 'success');
-                this.hideForm();
-                await this.loadProducts();
             } else {
                 this.showMessage(result.message, 'error');
             }
         } catch (error) {
             console.error('Error submitting form:', error);
             this.showMessage('Terjadi kesalahan saat menyimpan produk', 'error');
-        } finally {
-            // Reset button state
             this.setSubmitButtonLoading(false);
         }
     }
@@ -1969,23 +2086,47 @@ class ProductManager {
         return true;
     }
 
-    async editProduct(productId) {
+    editProduct(productId) {
         try {
-            const response = await fetch(`${this.apiBase}?product_id=${productId}`);
-            const result = await response.json();
+            // Create an XMLHttpRequest object
+            const xhttp = new XMLHttpRequest();
 
-            if (result.success) {
-                document.getElementById('productFormCard').style.display = 'block';
-                this.populateForm(result.product);
-                document.getElementById('form-title').textContent = 'Edit Produk';
-                document.getElementById('submit-text').textContent = 'Update Produk';
-                this.currentEditId = productId;
-                
-                // Scroll to form
-                document.getElementById('productFormCard').scrollIntoView({ behavior: 'smooth' });
-            } else {
-                this.showMessage('Gagal memuat data produk', 'error');
-            }
+            // Define a callback function
+            xhttp.onload = () => {
+                if (xhttp.status === 200) {
+                    try {
+                        const result = JSON.parse(xhttp.responseText);
+                        
+                        if (result.success) {
+                            document.getElementById('productFormCard').style.display = 'block';
+                            this.populateForm(result.product);
+                            document.getElementById('form-title').textContent = 'Edit Produk';
+                            document.getElementById('submit-text').textContent = 'Update Produk';
+                            this.currentEditId = productId;
+                            
+                            // Scroll to form
+                            document.getElementById('productFormCard').scrollIntoView({ behavior: 'smooth' });
+                        } else {
+                            this.showMessage('Gagal memuat data produk', 'error');
+                        }
+                    } catch (parseError) {
+                        console.error('Parse error:', parseError);
+                        this.showMessage('Gagal memproses data produk', 'error');
+                    }
+                } else {
+                    this.showMessage('Gagal memuat data produk', 'error');
+                }
+            };
+
+            // Handle errors
+            xhttp.onerror = () => {
+                console.error('Error loading product for edit:', xhttp.statusText);
+                this.showMessage('Terjadi kesalahan saat memuat data produk', 'error');
+            };
+
+            // Send request
+            xhttp.open('GET', `${this.apiBase}?product_id=${productId}`);
+            xhttp.send();
         } catch (error) {
             console.error('Error loading product for edit:', error);
             this.showMessage('Terjadi kesalahan saat memuat data produk', 'error');
@@ -2058,7 +2199,7 @@ class ProductManager {
         this.currentDeleteId = null;
     }
 
-    async confirmDelete() {
+    confirmDelete() {
         try {
             if (!this.currentDeleteId) {
                 this.showMessage('ID produk tidak valid', 'error');
@@ -2070,44 +2211,52 @@ class ProductManager {
             const deleteUrl = `${this.apiBase}?product_id=${this.currentDeleteId}`;
             console.log('DELETE URL:', deleteUrl);
 
-            const response = await fetch(deleteUrl, {
-                method: 'DELETE',
-                credentials: 'include', // Include cookies/session
-                headers: {
-                    'Content-Type': 'application/json'
+            // Create an XMLHttpRequest object
+            const xhttp = new XMLHttpRequest();
+
+            // Define a callback function
+            xhttp.onload = () => {
+                console.log('Delete response status:', xhttp.status);
+                console.log('Delete response text:', xhttp.responseText);
+
+                // Reset current delete ID
+                this.currentDeleteId = null;
+
+                if (xhttp.status === 200) {
+                    try {
+                        const result = JSON.parse(xhttp.responseText);
+                        console.log('Parsed delete result:', result);
+                        
+                        if (result.success) {
+                            this.showMessage(result.message, 'success');
+                            this.loadProducts(); // Refresh product list
+                        } else {
+                            this.showMessage(result.message, 'error');
+                        }
+                    } catch (parseError) {
+                        console.error('JSON Parse Error:', parseError);
+                        console.error('Response was not valid JSON:', xhttp.responseText);
+                        this.showMessage('Server mengembalikan response yang tidak valid', 'error');
+                    }
+                } else {
+                    this.showMessage('Gagal menghapus produk', 'error');
                 }
-            });
+            };
 
-            console.log('Delete response status:', response.status);
+            // Handle errors
+            xhttp.onerror = () => {
+                console.error('Error deleting product:', xhttp.statusText);
+                this.showMessage('Terjadi kesalahan saat menghapus produk', 'error');
+                this.currentDeleteId = null;
+            };
 
-            // Get response text first to check if it's valid JSON
-            const responseText = await response.text();
-            console.log('Delete response text:', responseText);
-
-            let result;
-            try {
-                result = JSON.parse(responseText);
-            } catch (parseError) {
-                console.error('JSON Parse Error:', parseError);
-                console.error('Response was not valid JSON:', responseText);
-                this.showMessage('Server mengembalikan response yang tidak valid', 'error');
-                return;
-            }
-
-            console.log('Parsed delete result:', result);
-
-            if (result.success) {
-                this.showMessage(result.message, 'success');
-                await this.loadProducts(); // Refresh product list
-            } else {
-                this.showMessage(result.message, 'error');
-            }
-
+            // Send request
+            xhttp.open('DELETE', deleteUrl);
+            xhttp.setRequestHeader('Content-Type', 'application/json');
+            xhttp.send();
         } catch (error) {
             console.error('Error deleting product:', error);
             this.showMessage('Terjadi kesalahan saat menghapus produk', 'error');
-        } finally {
-            // Reset current delete ID
             this.currentDeleteId = null;
         }
     }

@@ -320,7 +320,7 @@ class StoreManager {
         return { valid: true };
     }
 
-    async handleFormSubmit() {
+    handleFormSubmit() {
         if (!this.validateForm()) {
             this.showMessage('Mohon perbaiki kesalahan pada form', 'error');
             return;
@@ -346,26 +346,56 @@ class StoreManager {
                 formData.append('store_logo', logoFile);
             }
 
-            const response = await fetch(this.apiBase, {
-                method: 'POST',
-                body: formData
-            });
+            // Create an XMLHttpRequest object
+            const xhttp = new XMLHttpRequest();
 
-            const result = await response.json();
+            // Define a callback function
+            xhttp.onload = () => {
+                // Restore button
+                saveBtn.disabled = false;
+                saveText.style.display = 'inline';
+                saveSpinner.style.display = 'none';
 
-            if (result.success) {
-                this.showMessage(result.message, 'success');
-                // Reload page to show updated store info
-                setTimeout(() => {
-                    window.location.reload();
-                }, 1500);
-            } else {
-                this.showMessage(result.message, 'error');
-            }
+                if (xhttp.status === 200) {
+                    try {
+                        const result = JSON.parse(xhttp.responseText);
+                        
+                        if (result.success) {
+                            this.showMessage(result.message, 'success');
+                            // Reload page to show updated store info
+                            setTimeout(() => {
+                                window.location.reload();
+                            }, 1500);
+                        } else {
+                            this.showMessage(result.message, 'error');
+                        }
+                    } catch (parseError) {
+                        console.error('Parse error:', parseError);
+                        this.showMessage('Terjadi kesalahan saat memproses response', 'error');
+                    }
+                } else {
+                    this.showMessage('Terjadi kesalahan saat menyimpan', 'error');
+                }
+            };
+
+            // Handle errors
+            xhttp.onerror = () => {
+                console.error('Error updating store:', xhttp.statusText);
+                this.showMessage('Terjadi kesalahan saat menyimpan', 'error');
+                
+                // Restore button
+                saveBtn.disabled = false;
+                saveText.style.display = 'inline';
+                saveSpinner.style.display = 'none';
+            };
+
+            // Send request
+            xhttp.open('POST', this.apiBase);
+            xhttp.send(formData);
         } catch (error) {
             console.error('Error updating store:', error);
             this.showMessage('Terjadi kesalahan saat menyimpan', 'error');
-        } finally {
+            
             // Restore button
             saveBtn.disabled = false;
             saveText.style.display = 'inline';

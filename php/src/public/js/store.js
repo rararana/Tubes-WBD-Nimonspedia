@@ -39,7 +39,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let currentCategory = "";
   let debounceTimer;
 
-  async function fetchAndRenderProducts() {
+  function fetchAndRenderProducts() {
     showSkeleton();
 
     const pageUrlParams = new URLSearchParams(window.location.search);
@@ -63,20 +63,40 @@ document.addEventListener("DOMContentLoaded", () => {
     window.history.pushState({ path: newUrl }, "", newUrl);
 
     try {
-      const response = await fetch(
-        `/api/products/filters-store.php?${params.toString()}`
-      );
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      const result = await response.json();
+      // Create an XMLHttpRequest object
+      const xhttp = new XMLHttpRequest();
 
-      if (result.success) {
-        renderProducts(result.products.products);
-        renderPagination(result.products.pagination);
-      } else {
-        showEmptyState("Gagal memuat produk.");
-      }
+      // Define a callback function
+      xhttp.onload = function() {
+        if (xhttp.status === 200) {
+          try {
+            const result = JSON.parse(xhttp.responseText);
+            
+            if (result.success) {
+              renderProducts(result.products.products);
+              renderPagination(result.products.pagination);
+            } else {
+              showEmptyState("Gagal memuat produk.");
+            }
+          } catch (parseError) {
+            console.error("Parse error:", parseError);
+            showEmptyState("Gagal memproses data produk.");
+          }
+        } else {
+          console.error("HTTP error! status:", xhttp.status);
+          showEmptyState("Gagal memuat produk.");
+        }
+      };
+
+      // Handle errors
+      xhttp.onerror = function() {
+        console.error("Fetch error:", xhttp.statusText);
+        showEmptyState("Gagal terhubung ke server. Coba lagi nanti.");
+      };
+
+      // Send request
+      xhttp.open("GET", `/api/products/filters-store.php?${params.toString()}`);
+      xhttp.send();
     } catch (error) {
       console.error("Fetch error:", error);
       showEmptyState("Gagal terhubung ke server. Coba lagi nanti.");
