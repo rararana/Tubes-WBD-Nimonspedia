@@ -14,18 +14,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const limitSelect = document.getElementById("limit-select");
 
   const productContainer = document.getElementById("product-grid-container");
-  const categoryContainer = document.getElementById(
-    "category-filter-container"
-  );
+  const categoryContainer = document.getElementById("category-filter-container");
 
   const noProductsMessage = document.createElement("p");
   noProductsMessage.id = "no-products-message";
   noProductsMessage.textContent = "Tidak ada produk yang memenuhi kriteria.";
 
   if (!productContainer) {
-    console.error(
-      "Elemen kontainer '#product-grid-container' tidak ditemukan."
-    );
+    console.error("Elemen kontainer '#product-grid-container' tidak ditemukan.");
     return;
   }
 
@@ -39,7 +35,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let currentCategory = "";
   let debounceTimer;
 
-  async function fetchAndRenderProducts() {
+  function fetchAndRenderProducts() {
     showSkeleton();
 
     const minPrice = minInput.value;
@@ -59,20 +55,40 @@ document.addEventListener("DOMContentLoaded", () => {
     window.history.pushState({ path: newUrl }, "", newUrl);
 
     try {
-      const response = await fetch(
-        `/api/products/filters.php?${params.toString()}`
-      );
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      const result = await response.json();
+      // Create an XMLHttpRequest object
+      const xhttp = new XMLHttpRequest();
 
-      if (result.success) {
-        renderProducts(result.products.products);
-        renderPagination(result.products.pagination);
-      } else {
-        showEmptyState("Gagal memuat produk.");
-      }
+      // Define a callback function
+      xhttp.onload = function () {
+        if (xhttp.status === 200) {
+          try {
+            const result = JSON.parse(xhttp.responseText);
+
+            if (result.success) {
+              renderProducts(result.products.products);
+              renderPagination(result.products.pagination);
+            } else {
+              showEmptyState("Gagal memuat produk.");
+            }
+          } catch (parseError) {
+            console.error("Parse error:", parseError);
+            showEmptyState("Gagal memproses data produk.");
+          }
+        } else {
+          console.error("HTTP error! status:", xhttp.status);
+          showEmptyState("Gagal memuat produk.");
+        }
+      };
+
+      // Handle errors
+      xhttp.onerror = function () {
+        console.error("Fetch error:", xhttp.statusText);
+        showEmptyState("Gagal terhubung ke server. Coba lagi nanti.");
+      };
+
+      // Send request
+      xhttp.open("GET", `/api/products/filters.php?${params.toString()}`);
+      xhttp.send();
     } catch (error) {
       console.error("Fetch error:", error);
       showEmptyState("Gagal terhubung ke server. Coba lagi nanti.");
@@ -113,8 +129,7 @@ document.addEventListener("DOMContentLoaded", () => {
           data-name="${product.product_name}"
         >
           <img src="${
-            product.main_image_path ||
-            "https://placehold.co/600x400/e0e0e0/777?text=Gambar"
+            product.main_image_path || "https://placehold.co/600x400/e0e0e0/777?text=Gambar"
           }" onerror="this.src='https://placehold.co/600x400/e0e0e0/777?text=Error';"/>
           <p>${product.product_name}</p>
           <h4>${formattedPrice}</h4>
@@ -165,21 +180,11 @@ document.addEventListener("DOMContentLoaded", () => {
     paginationLinks.insertAdjacentHTML("beforeend", prevLink);
 
     const range = 2;
-    for (
-      let i = Math.max(1, current_page - range);
-      i <= Math.min(total_pages, current_page + range);
-      i++
-    ) {
+    for (let i = Math.max(1, current_page - range); i <= Math.min(total_pages, current_page + range); i++) {
       if (i === current_page) {
-        paginationLinks.insertAdjacentHTML(
-          "beforeend",
-          `<span class="active">${i}</span>`
-        );
+        paginationLinks.insertAdjacentHTML("beforeend", `<span class="active">${i}</span>`);
       } else {
-        paginationLinks.insertAdjacentHTML(
-          "beforeend",
-          `<a href="#" data-page="${i}">${i}</a>`
-        );
+        paginationLinks.insertAdjacentHTML("beforeend", `<a href="#" data-page="${i}">${i}</a>`);
       }
     }
 
@@ -251,8 +256,7 @@ document.addEventListener("DOMContentLoaded", () => {
       else maxVal = minVal + minGap;
     }
     if (parseInt(minRange.value, 10) > parseInt(maxRange.value, 10) - minGap) {
-      if (event.target.id === "minRange")
-        minRange.value = parseInt(maxRange.value, 10) - minGap;
+      if (event.target.id === "minRange") minRange.value = parseInt(maxRange.value, 10) - minGap;
       else maxRange.value = parseInt(minRange.value, 10) + minGap;
     }
 

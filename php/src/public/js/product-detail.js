@@ -42,7 +42,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   if (cartForm) {
-    cartForm.addEventListener("submit", async (e) => {
+    cartForm.addEventListener("submit", function (e) {
       e.preventDefault();
 
       const formData = new FormData(cartForm);
@@ -67,28 +67,48 @@ document.addEventListener("DOMContentLoaded", () => {
       // messageEl.className = "success";
 
       try {
-        const response = await fetch("/api/cart/cart.php", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: JSON.stringify(data),
-        });
+        // Create an XMLHttpRequest object
+        const xhttp = new XMLHttpRequest();
 
-        const result = await response.json();
+        // Define a callback function
+        xhttp.onload = function () {
+          if (xhttp.status === 200) {
+            try {
+              const result = JSON.parse(xhttp.responseText);
 
-        if (response.ok && result.success) {
-          messageEl.textContent = "Produk berhasil ditambahkan!";
-          messageEl.className = "success";
+              if (result.success) {
+                messageEl.textContent = "Produk berhasil ditambahkan!";
+                messageEl.className = "success";
 
-          if (window.updateCartBadge) {
-            window.updateCartBadge();
+                if (window.updateCartBadge) {
+                  window.updateCartBadge();
+                }
+              } else {
+                messageEl.textContent = result.message || "Gagal menambahkan produk.";
+                messageEl.className = "error";
+              }
+            } catch (parseError) {
+              console.error("Parse error:", parseError);
+              messageEl.textContent = "Terjadi kesalahan saat memproses response.";
+              messageEl.className = "error";
+            }
+          } else {
+            messageEl.textContent = "Gagal menambahkan produk.";
+            messageEl.className = "error";
           }
-        } else {
-          messageEl.textContent = result.message || "Gagal menambahkan produk.";
+        };
+
+        // Handle errors
+        xhttp.onerror = function () {
+          messageEl.textContent = "Tidak dapat terhubung ke server.";
           messageEl.className = "error";
-        }
+        };
+
+        // Send request
+        xhttp.open("POST", "/api/cart/cart.php");
+        xhttp.setRequestHeader("Content-Type", "application/json");
+        xhttp.setRequestHeader("Accept", "application/json");
+        xhttp.send(JSON.stringify(data));
       } catch (error) {
         messageEl.textContent = "Tidak dapat terhubung ke server.";
         messageEl.className = "error";
