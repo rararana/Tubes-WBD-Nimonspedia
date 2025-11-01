@@ -96,6 +96,14 @@ document.addEventListener("DOMContentLoaded", () => {
         currency: "IDR",
         maximumFractionDigits: 0,
       }).format(product.price);
+      const storeLogo = product.store_logo_path
+        ? `<img 
+             src="${product.store_logo_path}" 
+             alt="${product.store_name} logo" 
+             class="store-logo"
+             onerror="this.outerHTML = '<div class=\\'store-logo-placeholder\\'></div>';"
+           >`
+        : `<div class="store-logo-placeholder"></div>`;
 
       const cardHTML = `
         <a 
@@ -110,8 +118,15 @@ document.addEventListener("DOMContentLoaded", () => {
           }" onerror="this.src='https://placehold.co/600x400/e0e0e0/777?text=Error';"/>
           <p>${product.product_name}</p>
           <h4>${formattedPrice}</h4>
-          <p>${product.store_name}</p>
-        </a>
+          
+                    <div 
+            class="store-info link" 
+            data-store-id="${product.store_id}"
+          >
+            ${storeLogo}
+            <p>${product.store_name}</p>
+          </div>
+                  </a>
       `;
       productContainer.insertAdjacentHTML("beforeend", cardHTML);
     });
@@ -376,6 +391,18 @@ document.addEventListener("DOMContentLoaded", () => {
         currentCategory = target.dataset.category;
         updateActiveCategoryButton();
         debounce(fetchAndRenderProducts);
+      }
+    });
+  }
+
+  if (productContainer) {
+    productContainer.addEventListener("click", (e) => {
+      const storeInfoLink = e.target.closest(".store-info");
+      if (storeInfoLink && storeInfoLink.dataset.storeId) {
+        e.preventDefault();
+        e.stopPropagation();
+        const storeId = storeInfoLink.dataset.storeId;
+        window.location.href = `/store.php?id=${storeId}`;
       }
     });
   }

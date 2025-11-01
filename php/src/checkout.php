@@ -511,7 +511,7 @@ function processCheckoutResults(successCount, failedStores, totalStores) {
     if (successCount === totalStores) {
         updateBalanceFromServer(() => {
             sessionStorage.setItem('checkout_success', `Checkout berhasil! ${successCount} order telah dibuat dan menunggu persetujuan seller.`);
-            window.location.href = '/buyer-dashboard.php?tab=orders';
+            window.location.href = '/order-history.php';
         });
     } else if (successCount > 0) {
         updateBalanceFromServer(() => {

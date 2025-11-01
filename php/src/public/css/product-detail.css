@@ -224,6 +224,24 @@
   color: #c00;
 }
 
+.store-logo {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid var(--border-color);
+}
+
+.store-logo-placeholder {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: var(--fern-green, #537b2f);
+  flex-shrink: 0;
+  display: block;
+}
+
 @media (max-width: 768px) {
   .detail-container {
     grid-template-columns: 1fr;

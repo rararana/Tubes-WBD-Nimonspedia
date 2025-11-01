@@ -67,9 +67,16 @@ require_once __DIR__ . '/components/header.php';
 
             <div class="detail-section">
                 <div class="detail-seller-card">
-                    <div class="seller-icon">
-                        <span>🏪</span>
-                    </div>
+                    <?php if ($product['store_logo_path']) : ?>
+                        <img 
+                            src="<?= htmlspecialchars($product['store_logo_path']) ?>"
+                            alt="<?= htmlspecialchars($product['store_name']) ?> logo"
+                            class="store-logo"
+                            onerror="this.outerHTML = '<div class=\'store-logo-placeholder\'></div>';"
+                        >
+                    <?php else : ?>
+                        <div class="store-logo-placeholder"></div>
+                    <?php endif; ?>
                     <div class="seller-info">
                         <strong><?= htmlspecialchars($product["store_name"]) ?></strong>
                     </div>

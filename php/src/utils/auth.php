@@ -85,7 +85,7 @@ function redirectIfAuthenticated() {
     if (isAuthenticated()) {
         $redirectTo = $_SESSION['role'] === 'SELLER' 
             ? '/seller-dashboard.php' 
-            : '/buyer-dashboard.php';
+            : '/product-discovery.php';
         header("Location: $redirectTo");
         exit();
     }

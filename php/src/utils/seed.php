@@ -60,7 +60,7 @@ try {
                  VALUES (?, ?, ?, ?, ?) RETURNING store_id";
     
     $stmtStore1 = $db->prepare($sqlStore);
-    $stmtStore1->execute([$budi['user_id'], 'Toko Budi Elektronik', 'Menjual segala macam barang elektronik dan buku.', 'path/to/logo/budi.png', 15000000]);
+    $stmtStore1->execute([$budi['user_id'], 'Toko Budi Elektronik', 'Menjual segala macam barang elektronik dan buku.', NULL, 15000000]);
     $store1_id = $stmtStore1->fetchColumn();
 
     $stmtStore2 = $db->prepare($sqlStore);

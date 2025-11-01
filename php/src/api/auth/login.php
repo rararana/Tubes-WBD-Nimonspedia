@@ -91,7 +91,7 @@ try {
     // Determine redirect URL
     $redirectTo = $user['role'] === 'SELLER' 
         ? '/seller-dashboard.php' 
-        : '/buyer-dashboard.php';
+        : '/product-discovery.php';
 
     // Success response
     send_json(200, [
