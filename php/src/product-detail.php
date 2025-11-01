@@ -113,7 +113,7 @@ require_once __DIR__ . '/components/header.php';
                             <span class="stock-info">Stok: <?= $product['stock'] ?></span>
                         </div>
                         <div class="action-buttons">
-                            <a href="/login.php" class="btn-primary full-width">Login untuk Membeli</a>
+                            <a href="/login.php" class="btn-primary full-width">Login untuk Menambahkan ke Keranjang</a>
                         </div>
 
                     <?php endif; ?>
