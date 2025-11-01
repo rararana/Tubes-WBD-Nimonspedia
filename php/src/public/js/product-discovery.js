@@ -14,14 +14,18 @@ document.addEventListener("DOMContentLoaded", () => {
   const limitSelect = document.getElementById("limit-select");
 
   const productContainer = document.getElementById("product-grid-container");
-  const categoryContainer = document.getElementById("category-filter-container");
+  const categoryContainer = document.getElementById(
+    "category-filter-container"
+  );
 
   const noProductsMessage = document.createElement("p");
   noProductsMessage.id = "no-products-message";
   noProductsMessage.textContent = "Tidak ada produk yang memenuhi kriteria.";
 
   if (!productContainer) {
-    console.error("Elemen kontainer '#product-grid-container' tidak ditemukan.");
+    console.error(
+      "Elemen kontainer '#product-grid-container' tidak ditemukan."
+    );
     return;
   }
 
@@ -32,7 +36,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const sliderMaxValue = window.MAX_PRODUCT_PRICE || parseInt(minRange.max, 10);
   const sliderStep = parseInt(minRange.step, 10);
   let currentPage = 1;
-  let currentCategory = "";
+  let currentCategories = [];
   let debounceTimer;
 
   function fetchAndRenderProducts() {
@@ -45,11 +49,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const params = new URLSearchParams();
     params.append("search", searchTerm);
-    params.append("category", currentCategory);
     params.append("min", minPrice);
     params.append("max", maxPrice);
     params.append("page", currentPage);
     params.append("limit", limit);
+
+    if (currentCategories.length > 0) {
+      currentCategories.forEach((category) => {
+        params.append("category[]", category);
+      });
+    }
 
     const newUrl = `${window.location.pathname}?${params.toString()}`;
     window.history.pushState({ path: newUrl }, "", newUrl);
@@ -129,7 +138,8 @@ document.addEventListener("DOMContentLoaded", () => {
           data-name="${product.product_name}"
         >
           <img src="${
-            product.main_image_path || "https://placehold.co/600x400/e0e0e0/777?text=Gambar"
+            product.main_image_path ||
+            "https://placehold.co/600x400/e0e0e0/777?text=Gambar"
           }" onerror="this.src='https://placehold.co/600x400/e0e0e0/777?text=Error';"/>
           <p>${product.product_name}</p>
           <h4>${formattedPrice}</h4>
@@ -180,11 +190,21 @@ document.addEventListener("DOMContentLoaded", () => {
     paginationLinks.insertAdjacentHTML("beforeend", prevLink);
 
     const range = 2;
-    for (let i = Math.max(1, current_page - range); i <= Math.min(total_pages, current_page + range); i++) {
+    for (
+      let i = Math.max(1, current_page - range);
+      i <= Math.min(total_pages, current_page + range);
+      i++
+    ) {
       if (i === current_page) {
-        paginationLinks.insertAdjacentHTML("beforeend", `<span class="active">${i}</span>`);
+        paginationLinks.insertAdjacentHTML(
+          "beforeend",
+          `<span class="active">${i}</span>`
+        );
       } else {
-        paginationLinks.insertAdjacentHTML("beforeend", `<a href="#" data-page="${i}">${i}</a>`);
+        paginationLinks.insertAdjacentHTML(
+          "beforeend",
+          `<a href="#" data-page="${i}">${i}</a>`
+        );
       }
     }
 
@@ -256,7 +276,8 @@ document.addEventListener("DOMContentLoaded", () => {
       else maxVal = minVal + minGap;
     }
     if (parseInt(minRange.value, 10) > parseInt(maxRange.value, 10) - minGap) {
-      if (event.target.id === "minRange") minRange.value = parseInt(maxRange.value, 10) - minGap;
+      if (event.target.id === "minRange")
+        minRange.value = parseInt(maxRange.value, 10) - minGap;
       else maxRange.value = parseInt(minRange.value, 10) + minGap;
     }
 
@@ -308,7 +329,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function resetCategory() {
-    currentCategory = "";
+    currentCategories = [];
     currentPage = 1;
     updateActiveCategoryButton();
     fetchAndRenderProducts();
@@ -317,10 +338,19 @@ document.addEventListener("DOMContentLoaded", () => {
   function updateActiveCategoryButton() {
     const allCategoryBtns = categoryContainer.querySelectorAll(".category-btn");
     allCategoryBtns.forEach((btn) => {
-      btn.classList.remove("active");
-      if (btn.dataset.category === currentCategory) {
-        // data-category
-        btn.classList.add("active");
+      const category = btn.dataset.category;
+      if (category === "") {
+        if (currentCategories.length === 0) {
+          btn.classList.add("active");
+        } else {
+          btn.classList.remove("active");
+        }
+      } else {
+        if (currentCategories.includes(category)) {
+          btn.classList.add("active");
+        } else {
+          btn.classList.remove("active");
+        }
       }
     });
   }
@@ -332,7 +362,7 @@ document.addEventListener("DOMContentLoaded", () => {
     maxInput.value = params.get("max") || sliderMaxValue;
     searchInput.value = params.get("search") || "";
     currentPage = parseInt(params.get("page") || 1, 10);
-    currentCategory = params.get("category") || "";
+    currentCategories = params.getAll("category[]") || [];
 
     const validLimits = ["4", "8", "12", "20"];
     const urlLimit = params.get("limit");
@@ -392,7 +422,21 @@ document.addEventListener("DOMContentLoaded", () => {
     categoryContainer.addEventListener("click", (e) => {
       const target = e.target;
       if (target.classList.contains("category-btn")) {
-        currentCategory = target.dataset.category;
+        const category = target.dataset.category;
+
+        if (category === "") {
+          currentCategories = [];
+        } else {
+          const index = currentCategories.indexOf(category);
+          if (index > -1) {
+            // category found
+            currentCategories.splice(index, 1);
+          } else {
+            currentCategories.push(category);
+          }
+        }
+
+        currentPage = 1;
         updateActiveCategoryButton();
         debounce(fetchAndRenderProducts);
       }
