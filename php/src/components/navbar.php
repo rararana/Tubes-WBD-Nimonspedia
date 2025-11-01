@@ -43,7 +43,7 @@ function escapeHtml($text) {
                 <?php endif; ?>
                 
                 <div class="nav-user-info">
-                    <span class="nav-user-name">👤 <?= escapeHtml($user['name']) ?></span>
+                    <a href="/profile.php" class="nav-user-name">👤 <?= escapeHtml($user['name']) ?></a>
                     
                     <?php if ($user['role'] === 'BUYER'): ?>
                         <span class="nav-balance">
