@@ -106,7 +106,7 @@ require_once __DIR__ . '/components/header.php';
                                 </button>
                             </div>
                         </form>
-                        <div id="cart-message"></div>
+                        <!-- <div id="cart-message"></div> -->
                     
                     <?php elseif (!$isAuthenticated): ?>
                         <div class="quantity-control-detail">
@@ -125,6 +125,7 @@ require_once __DIR__ . '/components/header.php';
             
         </div>
     </div>
+    <div id="toast-container"></div>
 </html>
 
 <?php
