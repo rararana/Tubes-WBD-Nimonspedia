@@ -14,6 +14,9 @@ $user = getCurrentUser();
         <div class="dashboard-header">
             <h1>Manajemen Pesanan</h1>
             <p>Kelola pesanan yang masuk ke toko Anda</p>
+            <button id="exportBtn" class="btn-export" onclick="orderManager.exportStatistics()">
+                📊 Export Statistics (CSV)
+            </button>
         </div>
 
         <!-- Search and Filter -->
@@ -980,6 +983,161 @@ class OrderManager {
             messageElement.remove();
         }, 5000);
     }
+
+    exportStatistics() {
+        const exportBtn = document.getElementById('exportBtn');
+        exportBtn.disabled = true;
+        exportBtn.textContent = '⏳ Generating CSV...';
+
+        try {
+            // Create an XMLHttpRequest object
+            const xhttp = new XMLHttpRequest();
+
+            // Define a callback function
+            xhttp.onload = () => {
+                exportBtn.disabled = false;
+                exportBtn.textContent = '📊 Export Statistics (CSV)';
+
+                if (xhttp.status === 200) {
+                    try {
+                        const result = JSON.parse(xhttp.responseText);
+                        
+                        if (result.success) {
+                            // Generate CSV from statistics
+                            const csv = this.generateCSV(result.statistics);
+                            this.downloadCSV(csv, `seller-statistics-${new Date().toISOString().split('T')[0]}.csv`);
+                            this.showSuccess('Statistics exported successfully!');
+                        } else {
+                            this.showError(result.message || 'Failed to export statistics');
+                        }
+                    } catch (parseError) {
+                        console.error('Parse error:', parseError);
+                        this.showError('Failed to process export data');
+                    }
+                } else {
+                    this.showError('Failed to export statistics');
+                }
+            };
+
+            // Handle errors
+            xhttp.onerror = () => {
+                console.error('Export error:', xhttp.statusText);
+                this.showError('Failed to export statistics');
+                exportBtn.disabled = false;
+                exportBtn.textContent = '📊 Export Statistics (CSV)';
+            };
+
+            // Send request
+            xhttp.open('GET', '/utils/export-data.php');
+            xhttp.send();
+        } catch (error) {
+            console.error('Export error:', error);
+            this.showError('Failed to export statistics');
+            exportBtn.disabled = false;
+            exportBtn.textContent = '📊 Export Statistics (CSV)';
+        }
+    }
+
+    generateCSV(stats) {
+        const rows = [];
+        
+        // Helper function to format currency for CSV (without non-breaking spaces)
+        const formatCurrencyForCSV = (amount) => {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                maximumFractionDigits: 0
+            }).format(amount).replace(/\u00A0/g, ' '); // Replace non-breaking space with regular space
+        };
+        
+        // Header
+        rows.push(['Seller Statistics Report']);
+        rows.push(['Generated on', new Date().toLocaleString('id-ID')]);
+        rows.push([]);
+        
+        // Overview Statistics
+        rows.push(['OVERVIEW STATISTICS']);
+        rows.push(['Metric', 'Value']);
+        rows.push(['Total Orders', stats.overview.total_orders]);
+        rows.push(['Total Revenue', formatCurrencyForCSV(stats.overview.total_revenue)]);
+        rows.push(['Pending Orders', stats.overview.pending_orders]);
+        rows.push(['Approved Orders', stats.overview.approved_orders]);
+        rows.push(['On Delivery Orders', stats.overview.on_delivery_orders]);
+        rows.push(['Completed Orders', stats.overview.completed_orders]);
+        rows.push(['Rejected Orders', stats.overview.rejected_orders]);
+        rows.push(['Total Products Sold', stats.overview.total_products_sold]);
+        rows.push([]);
+        
+        // Monthly Statistics
+        rows.push(['MONTHLY STATISTICS (Current Month)']);
+        rows.push(['Metric', 'Value']);
+        rows.push(['Orders This Month', stats.monthly.orders_count]);
+        rows.push(['Revenue This Month', formatCurrencyForCSV(stats.monthly.revenue)]);
+        rows.push(['Products Sold This Month', stats.monthly.products_sold]);
+        rows.push(['Completed Orders This Month', stats.monthly.completed_orders]);
+        rows.push([]);
+        
+        // Top Products
+        rows.push(['TOP 10 SELLING PRODUCTS']);
+        rows.push(['Rank', 'Product Name', 'Total Quantity Sold', 'Total Revenue', 'Number of Orders']);
+        stats.top_products.forEach((product, index) => {
+            rows.push([
+                index + 1,
+                product.product_name,
+                product.total_quantity,
+                formatCurrencyForCSV(product.total_revenue),
+                product.order_count
+            ]);
+        });
+        rows.push([]);
+        
+        // Revenue by Month (Last 12 months)
+        rows.push(['REVENUE BY MONTH (Last 12 Months)']);
+        rows.push(['Month', 'Orders', 'Revenue', 'Products Sold']);
+        stats.revenue_by_month.forEach(month => {
+            rows.push([
+                month.month_name,
+                month.order_count,
+                formatCurrencyForCSV(month.revenue),
+                month.products_sold
+            ]);
+        });
+        
+        // Convert to CSV string
+        return rows.map(row => 
+            row.map(cell => {
+                // Escape cells containing commas, quotes, or newlines
+                const cellStr = String(cell || '');
+                if (cellStr.includes(',') || cellStr.includes('"') || cellStr.includes('\n')) {
+                    return '"' + cellStr.replace(/"/g, '""') + '"';
+                }
+                return cellStr;
+            }).join(',')
+        ).join('\n');
+    }
+
+    downloadCSV(csv, filename) {
+        // Add UTF-8 BOM to ensure proper encoding in Excel and other programs
+        const BOM = '\uFEFF';
+        const csvWithBOM = BOM + csv;
+        
+        const blob = new Blob([csvWithBOM], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        
+        if (navigator.msSaveBlob) {
+            // IE 10+
+            navigator.msSaveBlob(blob, filename);
+        } else {
+            const url = URL.createObjectURL(blob);
+            link.href = url;
+            link.download = filename;
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+    }
 }
 
 // Global functions
@@ -1002,6 +1160,36 @@ function closeDeliveryModal() {
 function confirmDelivery() {
     orderManager.confirmDelivery();
 }
+
+// Add CSS for export button
+const style = document.createElement('style');
+style.textContent = `
+    .dashboard-header {
+        position: relative;
+    }
+    .btn-export {
+        position: absolute;
+        top: 0;
+        right: 0;
+        background: #28a745;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        transition: background 0.3s;
+    }
+    .btn-export:hover {
+        background: #218838;
+    }
+    .btn-export:disabled {
+        background: #6c757d;
+        cursor: not-allowed;
+    }
+`;
+document.head.appendChild(style);
 
 // Initialize when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
