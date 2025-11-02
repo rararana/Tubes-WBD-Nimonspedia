@@ -194,9 +194,10 @@ class MeilisearchClient {
     /**
      * Sync a single product to Meilisearch
      * @param int $productId Product ID to sync
+     * @param PDO $db Database connection
      * @return array Result with success status
      */
-    public function syncSingleProduct($productId) {
+    public function syncSingleProduct($productId, $db) {
         try {
             if (!$this->isAvailable()) {
                 return ['success' => false, 'message' => 'Meilisearch not available'];
@@ -206,32 +207,42 @@ class MeilisearchClient {
 
             // Fetch the product with all related data
             $sql = "
-                SELECT 
-                    p.product_id AS id,
+                SELECT DISTINCT
+                    p.product_id,
                     p.product_name,
                     p.description,
                     p.price,
                     p.stock,
+                    p.store_id,
                     p.main_image_path,
                     p.created_at,
-                    p.updated_at,
                     p.deleted_at,
                     s.store_name,
+                    s.store_logo_path,
                     COALESCE(
-                        json_agg(
-                            DISTINCT c.category_name
-                        ) FILTER (WHERE c.category_name IS NOT NULL),
-                        '[]'
-                    ) AS category_names
+                        string_agg(DISTINCT c.name, ', '),
+                        ''
+                    ) as category_names
                 FROM products p
-                LEFT JOIN stores s ON p.store_id = s.store_id
-                LEFT JOIN product_categories pc ON p.product_id = pc.product_id
-                LEFT JOIN categories c ON pc.category_id = c.category_id
+                JOIN stores s ON p.store_id = s.store_id
+                LEFT JOIN category_items ci ON p.product_id = ci.product_id
+                LEFT JOIN categories c ON ci.category_id = c.category_id
                 WHERE p.product_id = :product_id
-                GROUP BY p.product_id, s.store_name
+                GROUP BY 
+                    p.product_id, 
+                    p.product_name, 
+                    p.description, 
+                    p.price, 
+                    p.stock, 
+                    p.store_id,
+                    p.main_image_path,
+                    p.created_at,
+                    p.deleted_at,
+                    s.store_name,
+                    s.store_logo_path
             ";
 
-            $stmt = $this->db->prepare($sql);
+            $stmt = $db->prepare($sql);
             $stmt->execute([':product_id' => $productId]);
             $product = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -241,17 +252,19 @@ class MeilisearchClient {
 
             // Transform data for Meilisearch
             $document = [
-                'id' => (int)$product['id'],
+                'id' => (string)$product['product_id'],
+                'product_id' => (int)$product['product_id'],
                 'product_name' => $product['product_name'],
-                'description' => $product['description'],
+                'description' => $product['description'] ?: '',
                 'price' => (float)$product['price'],
                 'stock' => (int)$product['stock'],
-                'main_image_path' => $product['main_image_path'],
+                'store_id' => (int)$product['store_id'],
                 'store_name' => $product['store_name'],
-                'category_names' => json_decode($product['category_names'], true),
-                'created_at' => $product['created_at'],
-                'updated_at' => $product['updated_at'],
-                'deleted_at' => $product['deleted_at'],
+                'store_logo_path' => $product['store_logo_path'],
+                'main_image_path' => $product['main_image_path'],
+                'category_names' => $product['category_names'] ?: '',
+                'created_at' => strtotime($product['created_at']),
+                'deleted_at' => $product['deleted_at'] ? strtotime($product['deleted_at']) : null
             ];
 
             // Add/update document in Meilisearch

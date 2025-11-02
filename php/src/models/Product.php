@@ -289,8 +289,8 @@ class Product {
 
             // Sync to Meilisearch (non-blocking)
             try {
-                if ($this->meilisearchClient && $this->meilisearchClient->isAvailable()) {
-                    $this->meilisearchClient->syncSingleProduct($product['product_id']);
+                if ($this->meili && $this->meili->isAvailable()) {
+                    $this->meili->syncSingleProduct($product['product_id'], $this->db);
                 }
             } catch (Exception $e) {
                 // Log but don't fail the operation
@@ -386,8 +386,8 @@ class Product {
 
             // Sync to Meilisearch (non-blocking)
             try {
-                if ($this->meilisearchClient && $this->meilisearchClient->isAvailable()) {
-                    $this->meilisearchClient->syncSingleProduct($productId);
+                if ($this->meili && $this->meili->isAvailable()) {
+                    $this->meili->syncSingleProduct($productId, $this->db);
                 }
             } catch (Exception $e) {
                 // Log but don't fail the operation
@@ -449,10 +449,10 @@ class Product {
 
             // Update Meilisearch (mark as deleted by re-syncing with deleted_at)
             try {
-                if ($this->meilisearchClient && $this->meilisearchClient->isAvailable()) {
+                if ($this->meili && $this->meili->isAvailable()) {
                     // Re-sync the product (will include deleted_at timestamp)
                     // The search query already filters out deleted products
-                    $this->meilisearchClient->syncSingleProduct($productId);
+                    $this->meili->syncSingleProduct($productId, $this->db);
                 }
             } catch (Exception $e) {
                 // Log but don't fail the operation
