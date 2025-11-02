@@ -9,6 +9,14 @@ redirectIfAuthenticated();
 ?>
 
 <main class="auth-section">
+    <!-- Auth Header (Logo) -->
+    <div class="auth-header">
+        <a href="/" class="auth-brand-link">
+            <img src="/images/nimonspedia-logo2.png" alt="Nimonspedia Logo" class="auth-logo">
+            <span class="auth-brand-text">nimonspedia</span>
+        </a>
+    </div>
+
     <div class="auth-container">
         <div class="auth-card">
             <h2 class="auth-title">Masuk ke Nimonspedia</h2>
@@ -43,12 +51,12 @@ redirectIfAuthenticated();
 
                 <button type="submit" class="btn btn-primary btn-block" id="login-btn">
                     <span class="btn-text">Masuk</span>
-                    <span class="btn-loading" style="display: none;">⏳ Memproses...</span>
+                    <span class="btn-loading" style="display: none;">Memproses...</span>
                 </button>
             </form>
 
             <p class="auth-footer">
-                Belum punya akun? <a href="/register.php">Daftar di sini</a>
+                Belum punya akun? <a href="/register.php">Daftar</a>
             </p>
         </div>
     </div>

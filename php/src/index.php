@@ -10,7 +10,7 @@ require_once __DIR__ . '/components/header.php';
         <div class="container">
             <div class="hero-content">
                 <h1 class="hero-title">Selamat Datang di Nimonspedia</h1>
-                <p class="hero-subtitle">Platform jual beli online terpercaya untuk segala kebutuhan Anda</p>
+                <p class="hero-subtitle">Nimonspedia, because buying bananas shouldn't be a Gru-eling task!</p>
                 <div class="hero-buttons">
                     <?php if (isset($_SESSION['user_id'])): ?>
                         <?php if ($_SESSION['role'] === 'BUYER'): ?>
