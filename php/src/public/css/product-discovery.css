@@ -1,53 +1,119 @@
+@font-face {
+  font-family: "OpenSauce Sans";
+  src: url("/fonts/OpenSauceSans-Light.ttf") format("truetype");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap; /* Performance fix */
+}
+
+@font-face {
+  font-family: "OpenSauce Sans";
+  src: url("/fonts/OpenSauceSans-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap; /* Performance fix */
+}
+
+@font-face {
+  font-family: "OpenSauce Sans";
+  src: url("/fonts/OpenSauceSans-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap; /* Performance fix */
+}
+
+@font-face {
+  font-family: "OpenSauce Sans";
+  src: url("/fonts/OpenSauceSans-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap; /* Performance fix */
+}
+
+@font-face {
+  font-family: "BauhausRegular";
+  src: url("/fonts/BauhausRegular.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap; /* Performance fix */
+}
+
+/* ======================================
+     Color & Style Variables (from auth.css)
+     ====================================== */
 :root {
-  --dark-green: #142c14;
-  --poly-green: #2d5128;
-  --fern-green: #537b2f;
-  --asparagus-green: #8da750;
-  --mindaro-green: #e4eb9c;
-  --text-dark: #222222;
-  --text-light: #555555;
-  --text-grey: #888888;
-  --border-color: #e0e0e0;
-  --bg-light: #f8f8f8;
-  --bg-white: #ffffff;
+  --c-brand: #142c14;
+  --c-primary: #2d5128;
+  --c-primary-hover: #537b2f;
+  --c-accent: #8da750;
+  --c-light-bg: #e4eb9c;
+  --c-light-bg-tint: #f6f8ef;
+  --white: #ffffff;
+  --border-color: #e5e7eb;
+  --text-primary: #1f2937;
+  --text-secondary: #6b7281;
+  --light-gray: #f3f4f6;
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.07), 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
+    0 4px 6px -2px rgba(0, 0, 0, 0.05);
   --star-color: #f9a825;
 }
 
+/* ======================================
+     Base Styles
+     ====================================== */
 html > body {
   margin: 0;
   padding: 0;
-  background-color: var(--bg-light);
-  color: var(--text-dark);
+  background-color: var(--light-gray);
+  color: var(--text-primary);
+  font-family: "OpenSauce Sans", sans-serif;
 }
 
+/* Utility class for accessibility */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* Main page container */
 html > body > div {
-  max-width: 1400px;
+  max-width: 1300px;
   margin: 24px auto;
-  padding: 0 20px;
+  padding: 0 40px;
 }
 
 html > body > div > h1 {
-  background-color: var(--dark-green);
-  background-image: linear-gradient(
-    to right,
-    var(--poly-green),
-    var(--fern-green)
-  );
-  color: var(--bg-white);
-  padding: 40px;
+  background-color: var(--c-primary-hover);
+  background-image: none;
+  color: var(--white);
+  padding: 32px 40px;
   border-radius: 12px;
   margin-bottom: 24px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-  font-size: 32px;
+  box-shadow: var(--shadow-sm);
+  font-size: 28px;
   font-weight: 700;
   margin-top: 0;
 }
 
+/* ======================================
+     Search Bar
+     ====================================== */
 .search-bar {
-  background: var(--bg-white);
+  background: var(--white);
   padding: 12px 20px;
-  border-radius: 12px;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.05);
+  border-radius: 8px;
+  box-shadow: none;
+  border: 1px solid var(--border-color);
   display: flex;
   align-items: center;
   margin-bottom: 24px;
@@ -56,7 +122,7 @@ html > body > div > h1 {
 .search-bar span {
   font-size: 20px;
   margin-right: 12px;
-  color: var(--text-grey);
+  color: var(--text-secondary);
 }
 
 .search-input {
@@ -65,8 +131,13 @@ html > body > div > h1 {
   border: none;
   font-size: 16px;
   outline: none;
+  font-family: "OpenSauce Sans", sans-serif;
+  color: var(--text-primary);
 }
 
+/* ======================================
+     Main Layout (Sidebar + Content)
+     ====================================== */
 html > body > div > span {
   display: grid;
   grid-template-columns: 280px 1fr;
@@ -74,24 +145,30 @@ html > body > div > span {
   width: 100%;
 }
 
+/* Sidebar container */
 html > body > div > span > div:first-child {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
+/* Category Filter Card */
 html > body > div > span > div:first-child > div:first-child {
-  background: var(--bg-white);
+  background: var(--white);
   padding: 20px;
   border-radius: 12px;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-color);
 }
 
-html > body > div > span > div:first-child > div:first-child h3 {
+/* Filter Card Headings (h2 for accessibility) */
+html > body > div > span > div:first-child > div:first-child h2,
+.price-card h2 {
   font-size: 18px;
-  color: var(--text-dark);
+  color: var(--text-primary);
   margin-top: 0;
   margin-bottom: 16px;
+  font-weight: 600;
 }
 
 .category-filters {
@@ -106,28 +183,30 @@ html > body > div > span > div:first-child > div:first-child h3 {
   text-align: left;
   font-size: 14px;
   font-weight: 500;
-  color: var(--text-light);
+  color: var(--text-secondary);
   background-color: transparent;
   border: none;
   padding: 8px 12px;
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s ease;
+  font-family: "OpenSauce Sans", sans-serif;
 }
 
 .category-btn:hover {
-  background-color: var(--bg-light);
-  color: var(--fern-green);
+  background-color: var(--c-light-bg-tint);
+  color: var(--c-primary-hover);
 }
 
 .category-btn.active {
-  background-color: var(--dark-green);
-  color: var(--bg-white);
+  background-color: var(--c-primary);
+  color: var(--white);
+  font-weight: 600;
 }
 
 .category-btn.active:hover {
-  background-color: var(--dark-green);
-  color: var(--bg-white);
+  background-color: var(--c-primary);
+  color: var(--white);
 }
 
 .category-header {
@@ -137,20 +216,24 @@ html > body > div > span > div:first-child > div:first-child h3 {
   margin-bottom: 16px;
 }
 
-.category-header h3 {
+.category-header h2 {
   margin: 0;
   font-size: 18px;
-  color: var(--text-dark);
+  color: var(--text-primary);
 }
 
+/* ======================================
+     Price Filter Card
+     ====================================== */
 .price-card {
-  background: var(--bg-white);
+  background: var(--white);
   padding: 20px;
   border-radius: 12px;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-color);
   width: 100%;
   box-sizing: border-box;
-  color: var(--text-dark);
+  color: var(--text-primary);
 }
 
 .price-header {
@@ -159,21 +242,27 @@ html > body > div > span > div:first-child > div:first-child h3 {
   align-items: center;
 }
 
-.price-header h3 {
+.price-header h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: 18px;
+  font-weight: 600;
 }
 .price-header .reset,
 .reset-category {
   font-size: 13px;
-  color: var(--dark-green);
+  color: var(--c-primary);
   cursor: pointer;
-  font-weight: 500;
+  font-weight: 600;
+  transition: color 0.2s ease;
+}
+.price-header .reset:hover,
+.reset-category:hover {
+  color: var(--c-primary-hover);
 }
 
 .subtitle {
   margin: 4px 0 12px;
-  color: var(--text-light);
+  color: var(--text-secondary);
   font-size: 12px;
 }
 
@@ -196,12 +285,20 @@ input[type="range"] {
 .slider-track {
   position: absolute;
   height: 4px;
-  background: var(--asparagus-green);
   top: 22px;
   left: 0;
   right: 0;
   border-radius: 4px;
   z-index: 1;
+  --percent1: 0%;
+  --percent2: 100%;
+  background: linear-gradient(
+    to right,
+    var(--border-color) var(--percent1),
+    var(--c-primary) var(--percent1),
+    var(--c-primary) var(--percent2),
+    var(--border-color) var(--percent2)
+  );
 }
 
 input[type="range"]::-webkit-slider-thumb {
@@ -210,14 +307,14 @@ input[type="range"]::-webkit-slider-thumb {
   height: 16px;
   width: 16px;
   border-radius: 50%;
-  background: var(--bg-white);
-  border: 2px solid var(--dark-green);
+  background: var(--white);
+  border: 2px solid var(--c-primary);
   cursor: pointer;
   transition: 0.2s;
 }
 
 input[type="range"]::-webkit-slider-thumb:hover {
-  background: var(--mindaro-green);
+  background: var(--c-light-bg-tint);
 }
 
 input[type="range"]::-moz-range-thumb {
@@ -225,14 +322,14 @@ input[type="range"]::-moz-range-thumb {
   height: 16px;
   width: 16px;
   border-radius: 50%;
-  background: var(--bg-white);
-  border: 2px solid var(--dark-green);
+  background: var(--white);
+  border: 2px solid var(--c-primary);
   cursor: pointer;
   transition: 0.2s;
 }
 
 input[type="range"]::-moz-range-thumb:hover {
-  background: var(--mindaro-green);
+  background: var(--c-light-bg-tint);
 }
 
 .price-values {
@@ -249,51 +346,65 @@ input[type="range"]::-moz-range-thumb:hover {
   width: 110px;
   padding: 6px 8px;
   border-radius: 6px;
-  border: 1px solid var(--asparagus-green);
+  border: 1px solid var(--border-color);
   outline: none;
   text-align: right;
   font-size: 13px;
+  font-family: "OpenSauce Sans", sans-serif;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
+/* Focus style from auth.css */
 .price-values input[type="number"]:focus {
-  border-color: var(--dark-green);
-  box-shadow: 0 0 3px var(--asparagus-green);
+  border-color: var(--c-primary);
+  box-shadow: 0 0 0 3px var(--c-light-bg);
 }
 
 .price-values span {
-  color: var(--text-dark);
+  color: var(--text-secondary);
+}
+
+/* ======================================
+     Product Grid & Cards
+     ====================================== */
+.main-content-area {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 div.product {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 16px;
 }
 
 div.product > h3 {
   grid-column: 1 / -1;
   font-size: 24px;
   font-weight: 600;
-  color: var(--text-dark);
+  color: var(--text-primary);
   margin-bottom: 0;
   margin-top: 0;
 }
 
 .card {
   position: relative;
-  background: var(--bg-white);
-  border-radius: 12px;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
+  background: var(--white);
+  border-radius: 8px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid transparent;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
   text-decoration: none;
 }
 
 .card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.12);
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-color);
 }
 
 .card img {
@@ -314,10 +425,11 @@ div.product > h3 {
   margin: 0;
 }
 
+/* Product Name */
 .card p:nth-of-type(1) {
   font-size: 14px;
   font-weight: 500;
-  color: var(--text-dark);
+  color: var(--text-primary);
   margin-top: 16px;
   margin-bottom: 8px;
   display: -webkit-box;
@@ -328,10 +440,11 @@ div.product > h3 {
   min-height: 40px;
 }
 
+/* Product Price */
 .card h4 {
   font-size: 18px;
   font-weight: 700;
-  color: var(--dark-green);
+  color: var(--text-primary);
   margin-bottom: 12px;
 }
 
@@ -356,27 +469,15 @@ div.product > h3 {
   align-items: center;
   font-weight: 700;
   font-size: 16px;
-  color: var(--text-dark);
+  color: var(--text-primary);
   z-index: 5;
-}
-
-.slider-track {
-  --percent1: 0%;
-  --percent2: 100%;
-  background: linear-gradient(
-    to right,
-    var(--asparagus-green) var(--percent1),
-    var(--dark-green) var(--percent1),
-    var(--dark-green) var(--percent2),
-    var(--asparagus-green) var(--percent2)
-  );
 }
 
 #no-products-message {
   grid-column: 1 / -1;
   text-align: center;
   font-size: 16px;
-  color: var(--text-grey);
+  color: var(--text-secondary);
   padding: 40px 0;
   font-weight: 500;
 }
@@ -385,6 +486,9 @@ div.product > h3 {
   display: none;
 }
 
+/* ======================================
+     Skeleton Loader
+     ====================================== */
 @keyframes shimmer {
   0% {
     background-position: -468px 0;
@@ -397,6 +501,7 @@ div.product > h3 {
 .card.skeleton {
   pointer-events: none;
   overflow: hidden;
+  border-color: var(--border-color);
 }
 
 .card.skeleton > * {
@@ -428,12 +533,9 @@ div.product > h3 {
   animation: shimmer 1.5s linear infinite;
 }
 
-.main-content-area {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
+/* ======================================
+     Pagination
+     ====================================== */
 .pagination-controls {
   display: flex;
   flex-wrap: wrap;
@@ -443,7 +545,7 @@ div.product > h3 {
   margin-top: 24px;
   border-top: 1px solid var(--border-color);
   font-size: 14px;
-  color: var(--text-light);
+  color: var(--text-secondary);
   transition: opacity 0.3s;
 }
 
@@ -469,26 +571,28 @@ div.product > h3 {
   padding: 6px 12px;
   margin: 0 3px;
   text-decoration: none;
-  color: var(--dark-green);
+  color: var(--c-primary);
   border-radius: 6px;
   transition: background-color 0.2s;
   cursor: pointer;
+  font-weight: 500;
 }
 
 .pagination-links a:hover {
-  background-color: var(--bg-light);
+  background-color: var(--c-light-bg-tint);
 }
 
 .pagination-links span.active {
-  background-color: var(--dark-green);
-  color: var(--bg-white);
+  background-color: var(--c-primary);
+  color: var(--white);
   font-weight: 600;
   pointer-events: none;
 }
 
 .pagination-links span.disabled {
-  color: var(--text-grey);
+  color: var(--text-secondary);
   pointer-events: none;
+  opacity: 0.7;
 }
 
 .pagination-limit {
@@ -505,11 +609,15 @@ div.product > h3 {
   padding: 6px 8px;
   border-radius: 6px;
   border: 1px solid var(--border-color);
-  background-color: var(--bg-white);
-  color: var(--text-dark);
+  background-color: var(--white);
+  color: var(--text-primary);
   cursor: pointer;
+  font-family: "OpenSauce Sans", sans-serif;
 }
 
+/* ======================================
+     Store Info
+     ====================================== */
 .store-info {
   display: flex;
   align-items: center;
@@ -535,7 +643,7 @@ div.product > h3 {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background-color: var(--fern-green);
+  background-color: var(--c-accent);
   flex-shrink: 0;
 }
 
@@ -544,22 +652,29 @@ div.product > h3 {
   margin: 0;
   font-size: 13px;
   font-weight: 500;
-  color: var(--text-light);
+  color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   line-height: 24px;
 }
 
+.store-info.link:hover p {
+  text-decoration: underline;
+  color: var(--c-primary);
+}
+
+/* Store Header (for store page) */
 .store-header-card {
   display: flex;
   align-items: center;
   gap: 20px;
-  background-color: var(--bg-white);
+  background-color: var(--white);
   padding: 24px;
   border-radius: 12px;
   margin-bottom: 24px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-color);
 }
 
 .store-logo-large,
@@ -576,25 +691,38 @@ div.product > h3 {
 }
 
 .store-logo-placeholder-large {
-  background-color: var(--fern-green);
+  background-color: var(--c-accent);
 }
 
 .store-info-details h1 {
   margin: 0 0 8px 0;
   font-size: 28px;
   font-weight: 700;
-  color: var(--text-dark);
+  color: var(--text-primary);
 }
 
 .store-info-details p {
   margin: 0;
   font-size: 14px;
-  color: var(--text-light);
+  color: var(--text-secondary);
 }
 
-.store-info.link:hover p {
-  text-decoration: underline;
-  color: var(--dark-green);
+/* ======================================
+     Responsive
+     ====================================== */
+@media (max-width: 992px) {
+  html > body > div > span {
+    grid-template-columns: 1fr;
+  }
+
+  html > body > div {
+    padding: 0 16px;
+  }
+
+  html > body > div > h1 {
+    padding: 30px;
+    font-size: 28px;
+  }
 }
 
 @media (max-width: 768px) {
@@ -612,24 +740,10 @@ div.product > h3 {
   }
 }
 
-@media (max-width: 992px) {
-  html > body > div > span {
-    grid-template-columns: 1fr;
-  }
-
-  html > body > div {
-    padding: 0 16px;
-  }
-
-  html > body > div > h1 {
-    padding: 30px;
-    font-size: 28px;
-  }
-}
-
 @media (max-width: 576px) {
   html > body > div {
     margin: 16px auto;
+    padding: 0 12px;
   }
 
   html > body > div > h1 {
@@ -639,8 +753,8 @@ div.product > h3 {
   }
 
   div.product {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 15px;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
   }
 
   .card img {
