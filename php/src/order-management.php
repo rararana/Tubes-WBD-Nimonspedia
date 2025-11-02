@@ -1,10 +1,17 @@
 <?php
+// Start session before any output
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+// Check authentication BEFORE including header
+require_once __DIR__ . '/utils/auth.php';
+requireRole('SELLER');
+
+// Now safe to set page variables and include header
 $pageTitle = 'Manajemen Pesanan';
 $pageCSS = ['dashboard', 'order-management'];
 require_once __DIR__ . '/components/header.php';
-require_once __DIR__ . '/utils/auth.php';
-
-requireRole('SELLER');
 
 $user = getCurrentUser();
 ?>
@@ -168,10 +175,11 @@ $user = getCurrentUser();
     <div id="messageContainer" class="message-container"></div>
 </main>
 
-<script>
-class OrderManager {
-    constructor() {
-        this.apiBase = '/api/orders/orders.php';
+<script src="/public/js/order-management.js"></script>
+
+<?php
+require_once __DIR__ . '/components/footer.php';
+?>
         this.currentPage = 1;
         this.itemsPerPage = 10;
         this.currentSearch = '';

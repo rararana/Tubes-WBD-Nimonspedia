@@ -61,7 +61,12 @@ function refreshUserSession() {
  */
 function requireAuth() {
     if (!isAuthenticated()) {
-        header('Location: ../login.php');
+        // Check if headers already sent
+        if (headers_sent()) {
+            require_once __DIR__ . '/../components/unauthorized.php';
+            exit();
+        }
+        header('Location: /login.php');
         exit();
     }
 }
@@ -70,9 +75,23 @@ function requireAuth() {
  * Require specific role
  */
 function requireRole($role) {
-    requireAuth();
+    if (!isAuthenticated()) {
+        // Check if headers already sent
+        if (headers_sent()) {
+            require_once __DIR__ . '/../components/unauthorized.php';
+            exit();
+        }
+        header('Location: /login.php');
+        exit();
+    }
     
     if ($_SESSION['role'] !== $role) {
+        // Check if headers already sent
+        if (headers_sent()) {
+            $_GET['required_role'] = $role;
+            require_once __DIR__ . '/../components/unauthorized.php';
+            exit();
+        }
         header('Location: /');
         exit();
     }
@@ -86,6 +105,13 @@ function redirectIfAuthenticated() {
         $redirectTo = $_SESSION['role'] === 'SELLER' 
             ? '/seller-dashboard.php' 
             : '/product-discovery.php';
+        
+        // Check if headers already sent
+        if (headers_sent()) {
+            // Use JavaScript redirect if headers already sent
+            echo "<script>window.location.href = '{$redirectTo}';</script>";
+            exit();
+        }
         header("Location: $redirectTo");
         exit();
     }

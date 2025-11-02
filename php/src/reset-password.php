@@ -4,13 +4,14 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+// Check authentication BEFORE including header
+require_once __DIR__ . '/utils/auth.php';
+requireRole('BUYER');
+
+// Now safe to set page variables and include header
 $pageTitle = 'Profile';
 $pageCSS = ['profile'];
 require_once __DIR__ . '/components/header.php';
-require_once __DIR__ . '/utils/auth.php';
-
-// Require buyer authentication
-requireRole('BUYER');
 
 $user = getCurrentUser();
 ?>
