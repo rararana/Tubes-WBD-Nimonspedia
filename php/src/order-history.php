@@ -65,9 +65,9 @@ $user = getCurrentUser();
         <!-- Empty State -->
         <div id="empty-state" class="empty-state" style="display: none;">
             <div class="empty-icon">📦</div>
-            <h2>No Orders Found</h2>
-            <p id="empty-message">You haven't placed any orders yet</p>
-            <a href="/product-discovery.php" class="btn-shop">Start Shopping</a>
+            <h2>Tidak ada order yang ditemukan</h2>
+            <p id="empty-message">Anda belum melakukan order</p>
+            <a href="/product-discovery.php" class="btn-shop">Mulai Belanja</a>
         </div>
     </div>
 </main>
@@ -232,10 +232,10 @@ function getFilteredOrders() {
 function updateEmptyMessage() {
     const messageEl = document.getElementById('empty-message');
     if (currentFilter === 'all') {
-        messageEl.textContent = "You haven't placed any orders yet";
+        messageEl.textContent = "Anda belum melakukan order";
     } else {
         const status = statusConfig[currentFilter]?.label || currentFilter;
-        messageEl.textContent = `No orders with status "${status}"`;
+        messageEl.textContent = `Tidak ada order dengan status "${status}"`;
     }
 }
 
