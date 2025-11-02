@@ -1,8 +1,75 @@
+@font-face {
+  font-family: "OpenSauce Sans";
+  src: url("/fonts/OpenSauceSans-Light.ttf") format("truetype");
+  font-weight: 300;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "OpenSauce Sans";
+  src: url("/fonts/OpenSauceSans-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "OpenSauce Sans";
+  src: url("/fonts/OpenSauceSans-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "OpenSauce Sans";
+  src: url("/fonts/OpenSauceSans-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "BauhausRegular";
+  src: url("/fonts/BauhausRegular.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
+}
+
+:root {
+  --c-brand: #142c14;
+  --c-primary: #2d5128;
+  --c-primary-hover: #537b2f;
+  --c-accent: #8da750;
+  --c-light-bg: #e4eb9c;
+  --c-light-bg-tint: #f6f8ef;
+  --white: #ffffff;
+  --border-color: #e5e7eb;
+  --text-primary: #1f2937;
+  --text-secondary: #6b7281;
+  --light-gray: #f3f4f6;
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.07), 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
+    0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1),
+    0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  --danger-color: #ef4444;
+}
+
+body {
+  font-family: "OpenSauce Sans", sans-serif;
+  color: var(--text-primary);
+  background-color: var(--white);
+  margin: 0;
+  line-height: 1.6;
+}
+
 /* ======================================
    Hero Section
    ====================================== */
 .hero {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(
+    135deg,
+    var(--c-primary) 0%,
+    var(--c-accent) 100%
+  );
   color: var(--white);
   padding: 100px 20px;
   text-align: center;
@@ -31,6 +98,41 @@
   gap: 16px;
   justify-content: center;
   flex-wrap: wrap;
+}
+
+/* Style untuk tombol di dalam hero section */
+.hero .btn {
+  padding: 14px 36px;
+  font-size: 18px;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+  border: 2px solid transparent; /* Garis batas default */
+}
+
+.hero .btn-primary {
+  background-color: var(--white);
+  color: var(--c-primary);
+  border-color: var(--white);
+}
+
+.hero .btn-primary:hover {
+  background-color: var(--c-light-bg-tint);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.hero .btn-secondary {
+  background-color: transparent;
+  color: var(--white);
+  border-color: var(--white);
+}
+
+.hero .btn-secondary:hover {
+  background-color: var(--white);
+  color: var(--c-primary);
+  transform: translateY(-2px);
 }
 
 /* ======================================
@@ -72,6 +174,7 @@
 .feature-icon {
   font-size: 48px;
   margin-bottom: 20px;
+  color: var(--c-primary);
 }
 
 .feature-card h3 {
@@ -90,7 +193,11 @@
    Call to Action Section
    ====================================== */
 .cta {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(
+    135deg,
+    var(--c-primary) 0%,
+    var(--c-accent) 100%
+  );
   color: var(--white);
   padding: 80px 20px;
   text-align: center;
@@ -116,14 +223,16 @@
 }
 
 .btn-cta {
-  background-color: var(--secondary-color);
+  background-color: var(--c-primary);
   color: var(--white);
   padding: 14px 36px;
   font-size: 18px;
+  transition: all 0.3s ease;
+  border-radius: 8px;
 }
 
 .btn-cta:hover {
-  background-color: #059669;
+  background-color: var(--c-primary-hover);
   transform: translateY(-2px);
   box-shadow: var(--shadow-lg);
 }
@@ -134,11 +243,13 @@
   border: 2px solid var(--white);
   padding: 14px 36px;
   font-size: 18px;
+  transition: all 0.3s ease;
+  border-radius: 8px;
 }
 
 .btn-cta-outline:hover {
   background-color: var(--white);
-  color: var(--primary-color);
+  color: var(--c-primary);
 }
 
 /* ======================================

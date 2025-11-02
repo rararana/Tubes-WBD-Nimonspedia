@@ -2,7 +2,7 @@
         <div class="container">
             <div class="footer-content">
                 <div class="footer-section">
-                    <h3>Nimonspedia</h3>
+                    <h3>nimonspedia</h3>
                     <p>Platform jual beli online terpercaya</p>
                 </div>
                 <div class="footer-section">

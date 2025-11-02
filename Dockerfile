@@ -13,6 +13,7 @@ RUN docker-php-ext-install pdo pdo_pgsql
 RUN a2enmod rewrite
 
 RUN echo "Alias /images /var/www/html/public/images" >> /etc/apache2/sites-available/000-default.conf
+RUN echo "Alias /fonts /var/www/html/public/fonts" >> /etc/apache2/sites-available/000-default.conf
 
 RUN { \
   echo '<Directory /var/www/html/src>'; \
