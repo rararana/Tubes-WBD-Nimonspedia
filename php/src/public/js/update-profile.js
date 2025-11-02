@@ -34,6 +34,20 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  function showToast(message, type = "success") {
+    const container = document.getElementById("toast-container");
+
+    const toast = document.createElement("div");
+    toast.classList.add("toast", type);
+    toast.textContent = message;
+
+    container.appendChild(toast);
+
+    setTimeout(() => {
+      toast.remove();
+    }, 4000);
+  }
+
   function sendAjaxRequest(form, button, url) {
     const formData = new FormData(form);
     const xhr = new XMLHttpRequest();
@@ -52,23 +66,39 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
           const response = JSON.parse(xhr.responseText);
           if (response.success) {
-            alert(response.message || "Data berhasil diperbarui!"); // TODO: change into toast notif
-            location.reload();
+            // alert(response.message || "Data berhasil diperbarui!");
+            showToast(
+              response.message || "Data berhasil diperbarui!",
+              "success"
+            );
+            setTimeout(() => {
+              location.reload();
+            }, 1500);
           } else {
-            alert("Gagal: " + (response.message || "Terjadi kesalahan."));
+            // alert("Gagal: " + (response.message || "Terjadi kesalahan."));
+            showToast(
+              "Gagal: " + (response.message || "Terjadi kesalahan."),
+              "error"
+            );
           }
         } catch (err) {
-          alert("Terjadi kesalahan respon dari server.");
+          // alert("Terjadi kesalahan respon dari server.");
+          showToast("Terjadi kesalahan respon dari server.", "error");
         }
       } else {
-        alert("Error: Terjadi kesalahan server. Status: " + xhr.status);
+        // alert("Error: Terjadi kesalahan server. Status: " + xhr.status);
+        showToast(
+          "Error: Terjadi kesalahan server. Status: " + xhr.status,
+          "error"
+        );
       }
     };
 
     xhr.onerror = function () {
       button.disabled = false;
       button.classList.remove("loading");
-      alert("Terjadi kesalahan jaringan.");
+      // alert("Terjadi kesalahan jaringan.");
+      showToast("Terjadi kesalahan jaringan.", "error");
     };
 
     xhr.send(formData);

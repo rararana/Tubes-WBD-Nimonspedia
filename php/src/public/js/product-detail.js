@@ -1,6 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
   const cartForm = document.getElementById("add-to-cart-form");
-  const messageEl = document.getElementById("cart-message");
+  const btnAddToCart = document.getElementById("add-to-cart-btn");
 
   const quantityControl = document.querySelector(".quantity-control-detail");
   const quantityInput = document.getElementById("quantity-form-input");
@@ -83,11 +83,15 @@ document.addEventListener("DOMContentLoaded", () => {
       // messageEl.className = "success";
 
       try {
+        btnAddToCart.disabled = true;
+        btnAddToCart.classList.add("loading");
         // Create an XMLHttpRequest object
         const xhttp = new XMLHttpRequest();
 
         // Define a callback function
         xhttp.onload = function () {
+          btnAddToCart.disabled = false;
+          btnAddToCart.classList.remove("loading");
           if (xhttp.status >= 200 && xhttp.status < 300) {
             try {
               const result = JSON.parse(xhttp.responseText);
@@ -127,6 +131,8 @@ document.addEventListener("DOMContentLoaded", () => {
         xhttp.onerror = function () {
           // messageEl.textContent = "Tidak dapat terhubung ke server.";
           // messageEl.className = "error";
+          btnAddToCart.disabled = false;
+          btnAddToCart.classList.remove("loading");
           showToast("Tidak dapat terhubung ke server.", "error");
         };
 
@@ -138,6 +144,8 @@ document.addEventListener("DOMContentLoaded", () => {
       } catch (error) {
         // messageEl.textContent = "Tidak dapat terhubung ke server.";
         // messageEl.className = "error";
+        btnAddToCart.disabled = false;
+        btnAddToCart.classList.remove("loading");
         showToast("Tidak dapat terhubung ke server.", "error");
       }
     });

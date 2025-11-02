@@ -291,6 +291,51 @@
   }
 }
 
+/* === TAMBAHKAN SEMUA BLOK DI BAWAH INI === */
+
+/* Style tombol dasar, (Anda mungkin sudah punya .btn-primary, 
+   tapi .btn ini penting untuk .loading) */
+.btn {
+  min-width: 100px; /* Lebar minimum agar spinner tidak aneh */
+  text-align: center;
+}
+
+/* Style tombol saat disabled (menggantikan .btn-primary:disabled) */
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* * Style Spinner (d-copy dari profile.css)
+     * Default-nya tersembunyi
+     */
+.btn .loading-spinner {
+  display: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  border-top-color: var(--bg-white);
+  border-radius: 50%;
+  animation: spin 1.5s linear infinite;
+  margin: 0 auto;
+}
+
+.btn.loading .btn-text {
+  display: none;
+}
+.btn.loading .loading-spinner {
+  display: block;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
 @media (max-width: 768px) {
   .detail-container {
     grid-template-columns: 1fr;
