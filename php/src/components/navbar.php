@@ -33,10 +33,10 @@ function escapeHtml($text) {
         </button>
         
         <div class="nav-links" id="navMenu">
-        <a href="/" class="nav-link <?= $currentPage === 'index.php' ? 'active' : '' ?>">
+            <!-- <a href="/" class="nav-link <?= $currentPage === 'index.php' ? 'active' : '' ?>">
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
                 <span>Beranda</span>
-            </a>
+            </a> -->
             
             <?php if (!$isAuthenticated): ?>
                 <a href="/product-discovery.php" class="nav-link <?= $currentPage === 'product-discovery.php' ? 'active' : '' ?>">
@@ -64,10 +64,6 @@ function escapeHtml($text) {
                     <a href="/seller-dashboard.php" class="nav-link <?= strpos($currentPage, 'seller-dashboard') !== false ? 'active' : '' ?>">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg>
                         <span>Dashboard</span>
-                    </a>
-                    <a href="/store.php" class="nav-link <?= $currentPage === 'store.php' ? 'active' : '' ?>">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"></path><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"></path><path d="M2 7h20"></path><path d="M22 7v3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7"></path></svg>
-                        <span>Toko Saya</span>
                     </a>
                     <a href="/products.php" class="nav-link <?= $currentPage === 'products.php' ? 'active' : '' ?>">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 16h6"></path><path d="M19 13v6"></path><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"></path><path d="m7.5 4.27 9 5.15"></path><path d="m3.3 7 8.7 5 5.3-3.03"></path><path d="M12 22V12"></path></svg>
