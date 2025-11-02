@@ -157,7 +157,7 @@ if ($store) {
         <div class="dashboard-content">
             <div class="dashboard-card">
                 <h2>📦 Produk</h2>
-                <p>Tambah, edit, dan kelola produk yang Anda jual</p>
+                <p>Tambah, edit, dan kelola produk</p>
                 <a href="/products.php" class="btn btn-primary">Kelola Produk</a>
             </div>
 
