@@ -42,7 +42,18 @@ require_once __DIR__ . '/components/header.php';
     <?php if ($storeInfo): ?>
             <div class="store-header-card">
                 <?php if (!empty($storeInfo['store_logo_path'])): ?>
-                    <img src="<?= htmlspecialchars($storeInfo['store_logo_path']) ?>" 
+                    <?php 
+                        // Normalize path - remove /public prefix if present (legacy data)
+                        $logoPath = $storeInfo['store_logo_path'];
+                        if (strpos($logoPath, '/public/') === 0) {
+                            $logoPath = substr($logoPath, 7); // Remove '/public'
+                        }
+                        // Ensure path starts with / for absolute web path
+                        if (substr($logoPath, 0, 1) !== '/' && substr($logoPath, 0, 4) !== 'http') {
+                            $logoPath = '/' . $logoPath;
+                        }
+                    ?>
+                    <img src="<?= htmlspecialchars($logoPath) ?>" 
                          alt="<?= htmlspecialchars($storeInfo['store_name']) ?> logo" 
                          class="store-logo-large"
                          onerror="this.outerHTML = '<div class=\'store-logo-placeholder-large\'></div>';">

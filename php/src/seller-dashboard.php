@@ -52,8 +52,19 @@ if ($store) {
                 <?php if ($store): ?>
                     <div class="store-display">
                         <div class="store-logo">
-                            <?php if ($store['store_logo_path']): ?>
-                                <img src="<?= htmlspecialchars($store['store_logo_path']) ?>" alt="Logo Toko" class="logo-img">
+                            <?php if (!empty($store['store_logo_path'])): ?>
+                                <?php 
+                                    // Normalize path - remove /public prefix if present (legacy data)
+                                    $logoPath = $store['store_logo_path'];
+                                    if (strpos($logoPath, '/public/') === 0) {
+                                        $logoPath = substr($logoPath, 7); // Remove '/public'
+                                    }
+                                    // Ensure path starts with / for absolute web path
+                                    if (substr($logoPath, 0, 1) !== '/' && substr($logoPath, 0, 4) !== 'http') {
+                                        $logoPath = '/' . $logoPath;
+                                    }
+                                ?>
+                                <img src="<?= htmlspecialchars($logoPath) ?>" alt="Logo Toko" class="logo-img" onerror="this.parentElement.innerHTML='<div class=\'no-logo\'><i class=\'fas fa-store\'></i><span>Gambar tidak ditemukan</span></div>'">
                             <?php else: ?>
                                 <div class="no-logo">
                                     <i class="fas fa-store"></i>

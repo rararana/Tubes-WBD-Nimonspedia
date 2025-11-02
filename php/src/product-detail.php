@@ -68,8 +68,19 @@ require_once __DIR__ . '/components/header.php';
             <div class="detail-section">
                 <div class="detail-seller-card">
                     <?php if ($product['store_logo_path']) : ?>
+                        <?php 
+                            // Normalize path - remove /public prefix if present (legacy data)
+                            $logoPath = $product['store_logo_path'];
+                            if (strpos($logoPath, '/public/') === 0) {
+                                $logoPath = substr($logoPath, 7); // Remove '/public'
+                            }
+                            // Ensure path starts with / for absolute web path
+                            if (substr($logoPath, 0, 1) !== '/' && substr($logoPath, 0, 4) !== 'http') {
+                                $logoPath = '/' . $logoPath;
+                            }
+                        ?>
                         <img 
-                            src="<?= htmlspecialchars($product['store_logo_path']) ?>"
+                            src="<?= htmlspecialchars($logoPath) ?>"
                             alt="<?= htmlspecialchars($product['store_name']) ?> logo"
                             class="store-logo"
                             onerror="this.outerHTML = '<div class=\'store-logo-placeholder\'></div>';"
