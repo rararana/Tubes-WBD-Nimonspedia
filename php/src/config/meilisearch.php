@@ -192,6 +192,116 @@ class MeilisearchClient {
     }
 
     /**
+     * Sync a single product to Meilisearch
+     * @param int $productId Product ID to sync
+     * @return array Result with success status
+     */
+    public function syncSingleProduct($productId) {
+        try {
+            if (!$this->isAvailable()) {
+                return ['success' => false, 'message' => 'Meilisearch not available'];
+            }
+
+            $index = $this->getProductsIndex();
+
+            // Fetch the product with all related data
+            $sql = "
+                SELECT 
+                    p.product_id AS id,
+                    p.product_name,
+                    p.description,
+                    p.price,
+                    p.stock,
+                    p.main_image_path,
+                    p.created_at,
+                    p.updated_at,
+                    p.deleted_at,
+                    s.store_name,
+                    COALESCE(
+                        json_agg(
+                            DISTINCT c.category_name
+                        ) FILTER (WHERE c.category_name IS NOT NULL),
+                        '[]'
+                    ) AS category_names
+                FROM products p
+                LEFT JOIN stores s ON p.store_id = s.store_id
+                LEFT JOIN product_categories pc ON p.product_id = pc.product_id
+                LEFT JOIN categories c ON pc.category_id = c.category_id
+                WHERE p.product_id = :product_id
+                GROUP BY p.product_id, s.store_name
+            ";
+
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([':product_id' => $productId]);
+            $product = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$product) {
+                return ['success' => false, 'message' => 'Product not found'];
+            }
+
+            // Transform data for Meilisearch
+            $document = [
+                'id' => (int)$product['id'],
+                'product_name' => $product['product_name'],
+                'description' => $product['description'],
+                'price' => (float)$product['price'],
+                'stock' => (int)$product['stock'],
+                'main_image_path' => $product['main_image_path'],
+                'store_name' => $product['store_name'],
+                'category_names' => json_decode($product['category_names'], true),
+                'created_at' => $product['created_at'],
+                'updated_at' => $product['updated_at'],
+                'deleted_at' => $product['deleted_at'],
+            ];
+
+            // Add/update document in Meilisearch
+            $response = $index->addDocuments([$document], 'id');
+            
+            error_log("Meilisearch: Product {$productId} synced. Task UID: " . $response['taskUid']);
+            
+            return [
+                'success' => true,
+                'taskUid' => $response['taskUid']
+            ];
+
+        } catch (Exception $e) {
+            error_log("Meilisearch single product sync error: " . $e->getMessage());
+            // Don't throw - allow the main operation to succeed even if sync fails
+            return ['success' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Delete a single product from Meilisearch
+     * @param int $productId Product ID to delete
+     * @return array Result with success status
+     */
+    public function deleteSingleProduct($productId) {
+        try {
+            if (!$this->isAvailable()) {
+                return ['success' => false, 'message' => 'Meilisearch not available'];
+            }
+
+            $index = $this->getProductsIndex();
+
+            // Delete document from Meilisearch
+            $response = $index->deleteDocument($productId);
+            
+            error_log("Meilisearch: Product {$productId} deleted. Task UID: " . $response['taskUid']);
+            
+            return [
+                'success' => true,
+                'taskUid' => $response['taskUid']
+            ];
+
+        } catch (Exception $e) {
+            error_log("Meilisearch single product delete error: " . $e->getMessage());
+            // Don't throw - allow the main operation to succeed even if sync fails
+            return ['success' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    /**
      * Search products using Meilisearch
      */
     public function searchProducts($query, $filters = [], $options = []) {

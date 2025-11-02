@@ -287,6 +287,16 @@ class Product {
                 $this->addProductToCategories($product['product_id'], $categories);
             }
 
+            // Sync to Meilisearch (non-blocking)
+            try {
+                if ($this->meilisearchClient && $this->meilisearchClient->isAvailable()) {
+                    $this->meilisearchClient->syncSingleProduct($product['product_id']);
+                }
+            } catch (Exception $e) {
+                // Log but don't fail the operation
+                error_log("Failed to sync product to Meilisearch: " . $e->getMessage());
+            }
+
             return [
                 'success' => true,
                 'message' => 'Produk berhasil dibuat',
@@ -374,6 +384,16 @@ class Product {
                 }
             }
 
+            // Sync to Meilisearch (non-blocking)
+            try {
+                if ($this->meilisearchClient && $this->meilisearchClient->isAvailable()) {
+                    $this->meilisearchClient->syncSingleProduct($productId);
+                }
+            } catch (Exception $e) {
+                // Log but don't fail the operation
+                error_log("Failed to sync product to Meilisearch: " . $e->getMessage());
+            }
+
             return [
                 'success' => true,
                 'message' => 'Produk berhasil diupdate',
@@ -425,6 +445,18 @@ class Product {
                     'success' => false,
                     'message' => 'Produk tidak ditemukan atau sudah dihapus'
                 ];
+            }
+
+            // Update Meilisearch (mark as deleted by re-syncing with deleted_at)
+            try {
+                if ($this->meilisearchClient && $this->meilisearchClient->isAvailable()) {
+                    // Re-sync the product (will include deleted_at timestamp)
+                    // The search query already filters out deleted products
+                    $this->meilisearchClient->syncSingleProduct($productId);
+                }
+            } catch (Exception $e) {
+                // Log but don't fail the operation
+                error_log("Failed to update product in Meilisearch: " . $e->getMessage());
             }
 
             return [
