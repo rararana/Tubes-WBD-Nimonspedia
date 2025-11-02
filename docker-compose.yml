@@ -17,6 +17,8 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       APP_ENV: ${APP_ENV:-local}
       APP_DEBUG: ${APP_DEBUG:-1}
+      MEILI_HOST: http://meilisearch:7700
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-masterKey}
     ports:
       - "8080:80"
     volumes:
@@ -56,5 +58,19 @@ services:
   #   ports:
   #     - "8081:8080"  # http://localhost:8081
 
+  meilisearch:
+    image: getmeili/meilisearch:v1.7
+    container_name: nimon-meilisearch
+    restart: unless-stopped
+    environment:
+      - MEILI_MASTER_KEY=${MEILI_MASTER_KEY:-masterKey}
+      - MEILI_ENV=${MEILI_ENV:-development}
+      - MEILI_NO_ANALYTICS=true
+    ports:
+      - "7700:7700"
+    volumes:
+      - meili_data:/meili_data
+
 volumes:
   db_data:
+  meili_data:

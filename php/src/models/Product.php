@@ -1,25 +1,150 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../config/meilisearch.php';
 require_once __DIR__ . '/../middleware/AuthMiddleware.php';
 
 class Product {
     private $db;
+    private $meili;
+    private $useMeilisearch;
 
     public function __construct() {
         $this->db = Database::getInstance()->getConnection();
+        
+        // Try to initialize Meilisearch
+        try {
+            $this->meili = MeilisearchClient::getInstance();
+            $this->useMeilisearch = $this->meili->isAvailable();
+            
+            if (!$this->useMeilisearch) {
+                error_log("Meilisearch is not available, falling back to PostgreSQL search");
+            }
+        } catch (Exception $e) {
+            error_log("Meilisearch initialization failed: " . $e->getMessage());
+            $this->useMeilisearch = false;
+        }
     }
 
     public function getAllProducts($options = []) {
+        $search = $options['search'] ?? '';
+        $categories = $options['category'] ?? [];
+        $minPrice = $options['min_price'] ?? null;
+        $maxPrice = $options['max_price'] ?? null;
+        $page = max(1, intval($options['page'] ?? 1));
+        $limit = max(1, intval($options['limit'] ?? 12));
+        $offset = ($page - 1) * $limit;
+
+        // Use Meilisearch if available and search query is provided
+        if ($this->useMeilisearch && !empty($search)) {
+            try {
+                return $this->searchWithMeilisearch($search, $categories, $minPrice, $maxPrice, $page, $limit, $offset);
+            } catch (Exception $e) {
+                error_log("Meilisearch search failed, falling back to PostgreSQL: " . $e->getMessage());
+                // Fall back to PostgreSQL search
+            }
+        }
+
+        // Fallback to PostgreSQL search
+        return $this->searchWithPostgres($search, $categories, $minPrice, $maxPrice, $page, $limit, $offset);
+    }
+
+    /**
+     * Search using Meilisearch (fuzzy search with typo tolerance)
+     */
+    private function searchWithMeilisearch($search, $categories, $minPrice, $maxPrice, $page, $limit, $offset) {
         try {
-            $search = $options['search'] ?? '';
-            $categories = $options['category'] ?? [];
-            $minPrice = $options['min_price'] ?? null;
-            $maxPrice = $options['max_price'] ?? null;
-            $page = max(1, intval($options['page'] ?? 1));
-            $limit = max(1, intval($options['limit'] ?? 12));
-            $offset = ($page - 1) * $limit;
+            // Prepare filters for Meilisearch
+            $filters = [];
             
+            if ($minPrice !== null && is_numeric($minPrice)) {
+                $filters['min_price'] = (float)$minPrice;
+            }
+            if ($maxPrice !== null && is_numeric($maxPrice)) {
+                $filters['max_price'] = (float)$maxPrice;
+            }
+            if (is_array($categories) && !empty($categories)) {
+                $filters['categories'] = $categories;
+            }
+
+            // Search in Meilisearch
+            $searchResults = $this->meili->searchProducts($search, $filters, [
+                'limit' => $limit,
+                'offset' => $offset
+            ]);
+
+            $productIds = array_map(function($hit) {
+                return $hit['product_id'];
+            }, $searchResults['hits']);
+
+            if (empty($productIds)) {
+                return [
+                    'products' => [],
+                    'pagination' => [
+                        'total_products' => 0,
+                        'total_pages' => 0,
+                        'current_page' => $page,
+                        'limit' => $limit
+                    ],
+                    'search_info' => [
+                        'using_meilisearch' => true,
+                        'processing_time_ms' => $searchResults['processingTimeMs']
+                    ]
+                ];
+            }
+
+            // Fetch full product details from PostgreSQL maintaining Meilisearch order
+            $placeholders = implode(',', array_fill(0, count($productIds), '?'));
+            $sql = "SELECT DISTINCT p.*, s.store_name, s.store_logo_path 
+                    FROM products p
+                    JOIN stores s ON p.store_id = s.store_id
+                    WHERE p.product_id IN ($placeholders)
+                    AND p.deleted_at IS NULL";
+
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute($productIds);
+            $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            // Reorder products to match Meilisearch ranking
+            $orderedProducts = [];
+            foreach ($productIds as $id) {
+                foreach ($products as $product) {
+                    if ($product['product_id'] == $id) {
+                        $orderedProducts[] = $product;
+                        break;
+                    }
+                }
+            }
+
+            $totalProducts = $searchResults['totalHits'];
+            $totalPages = ceil($totalProducts / $limit);
+
+            return [
+                'products' => $orderedProducts,
+                'pagination' => [
+                    'total_products' => $totalProducts,
+                    'total_pages' => $totalPages,
+                    'current_page' => $page,
+                    'limit' => $limit
+                ],
+                'search_info' => [
+                    'using_meilisearch' => true,
+                    'processing_time_ms' => $searchResults['processingTimeMs'],
+                    'query' => $searchResults['query']
+                ]
+            ];
+
+        } catch (Exception $e) {
+            error_log("Meilisearch search error: " . $e->getMessage());
+            throw $e;
+        }
+    }
+
+    /**
+     * Search using PostgreSQL (fallback method)
+     */
+    private function searchWithPostgres($search, $categories, $minPrice, $maxPrice, $page, $limit, $offset) {
+        try {
             $params = [];
             $countParams = [];
             $sqlJoins = "";
@@ -93,6 +218,9 @@ class Product {
                     'total_pages' => $totalPages,
                     'current_page' => $page,
                     'limit' => $limit
+                ],
+                'search_info' => [
+                    'using_meilisearch' => false
                 ]
             ];
         } catch (PDOException $e) {

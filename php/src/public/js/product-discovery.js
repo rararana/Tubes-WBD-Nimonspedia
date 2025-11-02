@@ -14,18 +14,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const limitSelect = document.getElementById("limit-select");
 
   const productContainer = document.getElementById("product-grid-container");
-  const categoryContainer = document.getElementById(
-    "category-filter-container"
-  );
+  const categoryContainer = document.getElementById("category-filter-container");
 
   const noProductsMessage = document.createElement("p");
   noProductsMessage.id = "no-products-message";
   noProductsMessage.textContent = "Tidak ada produk yang memenuhi kriteria.";
 
   if (!productContainer) {
-    console.error(
-      "Elemen kontainer '#product-grid-container' tidak ditemukan."
-    );
+    console.error("Elemen kontainer '#product-grid-container' tidak ditemukan.");
     return;
   }
 
@@ -76,16 +72,26 @@ document.addEventListener("DOMContentLoaded", () => {
             if (result.success) {
               renderProducts(result.products.products);
               renderPagination(result.products.pagination);
+
+              // Show search info badge if using Meilisearch
+              if (result.products.search_info && result.products.search_info.using_meilisearch) {
+                showSearchInfo(result.products.search_info);
+              } else {
+                hideSearchInfo();
+              }
             } else {
               showEmptyState("Gagal memuat produk.");
+              hideSearchInfo();
             }
           } catch (parseError) {
             console.error("Parse error:", parseError);
             showEmptyState("Gagal memproses data produk.");
+            hideSearchInfo();
           }
         } else {
           console.error("HTTP error! status:", xhttp.status);
           showEmptyState("Gagal memuat produk.");
+          hideSearchInfo();
         }
       };
 
@@ -93,6 +99,7 @@ document.addEventListener("DOMContentLoaded", () => {
       xhttp.onerror = function () {
         console.error("Fetch error:", xhttp.statusText);
         showEmptyState("Gagal terhubung ke server. Coba lagi nanti.");
+        hideSearchInfo();
       };
 
       // Send request
@@ -101,6 +108,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (error) {
       console.error("Fetch error:", error);
       showEmptyState("Gagal terhubung ke server. Coba lagi nanti.");
+      hideSearchInfo();
     }
   }
 
@@ -138,8 +146,7 @@ document.addEventListener("DOMContentLoaded", () => {
           data-name="${product.product_name}"
         >
           <img src="${
-            product.main_image_path ||
-            "https://placehold.co/600x400/e0e0e0/777?text=Gambar"
+            product.main_image_path || "https://placehold.co/600x400/e0e0e0/777?text=Gambar"
           }" onerror="this.src='https://placehold.co/600x400/e0e0e0/777?text=Error';"/>
           <p>${product.product_name}</p>
           <h4>${formattedPrice}</h4>
@@ -190,21 +197,11 @@ document.addEventListener("DOMContentLoaded", () => {
     paginationLinks.insertAdjacentHTML("beforeend", prevLink);
 
     const range = 2;
-    for (
-      let i = Math.max(1, current_page - range);
-      i <= Math.min(total_pages, current_page + range);
-      i++
-    ) {
+    for (let i = Math.max(1, current_page - range); i <= Math.min(total_pages, current_page + range); i++) {
       if (i === current_page) {
-        paginationLinks.insertAdjacentHTML(
-          "beforeend",
-          `<span class="active">${i}</span>`
-        );
+        paginationLinks.insertAdjacentHTML("beforeend", `<span class="active">${i}</span>`);
       } else {
-        paginationLinks.insertAdjacentHTML(
-          "beforeend",
-          `<a href="#" data-page="${i}">${i}</a>`
-        );
+        paginationLinks.insertAdjacentHTML("beforeend", `<a href="#" data-page="${i}">${i}</a>`);
       }
     }
 
@@ -244,10 +241,46 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function clearProductGrid() {
     Array.from(productContainer.children).forEach((child) => {
-      if (child.tagName !== "H3" && child.id !== "no-products-message") {
+      if (child.tagName !== "H3" && child.id !== "no-products-message" && child.id !== "search-info-badge") {
         productContainer.removeChild(child);
       }
     });
+  }
+
+  function showSearchInfo(searchInfo) {
+    let badge = document.getElementById("search-info-badge");
+
+    if (!badge) {
+      badge = document.createElement("div");
+      badge.id = "search-info-badge";
+      badge.className = "search-info-badge";
+
+      // Insert after the h3 or at the beginning
+      const h3 = productContainer.querySelector("h3");
+      if (h3) {
+        h3.insertAdjacentElement("afterend", badge);
+      } else {
+        productContainer.insertBefore(badge, productContainer.firstChild);
+      }
+    }
+
+    const timeText = searchInfo.processing_time_ms ? ` (${searchInfo.processing_time_ms}ms)` : "";
+
+    badge.innerHTML = `
+      <span class="badge-icon">⚡</span>
+      <span class="badge-text">Smart Search Active${timeText}</span>
+      <span class="badge-tooltip">
+        Using Meilisearch for fuzzy search with typo tolerance
+      </span>
+    `;
+    badge.style.display = "flex";
+  }
+
+  function hideSearchInfo() {
+    const badge = document.getElementById("search-info-badge");
+    if (badge) {
+      badge.style.display = "none";
+    }
   }
 
   function debounce(func, delay = 500) {
@@ -276,8 +309,7 @@ document.addEventListener("DOMContentLoaded", () => {
       else maxVal = minVal + minGap;
     }
     if (parseInt(minRange.value, 10) > parseInt(maxRange.value, 10) - minGap) {
-      if (event.target.id === "minRange")
-        minRange.value = parseInt(maxRange.value, 10) - minGap;
+      if (event.target.id === "minRange") minRange.value = parseInt(maxRange.value, 10) - minGap;
       else maxRange.value = parseInt(minRange.value, 10) + minGap;
     }
 
