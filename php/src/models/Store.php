@@ -194,7 +194,7 @@ class Store {
     public function getAllProductsByStoreId($storeId, $options = []) {
         try {
             $search = $options['search'] ?? '';
-            $category = $options['category'] ?? '';
+            $categories = $options['category'] ?? [];
             $minPrice = $options['min_price'] ?? null;
             $maxPrice = $options['max_price'] ?? null;
             $page = max(1, intval($options['page'] ?? 1));
@@ -211,12 +211,19 @@ class Store {
                 $params[':search'] = '%' . $search . '%';
                 $countParams[':search'] = '%' . $search . '%';
             }
-            if (!empty($category)) {
+            if (is_array($categories) && !empty($categories)) {
                 $sqlJoins .= " JOIN category_items ci ON p.product_id = ci.product_id
                     JOIN categories c ON ci.category_id = c.category_id ";
-                $sqlWhere .= " AND c.name ILIKE :category ";
-                $params[':category'] = $category;
-                $countParams[':category'] = $category;
+
+                $categoryPlaceholders = [];
+                foreach ($categories as $index => $cat) {
+                    $key = ':category_' . $index;
+                    $categoryPlaceholders[] = $key;
+                    $params[$key] = $cat;
+                    $countParams[$key] = $cat;
+                }
+                
+                $sqlWhere .= " AND c.name IN (" . implode(',', $categoryPlaceholders) . ") ";
             }
             if ($minPrice !== null && is_numeric($minPrice)) {
                 $sqlWhere .= " AND p.price >= :min_price";
@@ -244,9 +251,7 @@ class Store {
             $sql .= " ORDER BY p.created_at DESC LIMIT :limit OFFSET :offset";
             $stmt = $this->db->prepare($sql);
             foreach ($params as $key => $value) {
-                if ($key !== ':limit' && $key !== ':offset') {
-                    $stmt->bindValue($key, $value);
-                }
+                $stmt->bindValue($key, $value);
             }
             $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
             $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);

@@ -36,7 +36,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const sliderMaxValue = window.MAX_PRODUCT_PRICE || parseInt(minRange.max, 10);
   const sliderStep = parseInt(minRange.step, 10);
   let currentPage = 1;
-  let currentCategory = "";
+  let currentCategories = [];
   let debounceTimer;
 
   function fetchAndRenderProducts() {
@@ -53,11 +53,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const params = new URLSearchParams();
     params.append("id", storeId);
     params.append("search", searchTerm);
-    params.append("category", currentCategory);
     params.append("min", minPrice);
     params.append("max", maxPrice);
     params.append("page", currentPage);
     params.append("limit", limit);
+
+    if (currentCategories.length > 0) {
+      currentCategories.forEach((category) => {
+        params.append("category[]", category);
+      });
+    }
 
     const newUrl = `${window.location.pathname}?${params.toString()}`;
     window.history.pushState({ path: newUrl }, "", newUrl);
@@ -67,11 +72,11 @@ document.addEventListener("DOMContentLoaded", () => {
       const xhttp = new XMLHttpRequest();
 
       // Define a callback function
-      xhttp.onload = function() {
+      xhttp.onload = function () {
         if (xhttp.status === 200) {
           try {
             const result = JSON.parse(xhttp.responseText);
-            
+
             if (result.success) {
               renderProducts(result.products.products);
               renderPagination(result.products.pagination);
@@ -89,7 +94,7 @@ document.addEventListener("DOMContentLoaded", () => {
       };
 
       // Handle errors
-      xhttp.onerror = function() {
+      xhttp.onerror = function () {
         console.error("Fetch error:", xhttp.statusText);
         showEmptyState("Gagal terhubung ke server. Coba lagi nanti.");
       };
@@ -324,7 +329,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function resetCategory() {
-    currentCategory = "";
+    currentCategories = [];
     currentPage = 1;
     updateActiveCategoryButton();
     fetchAndRenderProducts();
@@ -333,10 +338,19 @@ document.addEventListener("DOMContentLoaded", () => {
   function updateActiveCategoryButton() {
     const allCategoryBtns = categoryContainer.querySelectorAll(".category-btn");
     allCategoryBtns.forEach((btn) => {
-      btn.classList.remove("active");
-      if (btn.dataset.category === currentCategory) {
-        // data-category
-        btn.classList.add("active");
+      const category = btn.dataset.category;
+      if (category === "") {
+        if (currentCategories.length === 0) {
+          btn.classList.add("active");
+        } else {
+          btn.classList.remove("active");
+        }
+      } else {
+        if (currentCategories.includes(category)) {
+          btn.classList.add("active");
+        } else {
+          btn.classList.remove("active");
+        }
       }
     });
   }
@@ -348,7 +362,7 @@ document.addEventListener("DOMContentLoaded", () => {
     maxInput.value = params.get("max") || sliderMaxValue;
     searchInput.value = params.get("search") || "";
     currentPage = parseInt(params.get("page") || 1, 10);
-    currentCategory = params.get("category") || "";
+    currentCategories = params.getAll("category[]") || [];
 
     const validLimits = ["4", "8", "12", "20"];
     const urlLimit = params.get("limit");
@@ -408,7 +422,21 @@ document.addEventListener("DOMContentLoaded", () => {
     categoryContainer.addEventListener("click", (e) => {
       const target = e.target;
       if (target.classList.contains("category-btn")) {
-        currentCategory = target.dataset.category;
+        const category = target.dataset.category;
+
+        if (category === "") {
+          currentCategories = [];
+        } else {
+          const index = currentCategories.indexOf(category);
+          if (index > -1) {
+            // category found
+            currentCategories.splice(index, 1);
+          } else {
+            currentCategories.push(category);
+          }
+        }
+
+        currentPage = 1;
         updateActiveCategoryButton();
         debounce(fetchAndRenderProducts);
       }

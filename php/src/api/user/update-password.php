@@ -82,6 +82,7 @@ try {
     $result = $userModel->updatePassword($buyerId, $newPassword);
 
     if ($result['success']) {
+        session_regenerate_id(true);
         sendResponse(200, ['success' => true, 'message' => $result['message']]);
     } else {
         sendResponse(500, ['success' => false, 'message' => $result['message']]);

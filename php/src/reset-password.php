@@ -79,6 +79,7 @@ $user = getCurrentUser();
             </div>
         </div>
     </div>
+    <div id="toast-container"></div>
 </html>
 
 <?php

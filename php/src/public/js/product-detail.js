@@ -1,6 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
   const cartForm = document.getElementById("add-to-cart-form");
-  const messageEl = document.getElementById("cart-message");
+  const btnAddToCart = document.getElementById("add-to-cart-btn");
 
   const quantityControl = document.querySelector(".quantity-control-detail");
   const quantityInput = document.getElementById("quantity-form-input");
@@ -41,6 +41,20 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  function showToast(message, type = "success") {
+    const container = document.getElementById("toast-container");
+
+    const toast = document.createElement("div");
+    toast.classList.add("toast", type);
+    toast.textContent = message;
+
+    container.appendChild(toast);
+
+    setTimeout(() => {
+      toast.remove();
+    }, 4000);
+  }
+
   if (cartForm) {
     cartForm.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -52,14 +66,16 @@ document.addEventListener("DOMContentLoaded", () => {
       };
 
       if (isNaN(data.quantity) || data.quantity <= 0) {
-        messageEl.textContent = "Jumlah harus minimal 1.";
-        messageEl.className = "error";
+        // messageEl.textContent = "Jumlah harus minimal 1.";
+        // messageEl.className = "error";
+        showToast("Jumlah harus minimal 1.", "error");
         return;
       }
 
       if (data.quantity > maxStock) {
-        messageEl.textContent = `Jumlah melebihi stok (Maks: ${maxStock}).`;
-        messageEl.className = "error";
+        // messageEl.textContent = `Jumlah melebihi stok (Maks: ${maxStock}).`;
+        // messageEl.className = "error";
+        showToast(`Jumlah melebihi stok (Maks: ${maxStock}).`, "error");
         return;
       }
 
@@ -67,41 +83,57 @@ document.addEventListener("DOMContentLoaded", () => {
       // messageEl.className = "success";
 
       try {
+        btnAddToCart.disabled = true;
+        btnAddToCart.classList.add("loading");
         // Create an XMLHttpRequest object
         const xhttp = new XMLHttpRequest();
 
         // Define a callback function
         xhttp.onload = function () {
-          if (xhttp.status === 200) {
+          btnAddToCart.disabled = false;
+          btnAddToCart.classList.remove("loading");
+          if (xhttp.status >= 200 && xhttp.status < 300) {
             try {
               const result = JSON.parse(xhttp.responseText);
 
               if (result.success) {
-                messageEl.textContent = "Produk berhasil ditambahkan!";
-                messageEl.className = "success";
+                // messageEl.textContent = "Produk berhasil ditambahkan!";
+                // messageEl.className = "success";
+                showToast("Produk berhasil ditambahkan!", "success");
 
                 if (window.updateCartBadge) {
                   window.updateCartBadge();
                 }
               } else {
-                messageEl.textContent = result.message || "Gagal menambahkan produk.";
-                messageEl.className = "error";
+                // messageEl.textContent =
+                //   result.message || "Gagal menambahkan produk.";
+                // messageEl.className = "error";
+                showToast(
+                  result.message || "Gagal menambahkan produk.",
+                  "error"
+                );
               }
             } catch (parseError) {
-              console.error("Parse error:", parseError);
-              messageEl.textContent = "Terjadi kesalahan saat memproses response.";
-              messageEl.className = "error";
+              //   console.error("Parse error:", parseError);
+              //   messageEl.textContent =
+              //     "Terjadi kesalahan saat memproses response.";
+              //   messageEl.className = "error";
+              showToast("Terjadi kesalahan saat memproses response.", "error");
             }
           } else {
-            messageEl.textContent = "Gagal menambahkan produk.";
-            messageEl.className = "error";
+            // messageEl.textContent = "Gagal menambahkan produk.";
+            // messageEl.className = "error";
+            showToast("Gagal menambahkan produk.", "error");
           }
         };
 
         // Handle errors
         xhttp.onerror = function () {
-          messageEl.textContent = "Tidak dapat terhubung ke server.";
-          messageEl.className = "error";
+          // messageEl.textContent = "Tidak dapat terhubung ke server.";
+          // messageEl.className = "error";
+          btnAddToCart.disabled = false;
+          btnAddToCart.classList.remove("loading");
+          showToast("Tidak dapat terhubung ke server.", "error");
         };
 
         // Send request
@@ -110,8 +142,11 @@ document.addEventListener("DOMContentLoaded", () => {
         xhttp.setRequestHeader("Accept", "application/json");
         xhttp.send(JSON.stringify(data));
       } catch (error) {
-        messageEl.textContent = "Tidak dapat terhubung ke server.";
-        messageEl.className = "error";
+        // messageEl.textContent = "Tidak dapat terhubung ke server.";
+        // messageEl.className = "error";
+        btnAddToCart.disabled = false;
+        btnAddToCart.classList.remove("loading");
+        showToast("Tidak dapat terhubung ke server.", "error");
       }
     });
   }

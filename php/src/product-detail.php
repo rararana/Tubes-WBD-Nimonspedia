@@ -101,12 +101,13 @@ require_once __DIR__ . '/components/header.php';
                             </div>
                             
                             <div class="action-buttons">
-                                <button type="submit" class="btn-primary" id="add-to-cart-btn">
-                                    <span>🛒</span> Tambah ke Keranjang
-                                </button>
+                            <button type="submit" class="btn btn-primary" id="add-to-cart-btn">
+                                <span class="btn-text">🛒 Tambah ke Keranjang</span>
+                                <span class="loading-spinner"></span>
+                            </button>
                             </div>
                         </form>
-                        <div id="cart-message"></div>
+                        <!-- <div id="cart-message"></div> -->
                     
                     <?php elseif (!$isAuthenticated): ?>
                         <div class="quantity-control-detail">
@@ -119,12 +120,17 @@ require_once __DIR__ . '/components/header.php';
                     <?php endif; ?>
 
                 <?php else: ?>
-                    <button class="btn-disabled" disabled>Stok Habis</button>
+                    <div class="action-buttons">
+                        <button type="submit" class="btn-disabled" id="add-to-cart-btn">
+                            <span>🛒</span> Tambah ke Keranjang
+                        </button>
+                    </div>
                 <?php endif; ?>
             </div>
             
         </div>
     </div>
+    <div id="toast-container"></div>
 </html>
 
 <?php
