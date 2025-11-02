@@ -1485,7 +1485,7 @@ class ProductManager {
             xhttp.onload = function() {
                 console.log('Categories response status:', xhttp.status);
                 
-                if (xhttp.status === 200) {
+                if (xhttp.status >= 200 && xhttp.status < 300) {
                     try {
                         const data = JSON.parse(xhttp.responseText);
                         console.log('Categories data:', data);
@@ -1561,7 +1561,7 @@ class ProductManager {
             xhttp.onload = () => {
                 this.hideLoading();
                 
-                if (xhttp.status === 200) {
+                if (xhttp.status >= 200 && xhttp.status < 300) {
                     try {
                         const result = JSON.parse(xhttp.responseText);
                         
@@ -1657,7 +1657,7 @@ class ProductManager {
             xhttp.onload = () => {
                 this.hideLoading();
                 
-                if (xhttp.status === 200) {
+                if (xhttp.status >= 200 && xhttp.status < 300) {
                     try {
                         const result = JSON.parse(xhttp.responseText);
                         console.log('Filter search result:', result);
@@ -1857,13 +1857,16 @@ class ProductManager {
     }
 
     async handleFormSubmit() {
+        console.log('handleFormSubmit started');
         try {
             // Validate form before proceeding
             if (!this.validateForm()) {
+                console.log('Form validation failed');
                 this.showMessage('Mohon perbaiki kesalahan pada form', 'error');
                 return;
             }
 
+            console.log('Form validation passed');
             // Set loading state
             this.setSubmitButtonLoading(true);
 
@@ -1872,7 +1875,9 @@ class ProductManager {
             
             if (hasFile || !this.currentEditId) {
                 // Use FormData for new products or when updating with new file
+                console.log('About to call getFormDataForUpload()');
                 const formData = this.getFormDataForUpload();
+                console.log('getFormDataForUpload() completed successfully');
                 
                 if (this.currentEditId) {
                     formData.append('_method', 'PUT'); // Indicate this is an update
@@ -1891,23 +1896,36 @@ class ProductManager {
                     // Reset button state
                     this.setSubmitButtonLoading(false);
 
-                    if (xhttp.status === 200) {
+                    if (xhttp.status >= 200 && xhttp.status < 300) {
                         try {
                             const result = JSON.parse(xhttp.responseText);
+                            console.log('Parsed result:', result);
                             
                             if (result.success) {
+                                console.log('FormData Success path: showing success message');
                                 this.showMessage(result.message, 'success');
-                                this.hideForm();
-                                this.loadProducts();
+                                
+                                try {
+                                    console.log('FormData Success path: hiding form');
+                                    this.hideForm();
+                                    console.log('FormData Success path: loading products');
+                                    this.loadProducts();
+                                    console.log('FormData Success path: completed');
+                                } catch (successError) {
+                                    console.error('Error in success callbacks:', successError);
+                                }
                             } else {
+                                console.log('FormData Error path: showing error message');
                                 this.showMessage(result.message, 'error');
                             }
                         } catch (parseError) {
                             console.error('JSON Parse Error:', parseError);
                             console.error('Response was not valid JSON:', xhttp.responseText);
-                            this.showMessage('Server mengembalikan response yang tidak valid. Cek console untuk detail.', 'error');
                         }
                     } else {
+                        console.error('HTTP Status is not 200:', xhttp.status);
+                        console.error('Status Text:', xhttp.statusText);
+                        console.error('Response Text:', xhttp.responseText);
                         this.showMessage('Terjadi kesalahan saat menyimpan produk', 'error');
                     }
                 };
@@ -1938,15 +1956,27 @@ class ProductManager {
                     // Reset button state
                     this.setSubmitButtonLoading(false);
 
-                    if (xhttp.status === 200) {
+                    if (xhttp.status >= 200 && xhttp.status < 300) {
                         try {
                             const result = JSON.parse(xhttp.responseText);
+                            console.log('Parsed result:', result);
                             
                             if (result.success) {
+                                console.log('JSON Success path: showing success message');
                                 this.showMessage(result.message, 'success');
-                                this.hideForm();
-                                this.loadProducts();
+                                
+                                try {
+                                    console.log('JSON Success path: hiding form');
+                                    this.hideForm();
+                                    console.log('JSON Success path: loading products');
+                                    this.loadProducts();
+                                    console.log('JSON Success path: completed');
+                                } catch (successError) {
+                                    console.error('Error in success callbacks:', successError);
+                                    // Don't show error message here as success message already shown
+                                }
                             } else {
+                                console.log('JSON Error path: showing error message');
                                 this.showMessage(result.message, 'error');
                             }
                         } catch (parseError) {
@@ -1955,6 +1985,9 @@ class ProductManager {
                             this.showMessage('Server mengembalikan response yang tidak valid. Cek console untuk detail.', 'error');
                         }
                     } else {
+                        console.error('HTTP Status is not 200 (JSON path):', xhttp.status);
+                        console.error('Status Text:', xhttp.statusText);
+                        console.error('Response Text:', xhttp.responseText);
                         this.showMessage('Terjadi kesalahan saat menyimpan produk', 'error');
                     }
                 };
@@ -1971,17 +2004,19 @@ class ProductManager {
                 xhttp.setRequestHeader('Content-Type', 'application/json');
                 xhttp.send(JSON.stringify(jsonData));
             }
-            } else {
-                this.showMessage(result.message, 'error');
-            }
         } catch (error) {
-            console.error('Error submitting form:', error);
+            console.error('MAIN CATCH BLOCK - Error submitting form:', error);
+            console.error('Error stack:', error.stack);
+            console.error('Error message:', error.message);
             this.showMessage('Terjadi kesalahan saat menyimpan produk', 'error');
             this.setSubmitButtonLoading(false);
         }
     }
 
     getFormDataForUpload() {
+        console.log('getFormDataForUpload started');
+        console.log('Quill instance:', this.quill);
+        
         const categorySelect = document.getElementById('categories');
         const selectedCategories = Array.from(categorySelect.selectedOptions)
             .map(option => parseInt(option.value))
@@ -1994,7 +2029,16 @@ class ProductManager {
         const formData = new FormData();
         
         formData.append('product_name', document.getElementById('product_name').value.trim());
-        formData.append('description', this.quill.root.innerHTML);
+        
+        // Safe access to quill
+        if (this.quill && typeof this.quill.getText === 'function') {
+            formData.append('description', this.quill.getText().trim());
+            console.log('Description from quill:', this.quill.getText().trim());
+        } else {
+            console.error('Quill instance not available or getText method missing');
+            formData.append('description', '');
+        }
+        
         formData.append('price', parseInt(document.getElementById('price').value));
         formData.append('stock', parseInt(document.getElementById('stock').value));
         formData.append('categories', JSON.stringify(selectedCategories));
@@ -2014,6 +2058,9 @@ class ProductManager {
     }
 
     async getFormData() {
+        console.log('getFormData started');
+        console.log('Quill instance:', this.quill);
+        
         const categorySelect = document.getElementById('categories');
         const selectedCategories = Array.from(categorySelect.selectedOptions)
             .map(option => parseInt(option.value))
@@ -2024,12 +2071,14 @@ class ProductManager {
 
         const formData = {
             product_name: document.getElementById('product_name').value.trim(),
-            description: this.quill.root.innerHTML,
+            description: this.quill && typeof this.quill.getText === 'function' ? this.quill.getText().trim() : '',
             price: parseInt(document.getElementById('price').value),
             stock: parseInt(document.getElementById('stock').value),
             main_image_path: this.currentImagePath, // Use current image path if no new image
             categories: selectedCategories
         };
+        
+        console.log('Form data prepared:', formData);
 
         // Handle image file if present
         if (imageFile) {
@@ -2093,7 +2142,7 @@ class ProductManager {
 
             // Define a callback function
             xhttp.onload = () => {
-                if (xhttp.status === 200) {
+                if (xhttp.status >= 200 && xhttp.status < 300) {
                     try {
                         const result = JSON.parse(xhttp.responseText);
                         
@@ -2135,7 +2184,17 @@ class ProductManager {
 
     populateForm(product) {
         document.getElementById('product_name').value = product.product_name;
-        this.quill.root.innerHTML = product.description;
+        
+        // Set description - check if it contains HTML tags
+        const description = product.description;
+        if (description.includes('<p>') || description.includes('<br>')) {
+            // If contains HTML, set as HTML
+            this.quill.root.innerHTML = description;
+        } else {
+            // If plain text, set as text
+            this.quill.setText(description);
+        }
+        
         document.getElementById('price').value = product.price;
         document.getElementById('stock').value = product.stock;
         
@@ -2222,7 +2281,7 @@ class ProductManager {
                 // Reset current delete ID
                 this.currentDeleteId = null;
 
-                if (xhttp.status === 200) {
+                if (xhttp.status >= 200 && xhttp.status < 300) {
                     try {
                         const result = JSON.parse(xhttp.responseText);
                         console.log('Parsed delete result:', result);
