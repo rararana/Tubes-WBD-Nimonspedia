@@ -38,7 +38,6 @@
   margin: 0 auto;
   padding: 0 20px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
   min-height: 70px;
   position: relative;
@@ -69,13 +68,14 @@
 
 .nav-links {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
   flex-wrap: wrap;
+  margin-left: auto;
 }
 
 .nav-link {
-  padding: 8px 12px;
+  padding: 8px 10px;
   color: var(--text-secondary);
   text-decoration: none;
   border-radius: 6px;
@@ -127,12 +127,6 @@
   display: none;
 }
 
-.nav-auth {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
 .btn-login {
   color: var(--c-primary);
   border: 1px solid var(--c-primary);
@@ -176,13 +170,13 @@
   background-color: #dc2626;
 }
 
-.nav-user-info {
+.nav-actions-group {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  margin-left: auto;
   padding-left: 12px;
   border-left: 1px solid var(--border-color);
-  margin-left: 8px;
 }
 
 .nav-user-name {
@@ -213,6 +207,7 @@
   border: 1px solid var(--c-accent);
   cursor: pointer;
   font-weight: 500;
+  padding: 8px;
 }
 .btn-topup:hover {
   background-color: var(--c-light-bg);
