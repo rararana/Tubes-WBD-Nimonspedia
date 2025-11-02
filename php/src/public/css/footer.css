@@ -2,7 +2,7 @@
    Footer
    ====================================== */
 .footer {
-  background-color: var(--dark-color);
+  background-color: var(--c-brand);
   color: var(--white);
   padding: 50px 20px 20px;
 }
@@ -12,22 +12,26 @@
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 40px;
   margin-bottom: 30px;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .footer-section h4 {
   font-size: 18px;
   font-weight: 600;
   margin-bottom: 16px;
+  color: var(--white);
 }
 
 .footer-section p {
-  color: var(--gray-color);
+  color: var(--light-gray);
   line-height: 1.6;
 }
 
 .footer-section a {
   display: block;
-  color: var(--gray-color);
+  color: var(--light-gray);
   text-decoration: none;
   margin-bottom: 8px;
   transition: color 0.3s ease;
@@ -41,5 +45,13 @@
   padding-top: 20px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   text-align: center;
-  color: var(--gray-color);
+  color: var(--light-gray);
+}
+
+.brand-text {
+  font-family: "BauhausRegular", sans-serif;
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--white);
+  letter-spacing: 1.5px;
 }
