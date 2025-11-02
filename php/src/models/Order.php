@@ -711,9 +711,9 @@ class Order
 
             // Add order amount to seller's store balance
             $updateStoreBalanceQuery = "
-                UPDATE users
+                UPDATE stores
                 SET balance = balance + :total_price
-                WHERE users.user_id = (SELECT user_id FROM stores WHERE store_id = :store_id)
+                WHERE store_id = :store_id
             ";
 
             $stmt = $this->db->prepare($updateStoreBalanceQuery);
