@@ -393,6 +393,24 @@ $user = getCurrentUser();
     flex: 1;
 }
 
+.product-stock.low-stock {
+    color: #e74c3c;
+    font-weight: bold;
+    background: rgba(231, 76, 60, 0.1);
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(231, 76, 60, 0.3);
+}
+
+.product-card.low-stock {
+    border: 2px solid #e74c3c;
+    background: rgba(231, 76, 60, 0.05);
+}
+
+.product-card.low-stock .product-name {
+    color: #c0392b;
+}
+
 .product-actions {
     display: flex;
     gap: 8px;
@@ -1832,8 +1850,13 @@ class ProductManager {
             imageHtml = '<div class="no-image">Tidak ada gambar</div>';
         }
 
+        // Check if stock is low (less than 10)
+        const isLowStock = product.stock < 10;
+        const lowStockClass = isLowStock ? ' low-stock' : '';
+        const stockClass = isLowStock ? ' low-stock' : '';
+
         return `
-            <div class="product-card" data-product-id="${product.product_id}">
+            <div class="product-card${lowStockClass}" data-product-id="${product.product_id}">
                 <div class="product-image">
                     ${imageHtml}
                 </div>
@@ -1842,7 +1865,7 @@ class ProductManager {
                     <div class="product-description">${this.escapeHtml(truncatedDesc)}</div>
                     ${this.renderCategories(product.categories)}
                     <div class="product-price">Rp ${this.formatPrice(product.price)}</div>
-                    <div class="product-stock">Stok: ${product.stock}</div>
+                    <div class="product-stock${stockClass}">Stok: ${product.stock}${isLowStock ? ' (Stok Rendah)' : ''}</div>
                     <div class="product-actions">
                         <button class="btn-edit" onclick="productManager.editProduct(${product.product_id})">
                             Edit
