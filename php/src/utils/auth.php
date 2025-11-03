@@ -76,7 +76,6 @@ function requireAuth() {
  */
 function requireRole($role) {
     if (!isAuthenticated()) {
-        // Check if headers already sent
         if (headers_sent()) {
             require_once __DIR__ . '/../components/unauthorized.php';
             exit();
@@ -86,13 +85,47 @@ function requireRole($role) {
     }
     
     if ($_SESSION['role'] !== $role) {
-        // Check if headers already sent
+        $userRole = $_SESSION['role'] ?? 'BUYER';
+        $redirectUrl = $userRole === 'SELLER' ? '/seller-dashboard.php' : '/product-discovery.php';
+        
         if (headers_sent()) {
             $_GET['required_role'] = $role;
             require_once __DIR__ . '/../components/unauthorized.php';
             exit();
         }
-        header('Location: /');
+        
+        echo '<!DOCTYPE html>
+<html>
+<head>
+    <title>Akses Ditolak</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; margin-top: 100px; background: #f8f9fa; }
+        .error-container { max-width: 500px; margin: 0 auto; padding: 30px; background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .error-message { color: #e74c3c; font-size: 18px; margin-bottom: 20px; }
+        .countdown { font-size: 24px; font-weight: bold; color: #3498db; }
+        h2 { color: #2c3e50; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <div class="error-container">
+        <h2>Akses Ditolak</h2>
+        <p class="error-message">Anda tidak memiliki akses ke halaman ini.</p>
+        <p>Anda akan diarahkan kembali dalam <span class="countdown" id="countdown">5</span> detik...</p>
+    </div>
+    <script>
+        let count = 5;
+        const countdownElement = document.getElementById("countdown");
+        const interval = setInterval(() => {
+            count--;
+            countdownElement.textContent = count;
+            if (count <= 0) {
+                clearInterval(interval);
+                window.location.href = "' . $redirectUrl . '";
+            }
+        }, 1000);
+    </script>
+</body>
+</html>';
         exit();
     }
 }

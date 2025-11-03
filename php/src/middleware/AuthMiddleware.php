@@ -46,13 +46,62 @@ class AuthMiddleware {
         self::requireAuth();
         
         if ($_SESSION['role'] !== $role) {
-            http_response_code(403);
-            echo json_encode([
-                'success' => false,
-                'message' => 'Akses ditolak'
-            ]);
-            exit();
+            self::redirectToHomePage();
         }
+    }
+    
+    public static function requireSellerAccess() {
+        self::requireAuth();
+        
+        if ($_SESSION['role'] !== 'SELLER') {
+            self::redirectToHomePage();
+        }
+    }
+    
+    public static function requireBuyerAccess() {
+        self::requireAuth();
+        
+        if ($_SESSION['role'] !== 'BUYER') {
+            self::redirectToHomePage();
+        }
+    }
+    
+    public static function redirectToHomePage() {
+        $userRole = $_SESSION['role'] ?? 'BUYER';
+        $redirectUrl = $userRole === 'SELLER' ? '/seller-dashboard.php' : '/product-discovery.php';
+        
+        echo '<!DOCTYPE html>
+<html>
+<head>
+    <title>Akses Ditolak</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; margin-top: 100px; }
+        .error-container { max-width: 500px; margin: 0 auto; padding: 20px; }
+        .error-message { color: #e74c3c; font-size: 18px; margin-bottom: 20px; }
+        .countdown { font-size: 24px; font-weight: bold; color: #3498db; }
+    </style>
+</head>
+<body>
+    <div class="error-container">
+        <h2>Akses Ditolak</h2>
+        <p class="error-message">Anda tidak memiliki akses ke halaman ini.</p>
+        <p>Anda akan diarahkan kembali dalam <span class="countdown" id="countdown">5</span> detik...</p>
+    </div>
+    <script>
+        let count = 5;
+        const countdownElement = document.getElementById("countdown");
+        const interval = setInterval(() => {
+            count--;
+            countdownElement.textContent = count;
+            if (count <= 0) {
+                clearInterval(interval);
+                window.location.href = "' . $redirectUrl . '";
+            }
+        }, 1000);
+    </script>
+</body>
+</html>';
+        exit();
     }
     
     /**

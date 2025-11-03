@@ -6,7 +6,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 // Check authentication BEFORE including header
 require_once __DIR__ . '/utils/auth.php';
-requireRole('BUYER');
+requireAuth();
 
 // Now safe to set page variables and include header
 $pageTitle = 'Profile';

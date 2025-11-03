@@ -1,12 +1,16 @@
 <?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+require_once $_SERVER['DOCUMENT_ROOT'] . '/utils/auth.php';
+requireRole('SELLER');
+
 $pageTitle = 'Kelola Produk - Seller Dashboard';
 $pageCSS = ['dashboard', 'seller-product-management'];
 
 require_once $_SERVER['DOCUMENT_ROOT'] . '/components/header.php';
-require_once $_SERVER['DOCUMENT_ROOT'] . '/middleware/AuthMiddleware.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/components/navbar.php';
-
-AuthMiddleware::requireRole('SELLER');
 ?>
 
     <div class="main-content">
