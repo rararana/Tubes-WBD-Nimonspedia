@@ -108,7 +108,7 @@ require_once __DIR__ . '/components/header.php';
                                 <button type="button" class="quantity-btn-detail" id="quantity-decrement" disabled>−</button>
                                 <span id="quantity-value" class="quantity-value-detail">1</span>
                                 <button type="button" class="quantity-btn-detail" id="quantity-increment" <?= ($product['stock'] <= 1) ? 'disabled' : '' ?>>+</button>
-                                <span class="stock-info">Stok: <?= $product['stock'] ?></span>
+                                <span class="stock-info">Stok: <span class="num-info"> <?= $product['stock'] ?> </span> </span>
                             </div>
                             
                             <div class="action-buttons">

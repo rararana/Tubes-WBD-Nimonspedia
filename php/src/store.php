@@ -43,12 +43,10 @@ require_once __DIR__ . '/components/header.php';
             <div class="store-header-card">
                 <?php if (!empty($storeInfo['store_logo_path'])): ?>
                     <?php 
-                        // Normalize path - remove /public prefix if present (legacy data)
                         $logoPath = $storeInfo['store_logo_path'];
                         if (strpos($logoPath, '/public/') === 0) {
-                            $logoPath = substr($logoPath, 7); // Remove '/public'
+                            $logoPath = substr($logoPath, 7);
                         }
-                        // Ensure path starts with / for absolute web path
                         if (substr($logoPath, 0, 1) !== '/' && substr($logoPath, 0, 4) !== 'http') {
                             $logoPath = '/' . $logoPath;
                         }
@@ -97,17 +95,19 @@ require_once __DIR__ . '/components/header.php';
                 <div>
                     <div class="price-card">
                         <div class="price-header">
-                            <h3>Harga</h3>
+                            <h2 id="priceLabel">Harga</h2>
                             <span class="reset">Reset</span>
                         </div>
-                        <div class="range-container">
+                        <div class="range-container" aria-labelledby="priceLabel">
                             <div class="slider-track" id="track"></div>
-                            <input type="range" min="0" max="<?php echo $maxPrice; ?>" value="0" id="minRange" step="10000">
-                            <input type="range" min="0" max="<?php echo $maxPrice; ?>" value="<?php echo $maxPrice; ?>" id="maxRange" step="10000">
+                            <input type="range" min="0" max="<?php echo $maxPrice; ?>" value="0" id="minRange" step="10000" aria-label="Harga minimum">
+                            <input type="range" min="0" max="<?php echo $maxPrice; ?>" value="<?php echo $maxPrice; ?>" id="maxRange" step="10000" aria-label="Harga maksimum">
                         </div>
                         <div class="price-values">
+                            <label for="minInput" class="sr-only">Harga Minimum</label>
                             <input type="number" id="minInput" value="0" step="10000">
                             <span>-</span>
+                            <label for="maxInput" class="sr-only">Harga Maksimum</label>
                             <input type="number" id="maxInput" value="<?php echo $maxPrice; ?>" step="10000">
                         </div>
                     </div>

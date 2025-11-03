@@ -35,10 +35,12 @@ class Product {
         $limit = max(1, intval($options['limit'] ?? 12));
         $offset = ($page - 1) * $limit;
 
+        $storeId = $options['store_id'] ?? null;
+
         // Use Meilisearch if available and search query is provided
         if ($this->useMeilisearch && !empty($search)) {
             try {
-                return $this->searchWithMeilisearch($search, $categories, $minPrice, $maxPrice, $page, $limit, $offset);
+                return $this->searchWithMeilisearch($search, $categories, $minPrice, $maxPrice, $page, $limit, $offset, $storeId);
             } catch (Exception $e) {
                 error_log("Meilisearch search failed, falling back to PostgreSQL: " . $e->getMessage());
                 // Fall back to PostgreSQL search
@@ -46,17 +48,21 @@ class Product {
         }
 
         // Fallback to PostgreSQL search
-        return $this->searchWithPostgres($search, $categories, $minPrice, $maxPrice, $page, $limit, $offset);
+        return $this->searchWithPostgres($search, $categories, $minPrice, $maxPrice, $page, $limit, $offset, $storeId);
     }
 
     /**
      * Search using Meilisearch (fuzzy search with typo tolerance)
      */
-    private function searchWithMeilisearch($search, $categories, $minPrice, $maxPrice, $page, $limit, $offset) {
+    private function searchWithMeilisearch($search, $categories, $minPrice, $maxPrice, $page, $limit, $offset, $storeId = null) {
         try {
             // Prepare filters for Meilisearch
             $filters = [];
-            
+
+            if ($storeId !== null) {
+                $filters['store_id'] = (int)$storeId;
+            }
+
             if ($minPrice !== null && is_numeric($minPrice)) {
                 $filters['min_price'] = (float)$minPrice;
             }
@@ -101,8 +107,14 @@ class Product {
                     WHERE p.product_id IN ($placeholders)
                     AND p.deleted_at IS NULL";
 
+            $params = $productIds;
+            if ($storeId !== null) {
+                $sql .= " AND p.store_id = ?";
+                $params[] = $storeId;
+            }
+
             $stmt = $this->db->prepare($sql);
-            $stmt->execute($productIds);
+            $stmt->execute($params);
             $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             // Reorder products to match Meilisearch ranking
@@ -143,12 +155,18 @@ class Product {
     /**
      * Search using PostgreSQL (fallback method)
      */
-    private function searchWithPostgres($search, $categories, $minPrice, $maxPrice, $page, $limit, $offset) {
+    private function searchWithPostgres($search, $categories, $minPrice, $maxPrice, $page, $limit, $offset, $storeId = null) {
         try {
             $params = [];
             $countParams = [];
             $sqlJoins = "";
             $sqlWhere = " WHERE p.deleted_at IS NULL";
+
+            if ($storeId !== null) {
+                $sqlWhere .= " AND p.store_id = :store_id";
+                $params[':store_id'] = $storeId;
+                $countParams[':store_id'] = $storeId;
+            }
             
             if (!empty($search)) {
                 $sqlWhere .= " AND p.product_name ILIKE :search";
