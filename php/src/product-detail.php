@@ -39,7 +39,9 @@ require_once __DIR__ . '/components/header.php';
 <html>
     <div class="detail-container">
         <div class="detail-image-gallery">
-            <img src="<?= htmlspecialchars($product['main_image_path'] ?? 'https://placehold.co/600x400/e0e0e0/777?text=Gambar') ?>" class="product-image" alt="<?= htmlspecialchars($product["product_name"]) ?>" />
+            <img src="<?= htmlspecialchars($product['main_image_path'] ?? 'https://placehold.co/600x400/e0e0e0/777?text=Gambar') ?>" 
+            class="product-image" alt="<?= htmlspecialchars($product["product_name"]) ?>" width="500" 
+            height="500"/>
         </div>
 
         <div class="detail-info-panel">
@@ -69,12 +71,10 @@ require_once __DIR__ . '/components/header.php';
                 <div class="detail-seller-card">
                     <?php if ($product['store_logo_path']) : ?>
                         <?php 
-                            // Normalize path - remove /public prefix if present (legacy data)
                             $logoPath = $product['store_logo_path'];
                             if (strpos($logoPath, '/public/') === 0) {
-                                $logoPath = substr($logoPath, 7); // Remove '/public'
+                                $logoPath = substr($logoPath, 7);
                             }
-                            // Ensure path starts with / for absolute web path
                             if (substr($logoPath, 0, 1) !== '/' && substr($logoPath, 0, 4) !== 'http') {
                                 $logoPath = '/' . $logoPath;
                             }
@@ -122,10 +122,10 @@ require_once __DIR__ . '/components/header.php';
                     
                     <?php elseif (!$isAuthenticated): ?>
                         <div class="quantity-control-detail">
-                            <span class="stock-info">Stok: <?= $product['stock'] ?></span>
+                            <span class="stock-info">Stok: <span class="num-info" ><?= $product['stock'] ?></span></span>
                         </div>
                         <div class="action-buttons">
-                            <a href="/login.php" class="btn-primary full-width">Login untuk Menambahkan ke Keranjang</a>
+                            <a href="/login.php" class="btn-primary">Login untuk Menambahkan ke Keranjang</a>
                         </div>
 
                     <?php endif; ?>
