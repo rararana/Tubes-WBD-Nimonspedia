@@ -341,7 +341,7 @@
 }
 
 .toast.success {
-  background-color: var(--c-primary-hover);
+  background-color: var(--c-accent);
 }
 
 .toast.error {
