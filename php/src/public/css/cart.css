@@ -46,6 +46,7 @@
   --c-light-bg-tint: #f6f8ef;
   --white: #ffffff;
   --border-color: #e5e7eb;
+  --dark-border-color: rgb(204, 205, 209);
   --text-primary: #1f2937;
   --text-secondary: #6b7281;
   --light-gray: #f3f4f6;
@@ -78,7 +79,7 @@
 
 main {
   padding: 2rem 0;
-  background-color: var(--light-gray);
+  background-color: var(--border-color);
   min-height: calc(100vh - 200px);
   font-family: "OpenSauce Sans", sans-serif;
   color: var(--text-primary);
