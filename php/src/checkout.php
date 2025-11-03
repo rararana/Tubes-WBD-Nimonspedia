@@ -54,7 +54,7 @@ $user = getCurrentUser();
 
                 <!-- Order Items -->
                 <div class="checkout-section">
-                    <h2>🛍️ Ringkasan Pesanan</h2>
+                    <h2>Ringkasan Pesanan</h2>
                     <div id="order-items">
                         <!-- Order items will be loaded here -->
                     </div>
@@ -80,14 +80,14 @@ $user = getCurrentUser();
                         <strong id="balance-after" class="text-success">Rp <?= number_format($user['balance'], 0, ',', '.') ?></strong>
                     </div>
                     <div id="insufficient-balance-warning" class="balance-warning" style="display: none;">
-                        ⚠️ Saldo tidak mencukupi!
+                        Saldo tidak mencukupi!
                         <button class="btn-topup-link" id="openTopupModal">Top-up Balance</button>
                     </div>
                 </div>
 
                 <!-- Order Summary -->
                 <div class="summary-card">
-                    <h3>📋 Ringkasan Pembayaran</h3>
+                    <h3>Ringkasan Pembayaran</h3>
                     <div id="store-summaries">
                         <!-- Store summaries will be loaded here -->
                     </div>
@@ -105,7 +105,6 @@ $user = getCurrentUser();
         </div>
 
         <div id="empty-checkout" class="empty-checkout" style="display: none;">
-            <div class="empty-icon">🛒</div>
             <h2>Tidak Ada Item untuk Checkout</h2>
             <p>Silakan tambahkan produk ke keranjang terlebih dahulu</p>
             <a href="/cart.php" class="btn-back-cart">Kembali ke Keranjang</a>
