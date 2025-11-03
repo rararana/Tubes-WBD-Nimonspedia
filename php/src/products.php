@@ -113,11 +113,49 @@ $user = getCurrentUser();
 
                 <div class="form-group">
                     <label for="categories">Kategori Produk</label>
-                    <select id="categories" name="categories" class="form-input">
-                        <option value="">Pilih kategori (opsional)</option>
-                    </select>
+                    <div class="category-selection-container">
+                        <div class="selected-categories-preview" id="selectedCategoriesPreview">
+                            <span class="preview-text">Belum ada kategori dipilih</span>
+                        </div>
+                        <button type="button" class="category-selector-btn" id="categorySelectionBtn">
+                            <span>Pilih Kategori</span>
+                            <i class="fas fa-plus-circle"></i>
+                        </button>
+                        
+                        <!-- Category Selection Modal -->
+                        <div class="category-modal" id="categoryModal">
+                            <div class="category-modal-content">
+                                <div class="category-modal-header">
+                                    <h3>Pilih Kategori Produk</h3>
+                                    <button type="button" class="close-modal" id="closeCategoryModal">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                                
+                                <div class="category-search-section">
+                                    <div class="search-box">
+                                        <i class="fas fa-search"></i>
+                                        <input type="text" id="categorySearchInput" placeholder="Cari kategori...">
+                                    </div>
+                                </div>
+                                
+                                <div class="category-grid" id="categoryGrid">
+                                    <!-- Categories will be loaded here -->
+                                </div>
+                                
+                                <div class="category-modal-footer">
+                                    <button type="button" class="btn btn-secondary" id="clearAllCategories">
+                                        Hapus Semua
+                                    </button>
+                                    <button type="button" class="btn btn-primary" id="confirmCategorySelection">
+                                        Selesai
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                     <div class="input-info">
-                        <small>Opsional: Pilih kategori untuk memudahkan pencarian</small>
+                        <small>Opsional: Pilih satu atau beberapa kategori untuk memudahkan pencarian</small>
                     </div>
                 </div>
 

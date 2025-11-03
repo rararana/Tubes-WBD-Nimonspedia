@@ -2,11 +2,21 @@ class StoreManager {
   constructor() {
     this.apiBase = "/api/stores/stores.php";
     this.isEditing = false;
+    this.quill = null;
     this.init();
   }
 
   init() {
     this.bindEvents();
+    this.waitForQuill();
+  }
+
+  waitForQuill() {
+    if (typeof Quill !== 'undefined') {
+      this.initQuillEditor();
+    } else {
+      setTimeout(() => this.waitForQuill(), 100);
+    }
   }
 
   bindEvents() {
@@ -30,6 +40,41 @@ class StoreManager {
     this.setupFileUpload();
   }
 
+  initQuillEditor() {
+    try {      
+      const editorElement = document.getElementById("storeDescriptionEditor");
+      if (!editorElement) {
+        return;
+      }
+
+      this.quill = new Quill("#storeDescriptionEditor", {
+        theme: "snow",
+        placeholder: "Masukkan deskripsi toko yang menarik...",
+        modules: {
+          toolbar: [
+            ["bold", "italic", "underline"],
+            [{ list: "ordered" }, { list: "bullet" }],
+            ["link"],
+            ["clean"],
+          ],
+        },
+      });
+
+      this.quill.on("selection-change", (range) => {
+        const editor = document.querySelector(".quill-editor");
+        if (editor) {
+          if (range) {
+            editor.classList.add("focused");
+          } else {
+            editor.classList.remove("focused");
+          }
+        }
+      });
+    } catch (error) {
+      console.error('Error initializing Quill editor:', error);
+    }
+  }
+
   toggleEditMode() {
     const storeInfo = document.getElementById("storeInfo");
     const storeForm = document.getElementById("storeForm");
@@ -40,6 +85,9 @@ class StoreManager {
       storeForm.style.display = "block";
       editBtn.textContent = "Batal Edit";
       this.isEditing = true;
+
+      // Populate Quill editor with existing description
+      this.populateQuillEditor();
     } else {
       this.cancelEdit();
     }
@@ -60,6 +108,11 @@ class StoreManager {
   }
 
   resetForm() {
+    // Reset Quill editor
+    if (this.quill) {
+      this.quill.setContents([]);
+    }
+
     // Reset file upload
     const fileInput = document.getElementById("store_logo");
     const preview = document.getElementById("logoPreview");
@@ -71,6 +124,22 @@ class StoreManager {
 
     // Clear errors
     this.clearAllErrors();
+  }
+
+  populateQuillEditor() {
+    // Get current store description from the display element
+    const displayElement = document.querySelector(".store-description-display");
+    if (displayElement && this.quill) {
+      const currentContent = displayElement.innerHTML.trim();
+      if (currentContent) {
+        // Set content as HTML
+        this.quill.root.innerHTML = currentContent;
+      } else {
+        this.quill.setContents([]);
+      }
+    } else if (!this.quill) {
+      console.warn('Quill editor not available for population');
+    }
   }
 
   setupFileUpload() {
@@ -157,7 +226,18 @@ class StoreManager {
       const formData = new FormData();
       formData.append("_method", "PUT"); // Add method override
       formData.append("store_name", document.getElementById("store_name").value.trim());
-      formData.append("store_description", document.getElementById("store_description").value.trim());
+      
+      // Get content from Quill editor or fallback
+      let storeDescription = '';
+      if (this.quill) {
+        storeDescription = this.quill.root.innerHTML.trim();
+      } else {
+        // Fallback
+        const displayElement = document.querySelector(".store-description-display");
+        storeDescription = displayElement ? displayElement.innerHTML : '';
+        console.warn('Using fallback for store description');
+      }
+      formData.append("store_description", storeDescription);
 
       const logoFile = document.getElementById("store_logo").files[0];
       if (logoFile) {
@@ -236,12 +316,24 @@ class StoreManager {
     }
 
     // Validate store description
-    const storeDescription = document.getElementById("store_description").value.trim();
-    if (storeDescription.length < 10) {
+    let storeDescriptionText = '';
+    let storeDescriptionHtml = '';
+    
+    if (this.quill) {
+      storeDescriptionText = this.quill.getText().trim();
+      storeDescriptionHtml = this.quill.root.innerHTML.trim();
+    } else {
+      // Fallback for when Quill is not loaded
+      console.warn('Quill not available, using fallback validation');
+      storeDescriptionText = 'Valid description'; // Allow validation to pass
+      storeDescriptionHtml = '<p>Default description</p>';
+    }
+    
+    if (storeDescriptionText.length < 10) {
       this.showError("store_description_error", "Deskripsi toko minimal 10 karakter");
       isValid = false;
-    } else if (storeDescription.length > 500) {
-      this.showError("store_description_error", "Deskripsi toko maksimal 500 karakter");
+    } else if (storeDescriptionText.length > 1000) {
+      this.showError("store_description_error", "Deskripsi toko maksimal 1000 karakter");
       isValid = false;
     }
 
