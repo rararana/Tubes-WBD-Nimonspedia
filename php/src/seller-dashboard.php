@@ -44,7 +44,7 @@ if ($store) {
         <!-- Store Information Section -->
         <div class="store-section">
             <div class="store-header">
-                <h2>🏪 Informasi Toko</h2>
+                <h2>Informasi Toko</h2>
                 <button id="editStoreBtn" class="btn btn-secondary">Edit Toko</button>
             </div>
             
@@ -54,7 +54,7 @@ if ($store) {
                         <div class="store-logo">
                             <?php if (!empty($store['store_logo_path'])): ?>
                                 <?php 
-                                    // Normalize path - remove /public prefix if present (legacy data)
+                                    // Normalize path
                                     $logoPath = $store['store_logo_path'];
                                     if (strpos($logoPath, '/public/') === 0) {
                                         $logoPath = substr($logoPath, 7); // Remove '/public'
@@ -76,8 +76,8 @@ if ($store) {
                             <h3><?= htmlspecialchars($store['store_name']) ?></h3>
                             <p class="store-description"><?= nl2br(htmlspecialchars($store['store_description'])) ?></p>
                             <div class="store-meta">
-                                <span class="store-balance">💰 Total Penjualan: Rp <?= number_format($store['balance'], 0, ',', '.') ?></span>
-                                <span class="store-created">📅 Dibuat: <?= date('d M Y', strtotime($store['created_at'])) ?></span>
+                                <span class="store-balance">Total Penjualan: Rp <?= number_format($store['balance'], 0, ',', '.') ?></span>
+                                <span class="store-created">Dibuat: <?= date('d M Y', strtotime($store['created_at'])) ?></span>
                             </div>
                         </div>
                     </div>
@@ -144,7 +144,7 @@ if ($store) {
 
         <div class="dashboard-stats">
             <div class="stat-card">
-                <div class="stat-icon">📦</div>
+                <svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 16h6"></path><path d="M19 13v6"></path><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"></path><path d="m7.5 4.27 9 5.15"></path><path d="m3.3 7 8.7 5 5.3-3.03"></path><path d="M12 22V12"></path></svg>
                 <div class="stat-info">
                     <h3>Total Produk</h3>
                     <p class="stat-value"><?= $totalProducts ?> produk</p>
@@ -152,7 +152,7 @@ if ($store) {
             </div>
             <a href="/order-management.php?status=waiting_approval" class="stat-card-link">
                 <div class="stat-card <?= $pendingOrders > 0 ? 'stat-card-highlight' : '' ?>">
-                    <div class="stat-icon">🛍️</div>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="M12 11h4"></path><path d="M12 16h4"></path><path d="M8 11h.01"></path><path d="M8 16h.01"></path></svg>
                     <div class="stat-info">
                         <h3>Pesanan Baru</h3>
                         <p class="stat-value"><?= $pendingOrders ?> pesanan</p>
@@ -163,7 +163,6 @@ if ($store) {
                 </div>
             </a>
             <div class="stat-card">
-                <div class="stat-icon">💰</div>
                 <div class="stat-info">
                     <h3>Total Penjualan</h3>
                     <p class="stat-value">Rp <?= $store ? number_format($store['balance'], 0, ',', '.') : '0' ?></p>
@@ -173,19 +172,19 @@ if ($store) {
 
         <div class="dashboard-content">
             <div class="dashboard-card">
-                <h2>📦 Produk</h2>
+                <h2>Produk</h2>
                 <p>Tambah, edit, dan kelola produk</p>
                 <a href="/products.php" class="btn btn-primary">Kelola Produk</a>
             </div>
 
             <div class="dashboard-card">
-                <h2>🛍️ Pesanan</h2>
+                <h2>Pesanan</h2>
                 <p>Lihat dan proses pesanan dari pembeli</p>
                 <a href="/order-management.php" class="btn btn-primary">Lihat Pesanan</a>
             </div>
 
             <div class="dashboard-card">
-                <h2>📊 Laporan Penjualan</h2>
+                <h2>Laporan Penjualan</h2>
                 <p>Analisis performa penjualan toko Anda</p>
                 <a href="/reports.php" class="btn btn-primary">Lihat Laporan</a>
             </div>

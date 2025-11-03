@@ -819,13 +819,25 @@ class ProductManager {
       imageHtml = '<div class="no-image">Tidak ada gambar</div>';
     }
 
-    // Check if stock is low (less than 10)
-    const isLowStock = product.stock < 10;
-    const lowStockClass = isLowStock ? " low-stock" : "";
-    const stockClass = isLowStock ? " low-stock" : "";
+    const isOutOfStock = product.stock === 0;
+    const isLowStock = product.stock > 0 && product.stock < 10;
+    
+    let cardClass = "";
+    let stockClass = "";
+    let stockText = `Stok: ${product.stock}`;
+    
+    if (isOutOfStock) {
+      cardClass = " out-of-stock";
+      stockClass = " out-of-stock";
+      stockText += " (Stok Habis)";
+    } else if (isLowStock) {
+      cardClass = " low-stock";
+      stockClass = " low-stock";
+      stockText += " (Stok Rendah)";
+    }
 
     return `
-            <div class="product-card${lowStockClass}" data-product-id="${product.product_id}">
+            <div class="product-card${cardClass}" data-product-id="${product.product_id}">
                 <div class="product-image">
                     ${imageHtml}
                 </div>
@@ -834,9 +846,7 @@ class ProductManager {
                     <div class="product-description">${this.escapeHtml(truncatedDesc)}</div>
                     ${this.renderCategories(product.categories)}
                     <div class="product-price">Rp ${this.formatPrice(product.price)}</div>
-                    <div class="product-stock${stockClass}">Stok: ${product.stock}${
-      isLowStock ? " (Stok Rendah)" : ""
-    }</div>
+                    <div class="product-stock${stockClass}">${stockText}</div>
                     <div class="product-actions">
                         <button class="btn-edit" onclick="productManager.editProduct(${product.product_id})">
                             Edit
