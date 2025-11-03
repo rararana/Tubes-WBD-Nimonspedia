@@ -14,14 +14,18 @@ document.addEventListener("DOMContentLoaded", () => {
   const limitSelect = document.getElementById("limit-select");
 
   const productContainer = document.getElementById("product-grid-container");
-  const categoryContainer = document.getElementById("category-filter-container");
+  const categoryContainer = document.getElementById(
+    "category-filter-container"
+  );
 
   const noProductsMessage = document.createElement("p");
   noProductsMessage.id = "no-products-message";
   noProductsMessage.textContent = "Tidak ada produk yang memenuhi kriteria.";
 
   if (!productContainer) {
-    console.error("Elemen kontainer '#product-grid-container' tidak ditemukan.");
+    console.error(
+      "Elemen kontainer '#product-grid-container' tidak ditemukan."
+    );
     return;
   }
 
@@ -74,7 +78,10 @@ document.addEventListener("DOMContentLoaded", () => {
               renderPagination(result.products.pagination);
 
               // Show search info badge if using Meilisearch
-              if (result.products.search_info && result.products.search_info.using_meilisearch) {
+              if (
+                result.products.search_info &&
+                result.products.search_info.using_meilisearch
+              ) {
                 showSearchInfo(result.products.search_info);
               } else {
                 hideSearchInfo();
@@ -145,9 +152,18 @@ document.addEventListener("DOMContentLoaded", () => {
           data-price="${product.price}" 
           data-name="${product.product_name}"
         >
-          <img src="${
-            product.main_image_path || "https://placehold.co/600x400/e0e0e0/777?text=Gambar"
-          }" onerror="this.src='https://placehold.co/600x400/e0e0e0/777?text=Error';"/>
+        <img 
+          src="${
+            product.main_image_path
+              ? `/api/products/thumbnail.php?path=${encodeURIComponent(
+                  product.main_image_path
+                )}&w=400`
+              : "https://placehold.co/600x400/e0e0e0/777?text=Gambar"
+          }" 
+          onerror="this.src='https://placehold.co/600x400/e0e0e0/777?text=Error';" 
+          loading="lazy" 
+          alt="${product.product_name}"
+        />
           <p>${product.product_name}</p>
           <h4>${formattedPrice}</h4>
           
@@ -197,11 +213,21 @@ document.addEventListener("DOMContentLoaded", () => {
     paginationLinks.insertAdjacentHTML("beforeend", prevLink);
 
     const range = 2;
-    for (let i = Math.max(1, current_page - range); i <= Math.min(total_pages, current_page + range); i++) {
+    for (
+      let i = Math.max(1, current_page - range);
+      i <= Math.min(total_pages, current_page + range);
+      i++
+    ) {
       if (i === current_page) {
-        paginationLinks.insertAdjacentHTML("beforeend", `<span class="active">${i}</span>`);
+        paginationLinks.insertAdjacentHTML(
+          "beforeend",
+          `<span class="active">${i}</span>`
+        );
       } else {
-        paginationLinks.insertAdjacentHTML("beforeend", `<a href="#" data-page="${i}">${i}</a>`);
+        paginationLinks.insertAdjacentHTML(
+          "beforeend",
+          `<a href="#" data-page="${i}">${i}</a>`
+        );
       }
     }
 
@@ -241,7 +267,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function clearProductGrid() {
     Array.from(productContainer.children).forEach((child) => {
-      if (child.tagName !== "H3" && child.id !== "no-products-message" && child.id !== "search-info-badge") {
+      if (
+        child.tagName !== "H3" &&
+        child.id !== "no-products-message" &&
+        child.id !== "search-info-badge"
+      ) {
         productContainer.removeChild(child);
       }
     });
@@ -264,7 +294,9 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    const timeText = searchInfo.processing_time_ms ? ` (${searchInfo.processing_time_ms}ms)` : "";
+    const timeText = searchInfo.processing_time_ms
+      ? ` (${searchInfo.processing_time_ms}ms)`
+      : "";
 
     badge.innerHTML = `
       <span class="badge-icon">⚡</span>
@@ -309,7 +341,8 @@ document.addEventListener("DOMContentLoaded", () => {
       else maxVal = minVal + minGap;
     }
     if (parseInt(minRange.value, 10) > parseInt(maxRange.value, 10) - minGap) {
-      if (event.target.id === "minRange") minRange.value = parseInt(maxRange.value, 10) - minGap;
+      if (event.target.id === "minRange")
+        minRange.value = parseInt(maxRange.value, 10) - minGap;
       else maxRange.value = parseInt(minRange.value, 10) + minGap;
     }
 

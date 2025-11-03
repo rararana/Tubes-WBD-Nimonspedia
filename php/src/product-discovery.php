@@ -55,13 +55,13 @@ require_once __DIR__ . '/components/header.php';
             <div>
                 <div class="price-card">
                     <div class="price-header">
-                        <h2>Harga</h2>
+                        <h2 id="priceLabel">Harga</h2>
                         <span class="reset">Reset</span>
                     </div>
-                    <div class="range-container">
+                    <div class="range-container" aria-labelledby="priceLabel">
                         <div class="slider-track" id="track"></div>
-                        <input type="range" min="0" max="<?php echo $maxPrice; ?>" value="0" id="minRange" step="10000">
-                        <input type="range" min="0" max="<?php echo $maxPrice; ?>" value="<?php echo $maxPrice; ?>" id="maxRange" step="10000">
+                        <input type="range" min="0" max="<?php echo $maxPrice; ?>" value="0" id="minRange" step="10000" aria-label="Harga minimum">
+                        <input type="range" min="0" max="<?php echo $maxPrice; ?>" value="<?php echo $maxPrice; ?>" id="maxRange" step="10000" aria-label="Harga maksimum">
                     </div>
                     <div class="price-values">
                         <label for="minInput" class="sr-only">Harga Minimum</label>
