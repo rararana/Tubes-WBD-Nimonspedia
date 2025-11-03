@@ -14,6 +14,12 @@ $pageCSS = ['dashboard', 'seller-dashboard'];
 
 require_once $_SERVER['DOCUMENT_ROOT'] . '/config/config.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/components/header.php';
+?>
+
+<link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+<script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+
+<?php
 require_once $_SERVER['DOCUMENT_ROOT'] . '/models/Store.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/models/Product.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/models/Order.php';
@@ -74,7 +80,7 @@ if ($store) {
                         </div>
                         <div class="store-details">
                             <h3><?= htmlspecialchars($store['store_name']) ?></h3>
-                            <p class="store-description"><?= nl2br(htmlspecialchars($store['store_description'])) ?></p>
+                            <div class="store-description-display"><?= $store['store_description'] ?></div>
                             <div class="store-meta">
                                 <span class="store-balance">Total Penjualan: Rp <?= number_format($store['balance'], 0, ',', '.') ?></span>
                                 <span class="store-created">Dibuat: <?= date('d M Y', strtotime($store['created_at'])) ?></span>
@@ -103,10 +109,9 @@ if ($store) {
 
                     <div class="form-group">
                         <label for="store_description">Deskripsi Toko *</label>
-                        <textarea id="store_description" name="store_description" class="form-input" required 
-                                  rows="4" maxlength="500"><?= $store ? htmlspecialchars($store['store_description']) : '' ?></textarea>
+                        <div id="storeDescriptionEditor" class="quill-editor"></div>
                         <div class="input-info">
-                            <small>Ceritakan tentang toko Anda (maksimal 500 karakter)</small>
+                            <small>Ceritakan tentang toko Anda dengan format yang menarik</small>
                         </div>
                         <div class="error-message" id="store_description_error"></div>
                     </div>
