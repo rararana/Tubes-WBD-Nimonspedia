@@ -68,15 +68,14 @@ document.addEventListener("DOMContentLoaded", () => {
       const xhttp = new XMLHttpRequest();
 
       // Define a callback function
-      xhttp.onload = function () {
+      xhttp.onload = async function () {
         if (xhttp.status === 200) {
           try {
             const result = JSON.parse(xhttp.responseText);
 
             if (result.success) {
-              renderProducts(result.products.products);
+              await renderProducts(result.products.products);
               renderPagination(result.products.pagination);
-
               // Show search info badge if using Meilisearch
               if (
                 result.products.search_info &&
@@ -119,15 +118,14 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function renderProducts(products) {
-    clearProductGrid();
-
+  async function renderProducts(products) {
     if (!Array.isArray(products) || products.length === 0) {
       showEmptyState("Tidak ada produk yang memenuhi kriteria.");
       return;
     }
 
-    noProductsMessage.classList.add("hidden");
+    const imageLoadPromises = [];
+    let allCardsHTML = "";
 
     products.forEach((product) => {
       const stockClass = product.stock <= 0 ? "no-stock" : "";
@@ -138,14 +136,28 @@ document.addEventListener("DOMContentLoaded", () => {
       }).format(product.price);
       const storeLogo = product.store_logo_path
         ? `<img 
-             src="${product.store_logo_path}" 
-             alt="${product.store_name} logo" 
-             class="store-logo"
-             onerror="this.outerHTML = '<div class=\\'store-logo-placeholder\\'></div>';"
-           >`
+            src="${product.store_logo_path}" 
+            alt="${product.store_name} logo" 
+            class="store-logo"
+            onerror="this.outerHTML = '<div class=\\'store-logo-placeholder\\'></div>';"
+          >`
         : `<div class="store-logo-placeholder"></div>`;
+      const imageUrl = product.main_image_path
+        ? `/api/products/thumbnail.php?path=${encodeURIComponent(
+            product.main_image_path
+          )}&w=400`
+        : "https://placehold.co/600x400/e0e0e0/777?text=Gambar";
 
-      const cardHTML = `
+      imageLoadPromises.push(
+        new Promise((resolve) => {
+          const img = new Image();
+          img.src = imageUrl;
+          img.onload = () => resolve();
+          img.onerror = () => resolve();
+        })
+      );
+
+      allCardsHTML += `
         <a 
           href="/product-detail.php?id=${product.product_id}" 
           class="card ${stockClass}" 
@@ -153,13 +165,7 @@ document.addEventListener("DOMContentLoaded", () => {
           data-name="${product.product_name}"
         >
         <img 
-          src="${
-            product.main_image_path
-              ? `/api/products/thumbnail.php?path=${encodeURIComponent(
-                  product.main_image_path
-                )}&w=400`
-              : "https://placehold.co/600x400/e0e0e0/777?text=Gambar"
-          }" 
+          src="${imageUrl}" 
           onerror="this.src='https://placehold.co/600x400/e0e0e0/777?text=Error';" 
           loading="lazy" 
           alt="${product.product_name}"
@@ -167,17 +173,22 @@ document.addEventListener("DOMContentLoaded", () => {
           <p>${product.product_name}</p>
           <h4>${formattedPrice}</h4>
           
-                    <div 
+          <div 
             class="store-info link" 
             data-store-id="${product.store_id}"
           >
             ${storeLogo}
             <p>${product.store_name}</p>
           </div>
-                  </a>
+        </a>
       `;
-      productContainer.insertAdjacentHTML("beforeend", cardHTML);
     });
+
+    await Promise.all(imageLoadPromises);
+
+    clearProductGrid();
+    noProductsMessage.classList.add("hidden");
+    productContainer.insertAdjacentHTML("beforeend", allCardsHTML);
   }
 
   function renderPagination(pagination) {
