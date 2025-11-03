@@ -10,6 +10,9 @@ class ProductManager {
     this.currentSearchTerm = "";
     this.currentCategoryFilter = "";
     this.currentSortBy = "";
+    this.selectedCategories = new Set();
+    this.allCategories = [];
+    this.categoryDropdownOpen = false;
     this.init();
   }
 
@@ -57,6 +60,9 @@ class ProductManager {
     document.getElementById("refreshProducts").addEventListener("click", () => {
       this.loadProducts();
     });
+
+    // Multiple Category Selector Events
+    this.bindCategoryEvents();
 
     // Search products with debounce
     document.getElementById("searchProducts").addEventListener("input", (e) => {
@@ -107,6 +113,53 @@ class ProductManager {
 
     // File upload events
     this.bindFileUploadEvents();
+  }
+
+  bindCategoryEvents() {
+    const selectionBtn = document.getElementById('categorySelectionBtn');
+    const modal = document.getElementById('categoryModal');
+    const closeModal = document.getElementById('closeCategoryModal');
+    const confirmBtn = document.getElementById('confirmCategorySelection');
+    const clearAllBtn = document.getElementById('clearAllCategories');
+    const searchInput = document.getElementById('categorySearchInput');
+
+    // Open modal
+    selectionBtn.addEventListener('click', () => {
+      this.openCategoryModal();
+    });
+
+    // Close modal
+    closeModal.addEventListener('click', () => {
+      this.closeCategoryModal();
+    });
+
+    // Confirm selection
+    confirmBtn.addEventListener('click', () => {
+      this.closeCategoryModal();
+    });
+
+    // Clear all categories
+    clearAllBtn.addEventListener('click', () => {
+      this.clearSelectedCategories();
+      this.renderCategoryGrid();
+    });
+
+    // Search categories
+    searchInput.addEventListener('input', (e) => {
+      this.filterCategoriesInModal(e.target.value);
+    });
+
+    // Close modal when clicking outside
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        this.closeCategoryModal();
+      }
+    });
+
+    // Prevent modal close when clicking inside content
+    modal.querySelector('.category-modal-content').addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
   }
 
   bindValidationEvents() {
@@ -466,7 +519,7 @@ class ProductManager {
       const xhttp = new XMLHttpRequest();
 
       // Define a callback function
-      xhttp.onload = function () {
+      xhttp.onload = () => {
         console.log("Categories response status:", xhttp.status);
 
         if (xhttp.status >= 200 && xhttp.status < 300) {
@@ -475,34 +528,26 @@ class ProductManager {
             console.log("Categories data:", data);
 
             if (data.success) {
-              // Populate form category select
-              const categorySelect = document.getElementById("categories");
-              while (categorySelect.children.length > 1) {
-                categorySelect.removeChild(categorySelect.lastChild);
-              }
+              // Store categories for use
+              this.allCategories = data.categories;
 
-              // Populate filter category select
+              // Populate filter category select (keep existing functionality)
               const categoryFilter = document.getElementById("categoryFilter");
               while (categoryFilter.children.length > 1) {
                 categoryFilter.removeChild(categoryFilter.lastChild);
               }
 
-              // Add category options to both dropdowns
+              // Add category options to filter dropdown
               data.categories.forEach((category) => {
-                console.log("Adding category:", category);
-
-                // For form select
-                const formOption = document.createElement("option");
-                formOption.value = category.category_id;
-                formOption.textContent = category.name;
-                categorySelect.appendChild(formOption);
-
-                // For filter select
                 const filterOption = document.createElement("option");
                 filterOption.value = category.category_id;
                 filterOption.textContent = category.name;
                 categoryFilter.appendChild(filterOption);
               });
+
+              // Populate multi-select categories
+              this.renderCategoryGrid();
+              this.updateCategoryPreview();
 
               console.log("Categories loaded successfully:", data.categories.length);
             } else {
@@ -525,6 +570,131 @@ class ProductManager {
     } catch (error) {
       console.error("Error loading categories:", error);
     }
+  }
+
+  renderCategoryGrid() {
+    const container = document.getElementById('categoryGrid');
+    container.innerHTML = '';
+
+    if (this.allCategories.length === 0) {
+      container.innerHTML = '<div class="no-categories-message">Tidak ada kategori tersedia</div>';
+      return;
+    }
+
+    this.allCategories.forEach(category => {
+      const item = document.createElement('div');
+      item.className = 'category-item';
+      item.dataset.categoryId = category.category_id;
+      
+      if (this.selectedCategories.has(parseInt(category.category_id))) {
+        item.classList.add('selected');
+      }
+
+      item.innerHTML = `
+        <div class="category-name">${this.escapeHtml(category.name)}</div>
+      `;
+
+      item.addEventListener('click', () => {
+        this.toggleCategorySelection(parseInt(category.category_id));
+      });
+
+      container.appendChild(item);
+    });
+  }
+
+  filterCategoriesInModal(searchTerm) {
+    const items = document.querySelectorAll('.category-item');
+    const term = searchTerm.toLowerCase();
+
+    let visibleCount = 0;
+    items.forEach(item => {
+      const name = item.querySelector('.category-name').textContent.toLowerCase();
+      const matches = name.includes(term);
+      item.style.display = matches ? 'block' : 'none';
+      if (matches) visibleCount++;
+    });
+
+    // Show "no results" message if no categories match
+    const container = document.getElementById('categoryGrid');
+    let noResultsDiv = container.querySelector('.no-categories-message');
+    
+    if (visibleCount === 0 && searchTerm.trim() !== '') {
+      if (!noResultsDiv) {
+        noResultsDiv = document.createElement('div');
+        noResultsDiv.className = 'no-categories-message';
+        container.appendChild(noResultsDiv);
+      }
+      noResultsDiv.textContent = `Tidak ada kategori yang cocok dengan "${searchTerm}"`;
+      noResultsDiv.style.display = 'block';
+    } else if (noResultsDiv) {
+      noResultsDiv.style.display = 'none';
+    }
+  }
+
+  openCategoryModal() {
+    const modal = document.getElementById('categoryModal');
+    modal.classList.add('active');
+    
+    // Reset search
+    document.getElementById('categorySearchInput').value = '';
+    this.filterCategoriesInModal('');
+    
+    // Focus search input
+    setTimeout(() => {
+      document.getElementById('categorySearchInput').focus();
+    }, 100);
+  }
+
+  closeCategoryModal() {
+    const modal = document.getElementById('categoryModal');
+    modal.classList.remove('active');
+    this.updateCategoryPreview();
+  }
+
+  toggleCategorySelection(categoryId) {
+    if (this.selectedCategories.has(categoryId)) {
+      this.selectedCategories.delete(categoryId);
+    } else {
+      this.selectedCategories.add(categoryId);
+    }
+
+    this.renderCategoryGrid(); // Re-render to update selection state
+  }
+
+  removeCategoryFromPreview(categoryId) {
+    this.selectedCategories.delete(categoryId);
+    this.updateCategoryPreview();
+    this.renderCategoryGrid();
+  }
+
+  updateCategoryPreview() {
+    const preview = document.getElementById('selectedCategoriesPreview');
+    
+    if (this.selectedCategories.size === 0) {
+      preview.innerHTML = '<span class="preview-text">Belum ada kategori dipilih</span>';
+      return;
+    }
+
+    const selectedCategoryData = this.allCategories.filter(cat => 
+      this.selectedCategories.has(parseInt(cat.category_id))
+    );
+
+    const tags = selectedCategoryData.map(category => `
+      <div class="category-tag">
+        <span>${this.escapeHtml(category.name)}</span>
+        <button type="button" class="remove-tag" onclick="productManager.removeCategoryFromPreview(${category.category_id})">
+          ×
+        </button>
+      </div>
+    `).join('');
+
+    preview.innerHTML = tags;
+  }
+
+  clearSelectedCategories() {
+    this.selectedCategories.clear();
+    this.updateCategoryPreview();
+    this.renderCategoryGrid();
   }
 
   loadProducts() {
@@ -1021,10 +1191,7 @@ class ProductManager {
     console.log("getFormDataForUpload started");
     console.log("Quill instance:", this.quill);
 
-    const categorySelect = document.getElementById("categories");
-    const selectedCategories = Array.from(categorySelect.selectedOptions)
-      .map((option) => parseInt(option.value))
-      .filter((value) => !isNaN(value));
+    const selectedCategories = Array.from(this.selectedCategories);
 
     const fileInput = document.getElementById("main_image");
     const imageFile = fileInput.files[0];
@@ -1065,10 +1232,7 @@ class ProductManager {
     console.log("getFormData started");
     console.log("Quill instance:", this.quill);
 
-    const categorySelect = document.getElementById("categories");
-    const selectedCategories = Array.from(categorySelect.selectedOptions)
-      .map((option) => parseInt(option.value))
-      .filter((value) => !isNaN(value));
+    const selectedCategories = Array.from(this.selectedCategories);
 
     const fileInput = document.getElementById("main_image");
     const imageFile = fileInput.files[0];
@@ -1227,18 +1391,14 @@ class ProductManager {
     }
 
     // Set selected categories
-    const categorySelect = document.getElementById("categories");
-    Array.from(categorySelect.options).forEach((option) => {
-      option.selected = false;
-    });
+    this.clearSelectedCategories();
 
     if (product.categories && Array.isArray(product.categories)) {
       product.categories.forEach((category) => {
-        const option = categorySelect.querySelector(`option[value="${category.category_id}"]`);
-        if (option) {
-          option.selected = true;
-        }
+        this.selectedCategories.add(parseInt(category.category_id));
       });
+      this.updateCategoryPreview();
+      this.renderCategoryGrid();
     }
 
     // Update submit button state after populating form
@@ -1345,10 +1505,7 @@ class ProductManager {
     this.currentImagePath = null;
 
     // Clear category selections
-    const categorySelect = document.getElementById("categories");
-    Array.from(categorySelect.options).forEach((option) => {
-      option.selected = false;
-    });
+    this.clearSelectedCategories();
 
     // Clear validation states
     this.clearAllErrors();
