@@ -105,9 +105,9 @@ docker-compose ps
 
 Anda harus melihat 3 services running:
 
-- `Nimonspedia-php` (PHP application)
-- `Nimonspedia-db` (PostgreSQL database)
-- `Nimonspedia-meilisearch` (MeiliSearch engine)
+- `nimon-php` (PHP application)
+- `nimon-db` (PostgreSQL database)
+- `nimon-meilisearch` (MeiliSearch engine)
 
 ### 5. Initialize Database
 
@@ -118,7 +118,7 @@ Database akan otomatis di-initialize dengan schema dan seed data saat pertama ka
 Untuk mengisi MeiliSearch index dengan data produk:
 
 ```bash
-docker exec Nimonspedia-php php /var/www/html/src/utils/sync-meilisearch.php
+docker exec nimon-php php /var/www/html/src/utils/sync-meilisearch.php
 ```
 
 ---
@@ -451,7 +451,7 @@ docker-compose up -d
 ### MeiliSearch Not Working
 
 ```bash
-docker exec Nimonspedia-php php /var/www/html/src/utils/sync-meilisearch.php
+docker exec nimon-php php /var/www/html/src/utils/sync-meilisearch.php
 ```
 
 ### Clear Docker Cache
