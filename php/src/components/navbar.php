@@ -4,13 +4,18 @@
 //     session_start();
 // }
 
-require_once $_SERVER['DOCUMENT_ROOT'] . '/models/Store.php';
 
 // Check authentication
 $isAuthenticated = isset($_SESSION['user_id']);
 $user = $isAuthenticated ? $_SESSION : null;
-$storeModel = new Store();
-$store = $storeModel->getStoreForOwner($user['user_id']);
+
+if ($isAuthenticated){
+    if ($user['role'] === 'SELLER') {
+        require_once $_SERVER['DOCUMENT_ROOT'] . '/models/Store.php';
+        $storeModel = new Store();
+        $store = $storeModel->getStoreForOwner($user['user_id']);
+    }
+}
 $currentPage = basename($_SERVER['PHP_SELF']);
 
 // Helper function to escape HTML
