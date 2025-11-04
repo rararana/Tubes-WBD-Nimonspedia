@@ -68,7 +68,20 @@ class HtmlSanitizer
         }
         
         $purifier = self::getPurifier();
-        return $purifier->purify($html);
+        
+        // Suppress warnings during purification as well
+        $originalErrorHandler = set_error_handler(function() { return true; });
+        try {
+            $result = $purifier->purify($html);
+        } finally {
+            if ($originalErrorHandler !== null) {
+                set_error_handler($originalErrorHandler);
+            } else {
+                restore_error_handler();
+            }
+        }
+        
+        return $result;
     }
 
     /**
