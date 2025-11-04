@@ -16,27 +16,39 @@ class HtmlSanitizer
         if (self::$purifier === null) {
             require_once __DIR__ . '/../../vendor/autoload.php';
             
-            $config = HTMLPurifier_Config::createDefault();
+            // Completely suppress all warnings and notices during HTMLPurifier setup
+            $originalErrorHandler = set_error_handler(function() { return true; });
             
-            // Allow safe HTML tags for rich text
-            $config->set('HTML.Allowed', 'p,br,strong,b,em,i,u,ul,ol,li,h1,h2,h3,h4,h5,h6,a[href],blockquote,code,pre');
-            
-            // Allow safe attributes
-            $config->set('HTML.AllowedAttributes', 'a.href');
-            
-            // Set allowed schemes for links
-            $config->set('URI.AllowedSchemes', ['http' => true, 'https' => true, 'mailto' => true]);
-            
-            // Auto-paragraph conversion
-            $config->set('AutoFormat.AutoParagraph', true);
-            
-            // Remove empty paragraphs
-            $config->set('AutoFormat.RemoveEmpty', true);
-            
-            // Cache directory (optional, for better performance)
-            $config->set('Cache.SerializerPath', sys_get_temp_dir());
-            
-            self::$purifier = new HTMLPurifier($config);
+            try {
+                $config = HTMLPurifier_Config::createDefault();
+                
+                // Allow safe HTML tags for rich text (no images)
+                $config->set('HTML.Allowed', 'p,br,strong,b,em,i,u,ul,ol,li,h1,h2,h3,h4,h5,h6,a[href],blockquote,code,pre');
+                
+                // Allow safe attributes
+                $config->set('HTML.AllowedAttributes', 'a.href');
+                
+                // Set allowed schemes for links
+                $config->set('URI.AllowedSchemes', ['http' => true, 'https' => true, 'mailto' => true]);
+                
+                // Auto-paragraph conversion
+                $config->set('AutoFormat.AutoParagraph', true);
+                
+                // Remove empty paragraphs
+                $config->set('AutoFormat.RemoveEmpty', true);
+                
+                // Disable cache to avoid permission and configuration issues
+                $config->set('Cache.DefinitionImpl', null);
+                
+                self::$purifier = new HTMLPurifier($config);
+            } finally {
+                // Restore original error handler
+                if ($originalErrorHandler !== null) {
+                    set_error_handler($originalErrorHandler);
+                } else {
+                    restore_error_handler();
+                }
+            }
         }
         
         return self::$purifier;
