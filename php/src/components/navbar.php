@@ -10,7 +10,8 @@ $user = $isAuthenticated ? $_SESSION : null;
 $currentPage = basename($_SERVER['PHP_SELF']);
 
 // Helper function to escape HTML
-function escapeHtml($text) {
+function escapeHtml($text)
+{
     return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
 }
 ?>
@@ -33,17 +34,12 @@ function escapeHtml($text) {
         </button>
         
         <div class="nav-links" id="navMenu">
-            <!-- <a href="/" class="nav-link <?= $currentPage === 'index.php' ? 'active' : '' ?>">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-                <span>Beranda</span>
-            </a> -->
-            
             <?php if (!$isAuthenticated): ?>
                 <a href="/product-discovery.php" class="nav-link <?= $currentPage === 'product-discovery.php' ? 'active' : '' ?>">
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"></path><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></svg>
                     <span>Produk</span>
                 </a>
-            <?php endif; ?>    
+            <?php endif; ?>    
             
             <?php if ($isAuthenticated): ?>
                 <?php if ($user['role'] === 'BUYER'): ?>
@@ -86,7 +82,7 @@ function escapeHtml($text) {
                         <span class="nav-balance">
                             Saldo: <strong id="navbar-balance">Rp <?= number_format($user['balance'] ?? 0, 0, ',', '.') ?></strong>
                         </span>
-                        <button id="openTopupModal" class="nav-link btn-topup">
+                        <button id="openTopupModal" class="nav-link btn-topup" aria-label="Tambah Saldo">
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
                         </button>
                     <?php else: ?>
@@ -96,7 +92,7 @@ function escapeHtml($text) {
                         </a>
                     <?php endif; ?>
                     
-                    <a href="/api/auth/logout.php" class="nav-link btn-logout" onclick="return confirm('Apakah Anda yakin ingin keluar?')">
+                    <a href="#" id="openLogoutModal" class="nav-link btn-logout">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
                         <span>Keluar</span>
                     </a>
@@ -110,30 +106,44 @@ function escapeHtml($text) {
                         <span>Daftar</span>
                     </a>
                 <?php endif; ?>
-        </div>
+            </div>
     </div>
 </nav>
 
 <?php if ($isAuthenticated && $user['role'] === 'BUYER'): ?>
-<div id="topupOverlay" class="modal-overlay"></div>
-<div id="topupModal" class="modal">
-    <div class="modal-header">
-        <h2>Tambah Saldo</h2>
-        <button id="closeTopupModal" class="modal-close">&times;</button>
-    </div>
-    <div class="modal-body">
-        <form id="topupForm">
-            <div class="form-group">
-                <label for="topupAmount">Jumlah Top-up (Rp)</label>
-                <input type="number" id="topupAmount" name="amount" min="10000" step="1000" placeholder="Minimal Rp 10.000" required>
-            </div>
-            <button type="submit" class="btn-submit">Konfirmasi</button>
-            <div id="topupMessage" class="modal-message"></div>
-        </form>
-    </div>
+<div id="topup-modal" class="modal">
+    <div class="modal-content">
+        <h3>Tambah Saldo</h3>
+        <form id="topupForm">
+            <div class="form-group">
+                <label for="topupAmount">Jumlah Top-up (Rp)</label>
+                <input type="number" id="topupAmount" name="amount" min="10000" step="1000" placeholder="Minimal Rp 10.000" required>
+            </div>
+            <div id="topupMessage" class="modal-message"></div>
+            
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" id="closeTopupModal">Batal</button>
+                <button type="submit" class="btn-confirm">Konfirmasi</button>
+            </div>
+        </form>
+    </div>
 </div>
 <script src="/public/js/balance.js"></script>
 <?php endif; ?>
+
+<?php if ($isAuthenticated): ?>
+<div id="logout-modal" class="modal">
+    <div class="modal-content">
+        <h3>Konfirmasi Keluar</h3>
+        <p>Apakah Anda yakin ingin keluar dari akun Anda?</p>
+        <div class="modal-actions">
+            <button type="button" class="btn-cancel" id="cancelLogout">Batal</button>
+            <a href="/api/auth/logout.php" class="btn-confirm btn-danger">Ya, Keluar</a>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -157,6 +167,48 @@ document.addEventListener('DOMContentLoaded', function() {
         navToggle.addEventListener('click', function() {
             const isActive = navMenu.classList.toggle('active');
             navToggle.innerHTML = isActive ? closeIconSvg : menuIconSvg;
+        });
+    }
+
+    const openTopupModalBtn = document.getElementById('openTopupModal');
+    const topupModal = document.getElementById('topup-modal');
+    const closeTopupModalBtn = document.getElementById('closeTopupModal');
+
+    if (openTopupModalBtn && topupModal && closeTopupModalBtn) {
+        openTopupModalBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            topupModal.classList.add('active');
+        });
+
+        closeTopupModalBtn.addEventListener('click', function() {
+            topupModal.classList.remove('active');
+        });
+        
+        topupModal.addEventListener('click', function(e) {
+            if (e.target === topupModal) {
+                topupModal.classList.remove('active');
+            }
+        });
+    }
+
+    const openLogoutModalBtn = document.getElementById('openLogoutModal');
+    const logoutModal = document.getElementById('logout-modal');
+    const cancelLogoutBtn = document.getElementById('cancelLogout');
+
+    if (openLogoutModalBtn && logoutModal && cancelLogoutBtn) {
+        openLogoutModalBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            logoutModal.classList.add('active');
+        });
+
+        cancelLogoutBtn.addEventListener('click', function() {
+            logoutModal.classList.remove('active');
+        });
+        
+        logoutModal.addEventListener('click', function(e) {
+            if (e.target === logoutModal) {
+                logoutModal.classList.remove('active');
+            }
         });
     }
 });

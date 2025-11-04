@@ -13,13 +13,12 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
-require_once __DIR__ . '/../../models/Store.php';
+require_once __DIR__ . '/../../models/Product.php';
 
-// Cek semua file sudah loaded
-if (!class_exists('Database') || !class_exists('Store')) {
+if (!class_exists('Database') || !class_exists('Product')) {
     send_json(500, [
         'success' => false,
-        'message' => 'Server configuration error: one of Database or Store.'
+        'message' => 'Server configuration error: one of Database or Product.'
     ]);
 }
 
@@ -43,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 
 // Create product instance
 try {
-    $storeModel = new Store();
+    $productModel = new Product();
 } catch (Exception $e) {
     send_json(500, [
         'success' => false,
@@ -53,6 +52,7 @@ try {
 
 try {
     $options = [
+        'store_id' => $_GET['id'] ?? null, 
         'search' => $_GET['search'] ?? null,
         'category' => $_GET['category'] ?? [],
         'min_price' => $_GET['min'] ??  null,
@@ -61,9 +61,8 @@ try {
         'limit' => $_GET['limit'] ?? 12
     ];
 
-    $storeId = $_GET['id'] ?? null;
-
-    $products = $storeModel->getAllProductsByStoreId($storeId, $options);
+    $products = $productModel->getAllProducts($options); 
+    
     send_json(200, [
         'success' => true,
         'products' => $products

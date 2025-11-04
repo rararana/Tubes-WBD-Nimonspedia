@@ -21,12 +21,21 @@ document.addEventListener("DOMContentLoaded", () => {
   let formToSubmit = null;
 
   document.querySelectorAll(".toggle-password").forEach((toggle) => {
+    toggle.innerHTML = '<i class="fas fa-eye"></i>';
     toggle.addEventListener("click", () => {
       const input = toggle.previousElementSibling;
+      const icon = toggle.querySelector("i");
       const type =
         input.getAttribute("type") === "password" ? "text" : "password";
+
       input.setAttribute("type", type);
-      toggle.textContent = type === "password" ? "👁️" : "🙈";
+      if (type === "password") {
+        icon.classList.remove("fa-eye-slash");
+        icon.classList.add("fa-eye");
+      } else {
+        icon.classList.remove("fa-eye");
+        icon.classList.add("fa-eye-slash");
+      }
     });
   });
 

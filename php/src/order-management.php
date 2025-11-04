@@ -30,22 +30,25 @@ $user = getCurrentUser();
         <div class="dashboard-card">
             <div class="filter-section">
                 <div class="filter-row">
-                    <div class="search-group">
-                        <input type="text" id="searchInput" placeholder="Cari berdasarkan Order ID atau nama pembeli..." class="search-input">
-                        <button id="searchBtn" class="btn btn-secondary">Cari</button>
-                        <button id="clearSearchBtn" class="btn btn-outline" style="display: none;">Clear</button>
-                    </div>
-                    <div class="filter-group">
-                        <select id="statusFilter" class="filter-select">
-                            <option value="">Semua Status</option>
-                            <option value="waiting_approval">Menunggu Persetujuan</option>
-                            <option value="approved">Disetujui</option>
-                            <option value="on_delivery">Sedang Dikirim</option>
-                            <option value="received">Selesai</option>
-                            <option value="rejected">Ditolak</option>
-                        </select>
-                        <button id="refreshBtn" class="btn btn-secondary">Refresh</button>
-                    </div>
+                <div class="search-group">
+                    <label for="searchInput" class="visually-hidden">Cari Pesanan</label>
+                    <input type="text" id="searchInput" placeholder="Cari berdasarkan Order ID atau nama pembeli..." class="search-input">
+                    <button id="searchBtn" class="btn btn-secondary">Cari</button>
+                    <button id="clearSearchBtn" class="btn btn-outline" style="display: none;">Clear</button>
+                </div>
+
+                <div class="filter-group">
+                    <label for="statusFilter" class="visually-hidden">Filter Status Pesanan</label>
+                    <select id="statusFilter" class="filter-select">
+                    <option value="">Semua Status</option>
+                    <option value="waiting_approval">Menunggu Persetujuan</option>
+                    <option value="approved">Disetujui</option>
+                    <option value="on_delivery">Sedang Dikirim</option>
+                    <option value="received">Selesai</option>
+                    <option value="rejected">Ditolak</option>
+                    </select>
+                    <button id="refreshBtn" class="btn btn-secondary">Refresh</button>
+                </div>
                 </div>
             </div>
         </div>

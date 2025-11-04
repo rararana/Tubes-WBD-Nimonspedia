@@ -3,12 +3,16 @@ FROM php:8.3-apache
 ENV TZ=Asia/Jakarta
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        tzdata \
-        libpq-dev \
-        unzip git \
+       tzdata \
+       libpq-dev \
+       unzip git \
+       libpng-dev \
+       libjpeg-dev \
+       libwebp-dev \
     && rm -rf /var/lib/apt/lists/*
 
-RUN docker-php-ext-install pdo pdo_pgsql
+RUN docker-php-ext-configure gd --with-jpeg --with-webp
+RUN docker-php-ext-install pdo pdo_pgsql gd
 
 # Install Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer

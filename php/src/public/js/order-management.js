@@ -13,10 +13,18 @@ class OrderManager {
 
   init() {
     // Bind event listeners
-    document.getElementById("searchBtn").addEventListener("click", () => this.handleSearch());
-    document.getElementById("clearSearchBtn").addEventListener("click", () => this.clearSearch());
-    document.getElementById("statusFilter").addEventListener("change", () => this.handleFilter());
-    document.getElementById("refreshBtn").addEventListener("click", () => this.loadOrders());
+    document
+      .getElementById("searchBtn")
+      .addEventListener("click", () => this.handleSearch());
+    document
+      .getElementById("clearSearchBtn")
+      .addEventListener("click", () => this.clearSearch());
+    document
+      .getElementById("statusFilter")
+      .addEventListener("change", () => this.handleFilter());
+    document
+      .getElementById("refreshBtn")
+      .addEventListener("click", () => this.loadOrders());
 
     document.getElementById("searchInput").addEventListener("keypress", (e) => {
       if (e.key === "Enter") {
@@ -25,13 +33,19 @@ class OrderManager {
     });
 
     // Pagination event listeners
-    document.getElementById("itemsPerPage").addEventListener("change", () => this.handleItemsPerPageChange());
-    document.getElementById("pageJumpBtn").addEventListener("click", () => this.handlePageJump());
-    document.getElementById("pageJumpInput").addEventListener("keypress", (e) => {
-      if (e.key === "Enter") {
-        this.handlePageJump();
-      }
-    });
+    document
+      .getElementById("itemsPerPage")
+      .addEventListener("change", () => this.handleItemsPerPageChange());
+    document
+      .getElementById("pageJumpBtn")
+      .addEventListener("click", () => this.handlePageJump());
+    document
+      .getElementById("pageJumpInput")
+      .addEventListener("keypress", (e) => {
+        if (e.key === "Enter") {
+          this.handlePageJump();
+        }
+      });
 
     // Load initial data
     this.loadOrders();
@@ -120,7 +134,9 @@ class OrderManager {
     document.getElementById("emptyState").style.display = "none";
 
     const ordersList = document.getElementById("ordersList");
-    ordersList.innerHTML = orders.map((order) => this.renderOrderCard(order)).join("");
+    ordersList.innerHTML = orders
+      .map((order) => this.renderOrderCard(order))
+      .join("");
   }
 
   renderOrderCard(order) {
@@ -145,8 +161,12 @@ class OrderManager {
                         : '<div class="item-image" style="background: #f0f0f0; display: flex; align-items: center; justify-content: center; font-size: 12px;">No Image</div>'
                     }
                     <div>
-                        <div style="font-weight: 500;">${item.product_name}</div>
-                        <div style="color: #666; font-size: 12px;">Qty: ${item.quantity}</div>
+                        <div style="font-weight: 500;">${
+                          item.product_name
+                        }</div>
+                        <div style="color: #666; font-size: 12px;">Qty: ${
+                          item.quantity
+                        }</div>
                     </div>
                 </div>
                 <div class="item-price">
@@ -194,7 +214,9 @@ class OrderManager {
                             ${
                               order.order_items.length > 2
                                 ? `
-                                <div class="more-products">+${order.order_items.length - 2} produk lainnya</div>
+                                <div class="more-products">+${
+                                  order.order_items.length - 2
+                                } produk lainnya</div>
                             `
                                 : ""
                             }
@@ -217,7 +239,9 @@ class OrderManager {
                 }
                 
                 <div class="order-actions">
-                    <button class="btn btn-outline" onclick="orderManager.openDetailModal(${order.order_id})">
+                    <button class="btn btn-outline" onclick="orderManager.openDetailModal(${
+                      order.order_id
+                    })">
                         Lihat Detail
                     </button>
                     ${actions || ""}
@@ -259,7 +283,11 @@ class OrderManager {
       color: "#6c757d",
     });
 
-    if (order.status === "approved" || order.status === "on_delivery" || order.status === "received") {
+    if (
+      order.status === "approved" ||
+      order.status === "on_delivery" ||
+      order.status === "received"
+    ) {
       history.push({
         status: "Disetujui",
         date: order.confirmed_at || order.created_at,
@@ -299,10 +327,14 @@ class OrderManager {
       .map(
         (item) => `
             <div class="history-item">
-                <div class="history-icon" style="color: ${item.color};">${item.icon}</div>
+                <div class="history-icon" style="color: ${item.color};">${
+          item.icon
+        }</div>
                 <div class="history-content">
                     <div class="history-status">${item.status}</div>
-                    <div class="history-date">${new Date(item.date).toLocaleString("id-ID")}</div>
+                    <div class="history-date">${new Date(
+                      item.date
+                    ).toLocaleString("id-ID")}</div>
                 </div>
             </div>
         `
@@ -383,7 +415,10 @@ class OrderManager {
 
     // Update pagination info
     const startItem = (pagination.current_page - 1) * pagination.limit + 1;
-    const endItem = Math.min(pagination.current_page * pagination.limit, pagination.total_orders);
+    const endItem = Math.min(
+      pagination.current_page * pagination.limit,
+      pagination.total_orders
+    );
     const info = `Menampilkan ${startItem}-${endItem} dari ${pagination.total_orders} pesanan`;
     document.getElementById("paginationInfo").textContent = info;
 
@@ -407,12 +442,20 @@ class OrderManager {
     lastPageBtn.disabled = pagination.current_page >= pagination.total_pages;
 
     // Add click event listeners
-    firstPageBtn.onclick = () => (pagination.current_page > 1 ? this.changePage(1) : null);
-    prevPageBtn.onclick = () => (pagination.current_page > 1 ? this.changePage(pagination.current_page - 1) : null);
+    firstPageBtn.onclick = () =>
+      pagination.current_page > 1 ? this.changePage(1) : null;
+    prevPageBtn.onclick = () =>
+      pagination.current_page > 1
+        ? this.changePage(pagination.current_page - 1)
+        : null;
     nextPageBtn.onclick = () =>
-      pagination.current_page < pagination.total_pages ? this.changePage(pagination.current_page + 1) : null;
+      pagination.current_page < pagination.total_pages
+        ? this.changePage(pagination.current_page + 1)
+        : null;
     lastPageBtn.onclick = () =>
-      pagination.current_page < pagination.total_pages ? this.changePage(pagination.total_pages) : null;
+      pagination.current_page < pagination.total_pages
+        ? this.changePage(pagination.total_pages)
+        : null;
 
     // Render page numbers
     this.renderPageNumbers(pagination);
@@ -469,7 +512,9 @@ class OrderManager {
   }
 
   handleItemsPerPageChange() {
-    const itemsPerPage = parseInt(document.getElementById("itemsPerPage").value);
+    const itemsPerPage = parseInt(
+      document.getElementById("itemsPerPage").value
+    );
     this.itemsPerPage = itemsPerPage;
     this.currentPage = 1;
     this.loadOrders();
@@ -494,7 +539,9 @@ class OrderManager {
     this.currentSearch = searchInput.value.trim();
     this.currentPage = 1;
 
-    document.getElementById("clearSearchBtn").style.display = this.currentSearch ? "inline-block" : "none";
+    document.getElementById("clearSearchBtn").style.display = this.currentSearch
+      ? "inline-block"
+      : "none";
     this.loadOrders();
   }
 
@@ -607,7 +654,9 @@ class OrderManager {
     const detailContent = `
             <div class="detail-order-header">
                 <h4>Order #${order.order_id}</h4>
-                <div class="order-status ${this.getStatusClass(order.status)}">${this.getStatusText(order.status)}</div>
+                <div class="order-status ${this.getStatusClass(
+                  order.status
+                )}">${this.getStatusText(order.status)}</div>
             </div>
             
             <div class="detail-sections">
@@ -632,7 +681,9 @@ class OrderManager {
                         ${orderItems}
                     </div>
                     <div class="detail-total">
-                        <strong>Total Pesanan: ${this.formatCurrency(order.total_price)}</strong>
+                        <strong>Total Pesanan: ${this.formatCurrency(
+                          order.total_price
+                        )}</strong>
                     </div>
                 </div>
                 
@@ -662,14 +713,17 @@ class OrderManager {
                     <div class="detail-section">
                         <h5>Estimasi Waktu Tiba</h5>
                         <div class="detail-content">
-                            <p>${new Date(order.delivery_time).toLocaleString("id-ID", {
-                              timeZone: "Asia/Jakarta",
-                              year: "numeric",
-                              month: "long",
-                              day: "numeric",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}</p>
+                            <p>${new Date(order.delivery_time).toLocaleString(
+                              "id-ID",
+                              {
+                                timeZone: "Asia/Jakarta",
+                                year: "numeric",
+                                month: "long",
+                                day: "numeric",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              }
+                            )}</p>
                         </div>
                     </div>
                 `
@@ -744,7 +798,9 @@ class OrderManager {
     // Set minimum date to 2 minutes from now
     const now = new Date();
     now.setMinutes(now.getMinutes() + 2);
-    document.getElementById("deliveryTime").min = now.toISOString().slice(0, 16);
+    document.getElementById("deliveryTime").min = now
+      .toISOString()
+      .slice(0, 16);
     document.getElementById("deliveryTime").value = "";
 
     document.getElementById("deliveryModal").style.display = "flex";
@@ -876,7 +932,12 @@ class OrderManager {
             if (result.success) {
               // Generate CSV from statistics
               const csv = this.generateCSV(result.statistics);
-              this.downloadCSV(csv, `seller-statistics-${new Date().toISOString().split("T")[0]}.csv`);
+              this.downloadCSV(
+                csv,
+                `seller-statistics-${
+                  new Date().toISOString().split("T")[0]
+                }.csv`
+              );
               this.showSuccess("Statistics exported successfully!");
             } else {
               this.showError(result.message || "Failed to export statistics");
@@ -932,7 +993,10 @@ class OrderManager {
     rows.push(["OVERVIEW STATISTICS"]);
     rows.push(["Metric", "Value"]);
     rows.push(["Total Orders", stats.overview.total_orders]);
-    rows.push(["Total Revenue", formatCurrencyForCSV(stats.overview.total_revenue)]);
+    rows.push([
+      "Total Revenue",
+      formatCurrencyForCSV(stats.overview.total_revenue),
+    ]);
     rows.push(["Pending Orders", stats.overview.pending_orders]);
     rows.push(["Approved Orders", stats.overview.approved_orders]);
     rows.push(["On Delivery Orders", stats.overview.on_delivery_orders]);
@@ -945,14 +1009,23 @@ class OrderManager {
     rows.push(["MONTHLY STATISTICS (Current Month)"]);
     rows.push(["Metric", "Value"]);
     rows.push(["Orders This Month", stats.monthly.orders_count]);
-    rows.push(["Revenue This Month", formatCurrencyForCSV(stats.monthly.revenue)]);
+    rows.push([
+      "Revenue This Month",
+      formatCurrencyForCSV(stats.monthly.revenue),
+    ]);
     rows.push(["Products Sold This Month", stats.monthly.products_sold]);
     rows.push(["Completed Orders This Month", stats.monthly.completed_orders]);
     rows.push([]);
 
     // Top Products
     rows.push(["TOP 10 SELLING PRODUCTS"]);
-    rows.push(["Rank", "Product Name", "Total Quantity Sold", "Total Revenue", "Number of Orders"]);
+    rows.push([
+      "Rank",
+      "Product Name",
+      "Total Quantity Sold",
+      "Total Revenue",
+      "Number of Orders",
+    ]);
     stats.top_products.forEach((product, index) => {
       rows.push([
         index + 1,
@@ -968,7 +1041,12 @@ class OrderManager {
     rows.push(["REVENUE BY MONTH (Last 12 Months)"]);
     rows.push(["Month", "Orders", "Revenue", "Products Sold"]);
     stats.revenue_by_month.forEach((month) => {
-      rows.push([month.month_name, month.order_count, formatCurrencyForCSV(month.revenue), month.products_sold]);
+      rows.push([
+        month.month_name,
+        month.order_count,
+        formatCurrencyForCSV(month.revenue),
+        month.products_sold,
+      ]);
     });
 
     // Convert to CSV string
@@ -978,7 +1056,11 @@ class OrderManager {
           .map((cell) => {
             // Escape cells containing commas, quotes, or newlines
             const cellStr = String(cell || "");
-            if (cellStr.includes(",") || cellStr.includes('"') || cellStr.includes("\n")) {
+            if (
+              cellStr.includes(",") ||
+              cellStr.includes('"') ||
+              cellStr.includes("\n")
+            ) {
               return '"' + cellStr.replace(/"/g, '""') + '"';
             }
             return cellStr;
@@ -1043,18 +1125,19 @@ style.textContent = `
         position: absolute;
         top: 0;
         right: 0;
-        background: #28a745;
-        color: white;
+        background: #e4eb9c;
+        color: #2d5128;
         border: none;
         padding: 10px 20px;
         border-radius: 5px;
         cursor: pointer;
-        font-size: 14px;
-        font-weight: 500;
+        font-family: "OpenSauce Sans", sans-serif;
+        font-size: 13px;
+        font-weight: 600;
         transition: background 0.3s;
     }
     .btn-export:hover {
-        background: #218838;
+        background: #8da750;
     }
     .btn-export:disabled {
         background: #6c757d;

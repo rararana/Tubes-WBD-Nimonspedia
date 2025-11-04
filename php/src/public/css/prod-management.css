@@ -27,7 +27,6 @@ Product Management Specific Styles
   font-size: 14px;
 }
 
-/* Form inputs are styled by .form-input from dashboard.css */
 /* Quill editor styles */
 .form-group .ql-toolbar.ql-snow {
   border: 1px solid var(--border-color);
@@ -79,7 +78,7 @@ Product Management Specific Styles
   font-style: italic;
 }
 
-.category-tag {
+.category-selection-container .category-tag {
   display: inline-flex;
   align-items: center;
   background: linear-gradient(135deg, var(--c-primary), var(--c-primary-tint));
@@ -93,7 +92,7 @@ Product Management Specific Styles
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
-.category-tag .remove-tag {
+.category-selection-container .category-tag .remove-tag {
   background: none;
   border: none;
   color: white;
@@ -110,7 +109,7 @@ Product Management Specific Styles
   opacity: 0.8;
 }
 
-.category-tag .remove-tag:hover {
+.category-selection-container .category-tag .remove-tag:hover {
   background: rgba(255, 255, 255, 0.2);
   opacity: 1;
   transform: scale(1.1);
@@ -321,7 +320,6 @@ Product Management Specific Styles
   transition: all 0.3s ease;
 }
 
-/* Animations */
 @keyframes slideIn {
   from {
     opacity: 0;
@@ -334,8 +332,12 @@ Product Management Specific Styles
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes slideUp {
@@ -355,12 +357,12 @@ Product Management Specific Styles
     width: 95%;
     max-height: 90vh;
   }
-  
+
   .category-grid {
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     gap: 10px;
   }
-  
+
   .category-modal-header,
   .category-search-section,
   .category-grid,
@@ -390,7 +392,7 @@ Product Management Specific Styles
   font-size: 12px;
   font-weight: 500;
   margin-top: 6px;
-  display: none; /* Hidden by default, shown by JS */
+  display: none;
 }
 
 .form-actions {
@@ -498,18 +500,19 @@ Product Management Specific Styles
 }
 
 .category-tag {
-  background: var(--c-light-bg-tint);
-  color: var(--c-primary-hover);
+  background: var(--c-accent);
+  color: var(--white);
   padding: 4px 10px;
-  border-radius: 12px;
-  font-size: 11px;
-  font-weight: 600;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 400;
+  border: 1px solid var(--c-accent);
 }
 
 .product-price {
   font-size: 18px;
   font-weight: 700;
-  color: var(--text-primary); /* Price is important */
+  color: var(--text-primary);
   margin-bottom: 5px;
 }
 
@@ -517,7 +520,7 @@ Product Management Specific Styles
   color: var(--text-secondary);
   font-size: 14px;
   margin-bottom: 15px;
-  margin-top: auto; /* Pushes price/stock up, actions down */
+  margin-top: auto;
   padding-top: 10px;
 }
 
@@ -532,14 +535,14 @@ Product Management Specific Styles
 }
 
 .product-stock.out-of-stock {
-  color: #fff;
-  font-weight: 700;
-  background: #e74c3c;
-  padding: 6px 12px;
-  border-radius: 6px;
-  border: 2px solid #c0392b;
+  color: var(--danger-text);
+  font-weight: 500;
+  background: none;
+  padding: 0;
+  border-radius: 0;
+  border: none;
   display: inline-block;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+  text-shadow: none;
 }
 
 .product-card.low-stock {
@@ -548,14 +551,19 @@ Product Management Specific Styles
 }
 
 .product-card.out-of-stock {
-  border: 3px solid #e74c3c;
-  background: rgba(231, 76, 60, 0.1);
+  border: 3px solid var(--danger-text);
+  background: var(--danger-bg);
   opacity: 0.8;
 }
 
 .product-card.out-of-stock .product-name {
-  color: #c0392b;
+  color: var(--danger-text);
   font-weight: 700;
+}
+
+.product-card.out-of-stock .product-description {
+  color: var(--danger-text);
+  opacity: 0.9;
 }
 
 .product-actions {
@@ -566,7 +574,6 @@ Product Management Specific Styles
   border-top: 1px solid var(--border-color);
 }
 
-/* Small button variants */
 .btn-sm {
   padding: 8px 12px;
   font-size: 12px;
@@ -574,7 +581,6 @@ Product Management Specific Styles
 }
 
 .btn-edit {
-  /* Combines .btn, .btn-secondary, .btn-sm */
   flex: 1;
   padding: 8px 12px;
   font-size: 12px;
@@ -596,7 +602,6 @@ Product Management Specific Styles
 }
 
 .btn-delete {
-  /* Combines .btn, .btn-danger, .btn-sm */
   flex: 1;
   padding: 8px 12px;
   font-size: 12px;
@@ -604,8 +609,8 @@ Product Management Specific Styles
   border-radius: 8px;
   text-decoration: none;
   cursor: pointer;
-  border: 1px solid var(--danger-color);
-  background: var(--danger-color);
+  border: 1px solid var(--danger-text);
+  background: var(--danger-text);
   color: var(--white);
   transition: all 0.3s ease;
   font-family: "OpenSauce Sans", sans-serif;
@@ -614,8 +619,8 @@ Product Management Specific Styles
   align-items: center;
 }
 .btn-delete:hover {
-  background: var(--danger-text);
-  border-color: var(--danger-text);
+  background: var(--danger-color);
+  border-color: var(--danger-color);
 }
 
 .loading-state,
@@ -722,8 +727,8 @@ Product Management Specific Styles
 
 .file-upload-preview .remove-image {
   position: absolute;
-  top: 8px; /* Adjusted */
-  right: 8px; /* Adjusted */
+  top: 8px;
+  right: 8px;
   background: var(--danger-color);
   color: white;
   border: none;

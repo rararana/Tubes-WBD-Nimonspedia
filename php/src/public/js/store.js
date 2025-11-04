@@ -68,17 +68,14 @@ document.addEventListener("DOMContentLoaded", () => {
     window.history.pushState({ path: newUrl }, "", newUrl);
 
     try {
-      // Create an XMLHttpRequest object
       const xhttp = new XMLHttpRequest();
-
-      // Define a callback function
-      xhttp.onload = function () {
+      xhttp.onload = async function () {
         if (xhttp.status === 200) {
           try {
             const result = JSON.parse(xhttp.responseText);
 
             if (result.success) {
-              renderProducts(result.products.products);
+              await renderProducts(result.products.products);
               renderPagination(result.products.pagination);
             } else {
               showEmptyState("Gagal memuat produk.");
@@ -93,13 +90,11 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       };
 
-      // Handle errors
       xhttp.onerror = function () {
         console.error("Fetch error:", xhttp.statusText);
         showEmptyState("Gagal terhubung ke server. Coba lagi nanti.");
       };
 
-      // Send request
       xhttp.open("GET", `/api/products/filters-store.php?${params.toString()}`);
       xhttp.send();
     } catch (error) {
@@ -108,15 +103,14 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function renderProducts(products) {
-    clearProductGrid();
-
+  async function renderProducts(products) {
     if (!Array.isArray(products) || products.length === 0) {
       showEmptyState("Tidak ada produk yang memenuhi kriteria.");
       return;
     }
 
-    noProductsMessage.classList.add("hidden");
+    const imageLoadPromises = [];
+    let allCardsHTML = "";
 
     products.forEach((product) => {
       const stockClass = product.stock <= 0 ? "no-stock" : "";
@@ -125,36 +119,50 @@ document.addEventListener("DOMContentLoaded", () => {
         currency: "IDR",
         maximumFractionDigits: 0,
       }).format(product.price);
-      const storeLogo = product.store_logo_path
-        ? `<img 
-               src="${product.store_logo_path}" 
-               alt="${product.store_name} logo" 
-               class="store-logo"
-               onerror="this.outerHTML = '<div class=\\'store-logo-placeholder\\'></div>';"
-             >`
-        : `<div class="store-logo-placeholder"></div>`;
 
-      const cardHTML = `
-          <a 
-            href="/product-detail.php?id=${product.product_id}" 
-            class="card ${stockClass}" 
-            data-price="${product.price}" 
-            data-name="${product.product_name}"
-          >
-            <img src="${
-              product.main_image_path ||
-              "https://placehold.co/600x400/e0e0e0/777?text=Gambar"
-            }" onerror="this.src='https://placehold.co/600x400/e0e0e0/777?text=Error';"/>
-            <p>${product.product_name}</p>
-            <h4>${formattedPrice}</h4>
-            <span class="store-info">
-              ${storeLogo}
-              <p>${product.store_name}</p>
-            </span>
-          </a>
-        `;
-      productContainer.insertAdjacentHTML("beforeend", cardHTML);
+      const imageUrl = product.main_image_path
+        ? `/api/products/thumbnail.php?path=${encodeURIComponent(
+            product.main_image_path
+          )}&w=400`
+        : "https://placehold.co/600x400/e0e0e0/777?text=Gambar";
+
+      imageLoadPromises.push(
+        new Promise((resolve) => {
+          const img = new Image();
+          img.src = imageUrl;
+          img.onload = () => resolve();
+          img.onerror = () => resolve();
+        })
+      );
+
+      allCardsHTML += `
+        <a 
+          href="/product-detail.php?id=${product.product_id}" 
+          class="card ${stockClass}" 
+          data-price="${product.price}" 
+          data-name="${product.product_name}"
+        >
+        <img 
+          src="${imageUrl}" 
+          onerror="this.src='https://placehold.co/600x400/e0e0e0/777?text=Error';" 
+          loading="lazy" 
+          alt="${product.product_name}"
+        />
+          <p>${product.product_name}</p>
+          <h4>${formattedPrice}</h4>
+          
+          <div class="store-info">
+            <p>${product.store_name}</p>
+          </div>
+        </a>
+      `;
     });
+
+    await Promise.all(imageLoadPromises);
+
+    clearProductGrid();
+    noProductsMessage.classList.add("hidden");
+    productContainer.insertAdjacentHTML("beforeend", allCardsHTML);
   }
 
   function renderPagination(pagination) {
@@ -224,13 +232,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     for (let i = 0; i < itemsToLoad; i++) {
       skeletonHTML += `
-          <div class="card skeleton">
-            <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" />
-            <p>&nbsp;</p>
-            <h4>&nbsp;</h4>
-            <p>&nbsp;</p>
-          </div>
-        `;
+        <div class="card skeleton">
+          <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" />
+          <p>&nbsp;</D/p>
+          <h4>&nbsp;</h4>
+          <p>&nbsp;</p>
+        </div>
+      `;
     }
     productContainer.insertAdjacentHTML("beforeend", skeletonHTML);
   }
@@ -429,7 +437,6 @@ document.addEventListener("DOMContentLoaded", () => {
         } else {
           const index = currentCategories.indexOf(category);
           if (index > -1) {
-            // category found
             currentCategories.splice(index, 1);
           } else {
             currentCategories.push(category);
