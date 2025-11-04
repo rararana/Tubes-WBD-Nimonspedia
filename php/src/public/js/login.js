@@ -59,7 +59,7 @@ function initLoginForm() {
       const xhttp = new XMLHttpRequest();
 
       // Define a callback function
-      xhttp.onload = function() {
+      xhttp.onload = function () {
         // Reset button state
         loginBtn.disabled = false;
         btnText.style.display = "inline";
@@ -70,7 +70,10 @@ function initLoginForm() {
             const result = JSON.parse(xhttp.responseText);
 
             if (result.success) {
-              showAlert(result.message || "Login berhasil! Mengalihkan...", "success");
+              showAlert(
+                result.message || "Login berhasil! Mengalihkan...",
+                "success"
+              );
 
               // Redirect to dashboard after 1 second
               setTimeout(() => {
@@ -84,12 +87,15 @@ function initLoginForm() {
             showAlert("Terjadi kesalahan saat memproses response", "error");
           }
         } else {
-          showAlert("Terjadi kesalahan saat login. Silakan coba lagi.", "error");
+          showAlert(
+            "Email atau password Anda salah. Silahkan coba lagi.",
+            "error"
+          );
         }
       };
 
       // Handle errors
-      xhttp.onerror = function() {
+      xhttp.onerror = function () {
         console.error("Login error:", xhttp.statusText);
         showAlert("Terjadi kesalahan saat login. Silakan coba lagi.", "error");
 
