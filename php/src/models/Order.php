@@ -114,8 +114,9 @@ class Order
             $result = $stmt->fetch(PDO::FETCH_ASSOC);
             $orderId = $result['order_id'];
 
-            // Create order items
+            // Create order items and decrease stock
             foreach ($cartItems as $item) {
+                // Create order item
                 $orderItemQuery = "
                     INSERT INTO order_items (order_id, product_id, quantity, price_at_order)
                     VALUES (:order_id, :product_id, :quantity, :price_at_order)
@@ -127,6 +128,27 @@ class Order
                 $stmt->bindParam(':quantity', $item['quantity'], PDO::PARAM_INT);
                 $stmt->bindParam(':price_at_order', $item['price'], PDO::PARAM_INT);
                 $stmt->execute();
+
+                // Decrease product stock immediately
+                $updateStockQuery = "
+                    UPDATE products
+                    SET stock = stock - :quantity
+                    WHERE product_id = :product_id
+                    AND stock >= :quantity
+                ";
+
+                $stmt = $this->db->prepare($updateStockQuery);
+                $stmt->bindParam(':quantity', $item['quantity'], PDO::PARAM_INT);
+                $stmt->bindParam(':product_id', $item['product_id'], PDO::PARAM_INT);
+                $stmt->execute();
+
+                if ($stmt->rowCount() === 0) {
+                    $this->db->rollBack();
+                    return [
+                        'success' => false,
+                        'message' => "Stok tidak mencukupi untuk produk: {$item['product_name']}"
+                    ];
+                }
             }
 
             // Remove items from cart
@@ -503,39 +525,14 @@ class Order
 
             // Handle approved status
             if ($newStatus === 'approved') {
-                // Deduct product stock
-                $itemsQuery = "SELECT product_id, quantity FROM order_items WHERE order_id = :order_id";
-                $stmt = $this->db->prepare($itemsQuery);
-                $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
-                $stmt->execute();
-                $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-                foreach ($items as $item) {
-                    $updateStockQuery = "
-                        UPDATE products
-                        SET stock = stock - :quantity
-                        WHERE product_id = :product_id
-                        AND stock >= :quantity
-                    ";
-
-                    $stmt = $this->db->prepare($updateStockQuery);
-                    $stmt->bindParam(':quantity', $item['quantity'], PDO::PARAM_INT);
-                    $stmt->bindParam(':product_id', $item['product_id'], PDO::PARAM_INT);
-                    $stmt->execute();
-
-                    if ($stmt->rowCount() === 0) {
-                        $this->db->rollBack();
-                        return [
-                            'success' => false,
-                            'message' => 'Stok tidak mencukupi'
-                        ];
-                    }
-                }
-                // NOTE: Buyer balance already deducted when order was created
+                // Stock already deducted when order was created
+                // Buyer balance already deducted when order was created
+                // Nothing to do here except update status
             }
 
-            // Handle rejected status - refund buyer balance
+            // Handle rejected status - refund buyer balance and restore stock
             if ($newStatus === 'rejected') {
+                // Refund buyer balance
                 $updateBalanceQuery = "
                     UPDATE users
                     SET balance = balance + :total_price
@@ -546,6 +543,26 @@ class Order
                 $stmt->bindParam(':total_price', $order['total_price'], PDO::PARAM_INT);
                 $stmt->bindParam(':buyer_id', $order['buyer_id'], PDO::PARAM_INT);
                 $stmt->execute();
+
+                // Restore product stock
+                $itemsQuery = "SELECT product_id, quantity FROM order_items WHERE order_id = :order_id";
+                $stmt = $this->db->prepare($itemsQuery);
+                $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
+                $stmt->execute();
+                $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+                foreach ($items as $item) {
+                    $updateStockQuery = "
+                        UPDATE products
+                        SET stock = stock + :quantity
+                        WHERE product_id = :product_id
+                    ";
+
+                    $stmt = $this->db->prepare($updateStockQuery);
+                    $stmt->bindParam(':quantity', $item['quantity'], PDO::PARAM_INT);
+                    $stmt->bindParam(':product_id', $item['product_id'], PDO::PARAM_INT);
+                    $stmt->execute();
+                }
             }
 
             // Update order status
@@ -778,6 +795,26 @@ class Order
             $stmt->bindParam(':total_price', $order['total_price'], PDO::PARAM_INT);
             $stmt->bindParam(':buyer_id', $buyerId, PDO::PARAM_INT);
             $stmt->execute();
+
+            // Restore product stock
+            $itemsQuery = "SELECT product_id, quantity FROM order_items WHERE order_id = :order_id";
+            $stmt = $this->db->prepare($itemsQuery);
+            $stmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
+            $stmt->execute();
+            $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            foreach ($items as $item) {
+                $updateStockQuery = "
+                    UPDATE products
+                    SET stock = stock + :quantity
+                    WHERE product_id = :product_id
+                ";
+
+                $stmt = $this->db->prepare($updateStockQuery);
+                $stmt->bindParam(':quantity', $item['quantity'], PDO::PARAM_INT);
+                $stmt->bindParam(':product_id', $item['product_id'], PDO::PARAM_INT);
+                $stmt->execute();
+            }
 
             // Delete the order
             $deleteQuery = "
