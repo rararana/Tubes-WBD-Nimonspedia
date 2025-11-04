@@ -1,11 +1,75 @@
 <?php
-$pageTitle = 'Masuk';
-$pageCSS = ['auth']; // Load auth page CSS
-require_once __DIR__ . '/components/header.php';
+// Start session
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 require_once __DIR__ . '/utils/auth.php';
 
 // Redirect if already logged in
 redirectIfAuthenticated();
+
+// Initialize variables
+$error = '';
+$success = '';
+
+// Handle form submission
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_once __DIR__ . '/config/config.php';
+    require_once __DIR__ . '/config/database.php';
+    require_once __DIR__ . '/models/User.php';
+
+    try {
+        // Get input data
+        $email = trim($_POST['email'] ?? '');
+        $password = $_POST['password'] ?? '';
+
+        // Validation
+        if (empty($email)) {
+            $error = 'Email harus diisi';
+        } elseif (empty($password)) {
+            $error = 'Password harus diisi';
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $error = 'Format email tidak valid';
+        } else {
+            // Find user by email
+            $userModel = new User();
+            $user = $userModel->findByEmail($email);
+
+            if (!$user) {
+                $error = 'Email atau password salah';
+            } elseif (!password_verify($password, $user['password'])) {
+                $error = 'Email atau password salah';
+            } else {
+                // Set session
+                $_SESSION['logged_in'] = true;
+                $_SESSION['user_id'] = $user['user_id'];
+                $_SESSION['name'] = $user['name'];
+                $_SESSION['email'] = $user['email'];
+                $_SESSION['role'] = $user['role'];
+                $_SESSION['balance'] = $user['balance'];
+                $_SESSION['address'] = $user['address'];
+                $_SESSION['login_time'] = time();
+
+                // Determine redirect URL
+                $redirectTo = $user['role'] === 'SELLER' 
+                    ? '/seller-dashboard.php' 
+                    : '/product-discovery.php';
+
+                // Redirect
+                header('Location: ' . $redirectTo);
+                exit();
+            }
+        }
+    } catch (Exception $e) {
+        error_log("Login error: " . $e->getMessage());
+        $error = 'Terjadi kesalahan pada server';
+    }
+}
+
+$pageTitle = 'Masuk';
+$pageCSS = ['auth']; // Load auth page CSS
+require_once __DIR__ . '/components/header.php';
 ?>
 
 <main class="auth-section">
@@ -22,9 +86,19 @@ redirectIfAuthenticated();
             <h2 class="auth-title">Masuk ke Nimonspedia</h2>
             <p class="auth-subtitle">Selamat datang kembali! Silakan masuk ke akun Anda</p>
 
-            <div id="alert-message" class="alert" style="display: none;"></div>
+            <?php if ($error): ?>
+                <div class="alert alert-error" style="display: block;">
+                    <?= htmlspecialchars($error) ?>
+                </div>
+            <?php endif; ?>
 
-            <form id="login-form" class="auth-form">
+            <?php if ($success): ?>
+                <div class="alert alert-success" style="display: block;">
+                    <?= htmlspecialchars($success) ?>
+                </div>
+            <?php endif; ?>
+
+            <form method="POST" action="/login.php" class="auth-form">
                 <div class="form-group">
                     <label for="email" class="form-label">Email</label>
                     <input 
@@ -33,6 +107,7 @@ redirectIfAuthenticated();
                         name="email" 
                         class="form-control" 
                         placeholder="nama@example.com"
+                        value="<?= htmlspecialchars($_POST['email'] ?? '') ?>"
                         required
                     >
                 </div>
@@ -49,9 +124,8 @@ redirectIfAuthenticated();
                     >
                 </div>
 
-                <button type="submit" class="btn btn-primary btn-block" id="login-btn">
-                    <span class="btn-text">Masuk</span>
-                    <span class="btn-loading" style="display: none;">Memproses...</span>
+                <button type="submit" class="btn btn-primary btn-block">
+                    Masuk
                 </button>
             </form>
 
@@ -63,6 +137,6 @@ redirectIfAuthenticated();
 </main>
 
 <?php
-$additionalJS = ['/public/js/main.js', '/public/js/login.js'];
+$additionalJS = ['/public/js/main.js'];
 require_once __DIR__ . '/components/footer.php';
 ?>

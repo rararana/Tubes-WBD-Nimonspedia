@@ -3,18 +3,64 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+
+require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/models/Product.php';
+require_once __DIR__ . '/models/Cart.php';
+require_once __DIR__ . '/middleware/AuthMiddleware.php';
+
 $isAuthenticated = isset($_SESSION['user_id']);
 $isBuyer = ($isAuthenticated && isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER');
+
+// Initialize variables for messages
+$successMessage = '';
+$errorMessage = '';
+
+// Handle Add to Cart form submission
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_to_cart'])) {
+    // Check authentication
+    if (!AuthMiddleware::isAuthenticated()) {
+        header("Location: /login.php");
+        exit;
+    }
+
+    // Check if user is buyer
+    $currentUser = AuthMiddleware::getCurrentUser();
+    if ($currentUser['role'] !== 'BUYER') {
+        $errorMessage = "Hanya buyer yang dapat menambahkan produk ke keranjang.";
+    } else {
+        // Validate input
+        $product_id = isset($_POST['product_id']) ? (int)$_POST['product_id'] : 0;
+        $quantity = isset($_POST['quantity']) ? (int)$_POST['quantity'] : 0;
+
+        if ($product_id <= 0 || $quantity <= 0) {
+            $errorMessage = "Data tidak valid.";
+        } else {
+            try {
+                $cartModel = new Cart();
+                $buyerId = $currentUser['user_id'];
+                
+                $result = $cartModel->addToCart($buyerId, $product_id, $quantity);
+                
+                if ($result['success']) {
+                    $successMessage = "Produk berhasil ditambahkan ke keranjang!";
+                } else {
+                    $errorMessage = $result['message'] ?? "Gagal menambahkan produk ke keranjang.";
+                }
+            } catch (Exception $e) {
+                error_log("Add to cart error: " . $e->getMessage());
+                $errorMessage = "Terjadi kesalahan saat menambahkan produk ke keranjang.";
+            }
+        }
+    }
+}
 
 $productId  = $_GET['id'] ?? null;
 if (!$productId || !is_numeric($productId)) {
     header("Location: /product-discovery.php"); 
     exit;
 }
-
-require_once __DIR__ . '/config/config.php';
-require_once __DIR__ . '/config/database.php';
-require_once __DIR__ . '/models/Product.php';
 
 try {
     $db_connection = Database::getInstance()->getConnection();
@@ -38,6 +84,14 @@ require_once __DIR__ . '/components/header.php';
 
 <html>
     <div class="detail-container">
+        <?php if ($successMessage): ?>
+            <div class="alert alert-success"><?= htmlspecialchars($successMessage) ?></div>
+        <?php endif; ?>
+        
+        <?php if ($errorMessage): ?>
+            <div class="alert alert-error"><?= htmlspecialchars($errorMessage) ?></div>
+        <?php endif; ?>
+
         <div class="detail-image-gallery">
             <img src="<?= htmlspecialchars($product['main_image_path'] ?? 'https://placehold.co/600x400/e0e0e0/777?text=Gambar') ?>" 
             class="product-image" alt="<?= htmlspecialchars($product["product_name"]) ?>" width="500" 
@@ -99,7 +153,8 @@ require_once __DIR__ . '/components/header.php';
                 <?php if ($product['stock'] > 0): ?>
                     
                     <?php if ($isBuyer): ?>
-                        <form id="add-to-cart-form">
+                        <form method="POST" action="/product-detail.php?id=<?= $product['product_id'] ?>">
+                            <input type="hidden" name="add_to_cart" value="1">
                             <input type="hidden" name="product_id" value="<?= $product['product_id'] ?>">
                             <input type="hidden" name="quantity" id="quantity-form-input" value="1">
                             
@@ -112,13 +167,11 @@ require_once __DIR__ . '/components/header.php';
                             </div>
                             
                             <div class="action-buttons">
-                            <button type="submit" class="btn btn-primary" id="add-to-cart-btn">
-                                <span class="btn-text">🛒 Tambah ke Keranjang</span>
-                                <span class="loading-spinner"></span>
-                            </button>
+                                <button type="submit" class="btn btn-primary" id="add-to-cart-btn">
+                                    🛒 Tambah ke Keranjang
+                                </button>
                             </div>
                         </form>
-                        <!-- <div id="cart-message"></div> -->
                     
                     <?php elseif (!$isAuthenticated): ?>
                         <div class="quantity-control-detail">
@@ -132,8 +185,8 @@ require_once __DIR__ . '/components/header.php';
 
                 <?php else: ?>
                     <div class="action-buttons">
-                        <button type="submit" class="btn-disabled" id="add-to-cart-btn">
-                            <span>🛒</span> Tambah ke Keranjang
+                        <button type="button" class="btn-disabled" disabled>
+                            🛒 Stok Habis
                         </button>
                     </div>
                 <?php endif; ?>
@@ -141,7 +194,6 @@ require_once __DIR__ . '/components/header.php';
             
         </div>
     </div>
-    <div id="toast-container"></div>
 </html>
 
 <?php
