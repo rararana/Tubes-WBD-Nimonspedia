@@ -10,6 +10,10 @@ if (session_status() === PHP_SESSION_NONE) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= isset($pageTitle) ? htmlspecialchars($pageTitle) . ' - Nimonspedia' : 'Nimonspedia' ?></title>
+
+    <link rel="icon" type="image/png" sizes="32x32" href="/images/nimonspedia-logo2.png?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/images/nimonspedia-logo2.png') ?>">
+    <link rel="apple-touch-icon" sizes="180x180" href="/images/nimonspedia-logo2.png?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/images/nimonspedia-logo2.png') ?>">
+    <meta name="theme-color" content="#ffffff">
     
     <!-- Base styles (always loaded) -->
     <link rel="stylesheet" href="/public/css/base.css?v=<?= time() ?>">
