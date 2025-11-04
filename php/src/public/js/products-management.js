@@ -1207,12 +1207,12 @@ class ProductManager {
 
     formData.append("product_name", document.getElementById("product_name").value.trim());
 
-    // Safe access to quill
-    if (this.quill && typeof this.quill.getText === "function") {
-      formData.append("description", this.quill.getText().trim());
-      console.log("Description from quill:", this.quill.getText().trim());
+    // Get HTML content from Quill (not just text)
+    if (this.quill && this.quill.root) {
+      formData.append("description", this.quill.root.innerHTML);
+      console.log("Description from quill (HTML):", this.quill.root.innerHTML);
     } else {
-      console.error("Quill instance not available or getText method missing");
+      console.error("Quill instance not available or root not accessible");
       formData.append("description", "");
     }
 
@@ -1245,7 +1245,7 @@ class ProductManager {
 
     const formData = {
       product_name: document.getElementById("product_name").value.trim(),
-      description: this.quill && typeof this.quill.getText === "function" ? this.quill.getText().trim() : "",
+      description: this.quill && this.quill.root ? this.quill.root.innerHTML : "",
       price: parseInt(document.getElementById("price").value),
       stock: parseInt(document.getElementById("stock").value),
       main_image_path: this.currentImagePath, // Use current image path if no new image

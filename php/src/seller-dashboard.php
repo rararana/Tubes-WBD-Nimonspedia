@@ -179,7 +179,7 @@ if ($store) {
             <div class="dashboard-card">
                 <h2>Produk</h2>
                 <p>Tambah, edit, dan kelola produk</p>
-                <a href="/products.php" class="btn btn-primary">Kelola Produk</a>
+                <a href="/seller-product-management.php" class="btn btn-primary">Kelola Produk</a>
             </div>
 
             <div class="dashboard-card">
