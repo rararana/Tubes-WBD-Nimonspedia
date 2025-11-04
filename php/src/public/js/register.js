@@ -68,7 +68,9 @@ function initRoleToggle() {
   const sellerFields = document.getElementById("seller-fields");
 
   function toggleSellerFields() {
-    const selectedRole = document.querySelector('input[name="role"]:checked').value;
+    const selectedRole = document.querySelector(
+      'input[name="role"]:checked'
+    ).value;
     if (selectedRole === "SELLER") {
       sellerFields.style.display = "block";
       // Make seller fields required
@@ -114,6 +116,25 @@ function initRoleToggle() {
  * Initialize password visibility toggle
  */
 function initPasswordToggle() {
+  document.querySelectorAll(".toggle-password").forEach((toggle) => {
+    toggle.innerHTML = '<i class="fas fa-eye"></i>';
+    toggle.addEventListener("click", () => {
+      const input = toggle.previousElementSibling;
+      const icon = toggle.querySelector("i");
+      const type =
+        input.getAttribute("type") === "password" ? "text" : "password";
+
+      input.setAttribute("type", type);
+      if (type === "password") {
+        icon.classList.remove("fa-eye-slash");
+        icon.classList.add("fa-eye");
+      } else {
+        icon.classList.remove("fa-eye");
+        icon.classList.add("fa-eye-slash");
+      }
+    });
+  });
+
   const passwordInput = document.getElementById("password");
   const confirmPasswordInput = document.getElementById("confirm_password");
 
@@ -123,9 +144,13 @@ function initPasswordToggle() {
       const strength = validatePasswordStrength(this.value);
       const strengthDiv = document.getElementById("password-strength");
       if (strengthDiv && strength.length === 0) {
-        strengthDiv.innerHTML = '<span style="color: green;">✓ Password kuat</span>';
+        strengthDiv.innerHTML =
+          '<span style="color: green;">✓ Password kuat</span>';
       } else if (strengthDiv && this.value) {
-        strengthDiv.innerHTML = '<span style="color: red;">Harus ada: ' + strength.join(", ") + "</span>";
+        strengthDiv.innerHTML =
+          '<span style="color: red;">Harus ada: ' +
+          strength.join(", ") +
+          "</span>";
       } else if (strengthDiv) {
         strengthDiv.innerHTML = "";
       }
@@ -138,15 +163,35 @@ function initPasswordToggle() {
       const matchDiv = document.getElementById("password-match-message");
       if (matchDiv) {
         if (this.value === passwordInput.value && this.value !== "") {
-          matchDiv.innerHTML = '<span style="color: green;">✓ Password cocok</span>';
+          matchDiv.innerHTML =
+            '<span style="color: green;">✓ Password cocok</span>';
         } else if (this.value !== "") {
-          matchDiv.innerHTML = '<span style="color: red;">✗ Password tidak cocok</span>';
+          matchDiv.innerHTML =
+            '<span style="color: red;">✗ Password tidak cocok</span>';
         } else {
           matchDiv.innerHTML = "";
         }
       }
     });
   }
+}
+
+// Add password match checker
+if (confirmPasswordInput) {
+  confirmPasswordInput.addEventListener("input", function () {
+    const matchDiv = document.getElementById("password-match-message");
+    if (matchDiv) {
+      if (this.value === passwordInput.value && this.value !== "") {
+        matchDiv.innerHTML =
+          '<span style="color: green;">✓ Password cocok</span>';
+      } else if (this.value !== "") {
+        matchDiv.innerHTML =
+          '<span style="color: red;">✗ Password tidak cocok</span>';
+      } else {
+        matchDiv.innerHTML = "";
+      }
+    }
+  });
 }
 
 /**
@@ -164,7 +209,13 @@ function initFileUpload() {
     if (!file) return;
 
     // Validate file type
-    const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/gif", "image/webp"];
+    const allowedTypes = [
+      "image/jpeg",
+      "image/jpg",
+      "image/png",
+      "image/gif",
+      "image/webp",
+    ];
     if (!allowedTypes.includes(file.type)) {
       showAlert("Format file harus gambar (JPEG, PNG, GIF, WEBP)", "error");
       fileInput.value = "";
@@ -253,6 +304,14 @@ function validatePasswordStrength(password) {
 function initRegisterForm() {
   const form = document.getElementById("register-form");
   const registerBtn = document.getElementById("register-btn");
+  const btnText = registerBtn.querySelector(".btn-text");
+  const btnLoading = registerBtn.querySelector(".btn-loading");
+
+  function resetButtonState() {
+    registerBtn.disabled = false;
+    btnLoading.style.display = "none";
+    btnText.style.display = "inline";
+  }
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();
@@ -285,7 +344,10 @@ function initRegisterForm() {
     // Validate password strength
     const passwordErrors = validatePasswordStrength(password);
     if (passwordErrors.length > 0) {
-      showAlert("Password harus mengandung: " + passwordErrors.join(", "), "error");
+      showAlert(
+        "Password harus mengandung: " + passwordErrors.join(", "),
+        "error"
+      );
       return;
     }
 
@@ -318,21 +380,23 @@ function initRegisterForm() {
         return;
       }
 
-      const storeDescPlainText = quillEditor ? quillEditor.getText().trim() : "";
+      const storeDescPlainText = quillEditor
+        ? quillEditor.getText().trim()
+        : "";
 
       if (!storeDescPlainText || storeDescPlainText.length < 10) {
-        showAlert(`Deskripsi toko minimal 10 karakter (saat ini: ${storeDescPlainText.length} karakter)`, "error");
+        showAlert(
+          `Deskripsi toko minimal 10 karakter (saat ini: ${storeDescPlainText.length} karakter)`,
+          "error"
+        );
         return;
       }
     }
 
-    // Disable button and show loading
-    registerBtn.disabled = true;
-    registerBtn.classList.add("loading");
-    const originalText = registerBtn.textContent;
-    registerBtn.textContent = "Memproses...";
-
     try {
+      registerBtn.disabled = true;
+      btnText.style.display = "none";
+      btnLoading.style.display = "inline";
       // Prepare form data
       const formData = new FormData();
       formData.append("name", name);
@@ -342,10 +406,15 @@ function initRegisterForm() {
       formData.append("role", role);
 
       if (role === "SELLER") {
-        formData.append("store_name", document.getElementById("store_name").value.trim());
+        formData.append(
+          "store_name",
+          document.getElementById("store_name").value.trim()
+        );
 
         // Get plain text content from Quill (without HTML tags)
-        const storeDescriptionText = quillEditor ? quillEditor.getText().trim() : "";
+        const storeDescriptionText = quillEditor
+          ? quillEditor.getText().trim()
+          : "";
         formData.append("store_description", storeDescriptionText);
 
         // Add logo file if selected
@@ -360,55 +429,46 @@ function initRegisterForm() {
 
       // Define a callback function
       xhttp.onload = function () {
-        // Reset button state
-        registerBtn.disabled = false;
-        registerBtn.classList.remove("loading");
-        registerBtn.textContent = originalText;
-
-        if (xhttp.status === 200 || xhttp.status === 201) {
-          try {
-            const result = JSON.parse(xhttp.responseText);
-
-            if (result.success) {
-              showAlert("Registrasi berhasil! Mengalihkan...", "success");
-              setTimeout(() => {
-                // Redirect based on role
-                if (result.role === "SELLER" || role === "SELLER") {
-                  window.location.href = "/seller-dashboard.php";
-                } else {
-                  window.location.href = "/product-discovery.php";
-                }
-              }, 1500);
-            } else {
-              showAlert(result.message || "Registrasi gagal", "error");
-            }
-          } catch (parseError) {
-            console.error("Parse error:", parseError);
-            showAlert("Terjadi kesalahan saat memproses response", "error");
+        try {
+          const result = JSON.parse(xhttp.responseText);
+          if (
+            (xhttp.status === 200 || xhttp.status === 201) &&
+            result.success
+          ) {
+            showAlert("Registrasi berhasil! Mengalihkan...", "success");
+            setTimeout(() => {
+              // Redirect based on role
+              if (result.role === "SELLER" || role === "SELLER") {
+                window.location.href = "/seller-dashboard.php";
+              } else {
+                window.location.href = "/product-discovery.php";
+              }
+            }, 1500);
+          } else {
+            resetButtonState();
+            showAlert(result.message || "Registrasi gagal", "error");
           }
-        } else {
-          showAlert("Terjadi kesalahan saat registrasi", "error");
+        } catch (parseError) {
+          resetButtonState();
+          console.error("Parse error:", parseError);
+          showAlert("Terjadi kesalahan. Response server tidak valid.", "error");
         }
       };
 
       // Handle errors
       xhttp.onerror = function () {
+        resetButtonState();
         console.error("Registration error:", xhttp.statusText);
         showAlert("Terjadi kesalahan saat registrasi", "error");
-        registerBtn.disabled = false;
-        registerBtn.classList.remove("loading");
-        registerBtn.textContent = originalText;
       };
 
       // Send request
       xhttp.open("POST", "/api/auth/register.php");
       xhttp.send(formData);
     } catch (error) {
+      resetButtonState();
       console.error("Registration error:", error);
       showAlert("Terjadi kesalahan saat registrasi", "error");
-      registerBtn.disabled = false;
-      registerBtn.classList.remove("loading");
-      registerBtn.textContent = originalText;
     }
   });
 }
