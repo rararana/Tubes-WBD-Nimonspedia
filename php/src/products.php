@@ -198,39 +198,38 @@ $user = getCurrentUser();
                     </div>
 
                     <!-- Filter Section -->
-                    <div class="filter-section">
-                        <div class="filter-group">
-                            <label class="filter-label">
-                                <i class="fas fa-tags"></i>
-                                Kategori
-                            </label>
-                            <div class="select-wrapper">
-                                <select id="categoryFilter" class="filter-select">
-                                    <option value="">Semua Kategori</option>
-                                    <!-- Categories will be loaded dynamically -->
-                                </select>
-                                <i class="fas fa-chevron-down select-arrow"></i>
-                            </div>
+                    <div class="filter-group">
+                        <label for="categoryFilter" class="filter-label">
+                            <i class="fas fa-tags" aria-hidden="true"></i>
+                            Kategori
+                        </label>
+                        <div class="select-wrapper">
+                            <select id="categoryFilter" class="filter-select">
+                            <option value="">Semua Kategori</option>
+                            </select>
+                            <i class="fas fa-chevron-down select-arrow" aria-hidden="true"></i>
+                        </div>
                         </div>
 
                         <div class="filter-group">
-                            <label class="filter-label">
-                                <i class="fas fa-sort"></i>
-                                Urutkan
-                            </label>
-                            <div class="select-wrapper">
-                                <select id="sortFilter" class="filter-select">
-                                    <option value="">Default</option>
-                                    <option value="name_asc">Nama (A-Z)</option>
-                                    <option value="name_desc">Nama (Z-A)</option>
-                                    <option value="price_asc">Harga (Termurah)</option>
-                                    <option value="price_desc">Harga (Termahal)</option>
-                                    <option value="stock_asc">Stok (Sedikit)</option>
-                                    <option value="stock_desc">Stok (Banyak)</option>
-                                </select>
-                                <i class="fas fa-chevron-down select-arrow"></i>
-                            </div>
+                        <label for="sortFilter" class="filter-label">
+                            <i class="fas fa-sort" aria-hidden="true"></i>
+                            Urutkan
+                        </label>
+                        <div class="select-wrapper">
+                            <select id="sortFilter" class="filter-select">
+                            <option value="">Default</option>
+                            <option value="name_asc">Nama (A-Z)</option>
+                            <option value="name_desc">Nama (Z-A)</option>
+                            <option value="price_asc">Harga (Termurah)</option>
+                            <option value="price_desc">Harga (Termahal)</option>
+                            <option value="stock_asc">Stok (Sedikit)</option>
+                            <option value="stock_desc">Stok (Banyak)</option>
+                            </select>
+                            <i class="fas fa-chevron-down select-arrow" aria-hidden="true"></i>
                         </div>
+                        </div>
+
 
                         <!-- Clear All Filters -->
                         <button type="button" id="clearAllFilters" class="clear-filters-btn" style="display: none;">
