@@ -116,48 +116,48 @@ class ProductManager {
   }
 
   bindCategoryEvents() {
-    const selectionBtn = document.getElementById('categorySelectionBtn');
-    const modal = document.getElementById('categoryModal');
-    const closeModal = document.getElementById('closeCategoryModal');
-    const confirmBtn = document.getElementById('confirmCategorySelection');
-    const clearAllBtn = document.getElementById('clearAllCategories');
-    const searchInput = document.getElementById('categorySearchInput');
+    const selectionBtn = document.getElementById("categorySelectionBtn");
+    const modal = document.getElementById("categoryModal");
+    const closeModal = document.getElementById("closeCategoryModal");
+    const confirmBtn = document.getElementById("confirmCategorySelection");
+    const clearAllBtn = document.getElementById("clearAllCategories");
+    const searchInput = document.getElementById("categorySearchInput");
 
     // Open modal
-    selectionBtn.addEventListener('click', () => {
+    selectionBtn.addEventListener("click", () => {
       this.openCategoryModal();
     });
 
     // Close modal
-    closeModal.addEventListener('click', () => {
+    closeModal.addEventListener("click", () => {
       this.closeCategoryModal();
     });
 
     // Confirm selection
-    confirmBtn.addEventListener('click', () => {
+    confirmBtn.addEventListener("click", () => {
       this.closeCategoryModal();
     });
 
     // Clear all categories
-    clearAllBtn.addEventListener('click', () => {
+    clearAllBtn.addEventListener("click", () => {
       this.clearSelectedCategories();
       this.renderCategoryGrid();
     });
 
     // Search categories
-    searchInput.addEventListener('input', (e) => {
+    searchInput.addEventListener("input", (e) => {
       this.filterCategoriesInModal(e.target.value);
     });
 
     // Close modal when clicking outside
-    modal.addEventListener('click', (e) => {
+    modal.addEventListener("click", (e) => {
       if (e.target === modal) {
         this.closeCategoryModal();
       }
     });
 
     // Prevent modal close when clicking inside content
-    modal.querySelector('.category-modal-content').addEventListener('click', (e) => {
+    modal.querySelector(".category-modal-content").addEventListener("click", (e) => {
       e.stopPropagation();
     });
   }
@@ -573,28 +573,28 @@ class ProductManager {
   }
 
   renderCategoryGrid() {
-    const container = document.getElementById('categoryGrid');
-    container.innerHTML = '';
+    const container = document.getElementById("categoryGrid");
+    container.innerHTML = "";
 
     if (this.allCategories.length === 0) {
       container.innerHTML = '<div class="no-categories-message">Tidak ada kategori tersedia</div>';
       return;
     }
 
-    this.allCategories.forEach(category => {
-      const item = document.createElement('div');
-      item.className = 'category-item';
+    this.allCategories.forEach((category) => {
+      const item = document.createElement("div");
+      item.className = "category-item";
       item.dataset.categoryId = category.category_id;
-      
+
       if (this.selectedCategories.has(parseInt(category.category_id))) {
-        item.classList.add('selected');
+        item.classList.add("selected");
       }
 
       item.innerHTML = `
         <div class="category-name">${this.escapeHtml(category.name)}</div>
       `;
 
-      item.addEventListener('click', () => {
+      item.addEventListener("click", () => {
         this.toggleCategorySelection(parseInt(category.category_id));
       });
 
@@ -603,51 +603,51 @@ class ProductManager {
   }
 
   filterCategoriesInModal(searchTerm) {
-    const items = document.querySelectorAll('.category-item');
+    const items = document.querySelectorAll(".category-item");
     const term = searchTerm.toLowerCase();
 
     let visibleCount = 0;
-    items.forEach(item => {
-      const name = item.querySelector('.category-name').textContent.toLowerCase();
+    items.forEach((item) => {
+      const name = item.querySelector(".category-name").textContent.toLowerCase();
       const matches = name.includes(term);
-      item.style.display = matches ? 'block' : 'none';
+      item.style.display = matches ? "block" : "none";
       if (matches) visibleCount++;
     });
 
     // Show "no results" message if no categories match
-    const container = document.getElementById('categoryGrid');
-    let noResultsDiv = container.querySelector('.no-categories-message');
-    
-    if (visibleCount === 0 && searchTerm.trim() !== '') {
+    const container = document.getElementById("categoryGrid");
+    let noResultsDiv = container.querySelector(".no-categories-message");
+
+    if (visibleCount === 0 && searchTerm.trim() !== "") {
       if (!noResultsDiv) {
-        noResultsDiv = document.createElement('div');
-        noResultsDiv.className = 'no-categories-message';
+        noResultsDiv = document.createElement("div");
+        noResultsDiv.className = "no-categories-message";
         container.appendChild(noResultsDiv);
       }
       noResultsDiv.textContent = `Tidak ada kategori yang cocok dengan "${searchTerm}"`;
-      noResultsDiv.style.display = 'block';
+      noResultsDiv.style.display = "block";
     } else if (noResultsDiv) {
-      noResultsDiv.style.display = 'none';
+      noResultsDiv.style.display = "none";
     }
   }
 
   openCategoryModal() {
-    const modal = document.getElementById('categoryModal');
-    modal.classList.add('active');
-    
+    const modal = document.getElementById("categoryModal");
+    modal.classList.add("active");
+
     // Reset search
-    document.getElementById('categorySearchInput').value = '';
-    this.filterCategoriesInModal('');
-    
+    document.getElementById("categorySearchInput").value = "";
+    this.filterCategoriesInModal("");
+
     // Focus search input
     setTimeout(() => {
-      document.getElementById('categorySearchInput').focus();
+      document.getElementById("categorySearchInput").focus();
     }, 100);
   }
 
   closeCategoryModal() {
-    const modal = document.getElementById('categoryModal');
-    modal.classList.remove('active');
+    const modal = document.getElementById("categoryModal");
+    modal.classList.remove("active");
     this.updateCategoryPreview();
   }
 
@@ -668,25 +668,31 @@ class ProductManager {
   }
 
   updateCategoryPreview() {
-    const preview = document.getElementById('selectedCategoriesPreview');
-    
+    const preview = document.getElementById("selectedCategoriesPreview");
+
     if (this.selectedCategories.size === 0) {
       preview.innerHTML = '<span class="preview-text">Belum ada kategori dipilih</span>';
       return;
     }
 
-    const selectedCategoryData = this.allCategories.filter(cat => 
+    const selectedCategoryData = this.allCategories.filter((cat) =>
       this.selectedCategories.has(parseInt(cat.category_id))
     );
 
-    const tags = selectedCategoryData.map(category => `
+    const tags = selectedCategoryData
+      .map(
+        (category) => `
       <div class="category-tag">
         <span>${this.escapeHtml(category.name)}</span>
-        <button type="button" class="remove-tag" onclick="productManager.removeCategoryFromPreview(${category.category_id})">
+        <button type="button" class="remove-tag" onclick="productManager.removeCategoryFromPreview(${
+          category.category_id
+        })">
           ×
         </button>
       </div>
-    `).join('');
+    `
+      )
+      .join("");
 
     preview.innerHTML = tags;
   }
@@ -991,11 +997,11 @@ class ProductManager {
 
     const isOutOfStock = product.stock === 0;
     const isLowStock = product.stock > 0 && product.stock < 10;
-    
+
     let cardClass = "";
     let stockClass = "";
     let stockText = `Stok: ${product.stock}`;
-    
+
     if (isOutOfStock) {
       cardClass = " out-of-stock";
       stockClass = " out-of-stock";

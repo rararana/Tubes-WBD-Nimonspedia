@@ -11,6 +11,7 @@ class ComposerStaticInitc1557276aec79ea08e8d14f139e5b62d
         '6e3fae29631ef280660b3cdad06f25a8' => __DIR__ . '/..' . '/symfony/deprecation-contracts/function.php',
         '37a3dc5111fe8f707ab4c132ef1dbc62' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/functions_include.php',
         '23c18046f52bef3eea034657bafda50f' => __DIR__ . '/..' . '/symfony/polyfill-php81/bootstrap.php',
+        '2cffec82183ee1cea088009cef9a6fc3' => __DIR__ . '/..' . '/ezyang/htmlpurifier/library/HTMLPurifier.composer.php',
     );
 
     public static $prefixLengthsPsr4 = array (
@@ -108,6 +109,16 @@ class ComposerStaticInitc1557276aec79ea08e8d14f139e5b62d
         ),
     );
 
+    public static $prefixesPsr0 = array (
+        'H' => 
+        array (
+            'HTMLPurifier' => 
+            array (
+                0 => __DIR__ . '/..' . '/ezyang/htmlpurifier/library',
+            ),
+        ),
+    );
+
     public static $classMap = array (
         'CURLStringFile' => __DIR__ . '/..' . '/symfony/polyfill-php81/Resources/stubs/CURLStringFile.php',
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
@@ -119,6 +130,7 @@ class ComposerStaticInitc1557276aec79ea08e8d14f139e5b62d
         return \Closure::bind(function () use ($loader) {
             $loader->prefixLengthsPsr4 = ComposerStaticInitc1557276aec79ea08e8d14f139e5b62d::$prefixLengthsPsr4;
             $loader->prefixDirsPsr4 = ComposerStaticInitc1557276aec79ea08e8d14f139e5b62d::$prefixDirsPsr4;
+            $loader->prefixesPsr0 = ComposerStaticInitc1557276aec79ea08e8d14f139e5b62d::$prefixesPsr0;
             $loader->classMap = ComposerStaticInitc1557276aec79ea08e8d14f139e5b62d::$classMap;
 
         }, null, ClassLoader::class);

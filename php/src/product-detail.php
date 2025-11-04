@@ -9,6 +9,7 @@ require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/models/Product.php';
 require_once __DIR__ . '/models/Cart.php';
 require_once __DIR__ . '/middleware/AuthMiddleware.php';
+require_once __DIR__ . '/utils/HtmlSanitizer.php';
 
 $isAuthenticated = isset($_SESSION['user_id']);
 $isBuyer = ($isAuthenticated && isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER');
@@ -118,7 +119,9 @@ require_once __DIR__ . '/components/header.php';
 
             <div class="detail-section">
                 <h3>Deskripsi Produk</h3>
-                <p><?= nl2br(htmlspecialchars($product["description"])) ?></p>
+                <div class="product-description">
+                    <?= HtmlSanitizer::sanitizeForDisplay($product["description"]) ?>
+                </div>
             </div>
 
             <div class="detail-section">

@@ -11,6 +11,7 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/models/Store.php';
 require_once __DIR__ . '/models/Product.php';
+require_once __DIR__ . '/utils/HtmlSanitizer.php';
 
 $categories = [];
 try {
@@ -60,7 +61,13 @@ require_once __DIR__ . '/components/header.php';
                 <?php endif; ?>
                 <div class="store-info-details">
                     <h1><?= htmlspecialchars($storeInfo['store_name']) ?></h1>
-                    <p>Menjual berbagai produk berkualitas.</p> 
+                    <?php if (!empty($storeInfo['store_description'])): ?>
+                        <div class="store-description">
+                            <?= HtmlSanitizer::sanitizeForDisplay($storeInfo['store_description']) ?>
+                        </div>
+                    <?php else: ?>
+                        <p>Menjual berbagai produk berkualitas.</p>
+                    <?php endif; ?>
                 </div>
             </div>
         <?php else: ?>

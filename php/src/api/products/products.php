@@ -32,6 +32,7 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../models/Product.php';
 require_once __DIR__ . '/../../middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../../utils/FileUpload.php';
+require_once __DIR__ . '/../../utils/HtmlSanitizer.php';
 
 // Cek semua file sudah loaded
 if (!class_exists('Database') || !class_exists('Product') || !class_exists('AuthMiddleware')) {
@@ -144,18 +145,20 @@ try {
             ]);
         }
 
-        // Validate description
-        $description = trim(strip_tags($input['description']));
-        if (strlen($description) < 10) {
+        // Validate description - sanitize HTML but keep formatting
+        $description = HtmlSanitizer::sanitizeForStorage($input['description']);
+        $descriptionText = strip_tags($description); // Get plain text for length validation
+        
+        if (strlen($descriptionText) < 10) {
             send_json(400, [
                 'success' => false,
                 'message' => 'Deskripsi produk minimal 10 karakter'
             ]);
         }
-        if (strlen($description) > 1000) {
+        if (strlen($description) > 5000) { // Allow more characters with HTML
             send_json(400, [
                 'success' => false,
-                'message' => 'Deskripsi produk maksimal 1000 karakter'
+                'message' => 'Deskripsi produk terlalu panjang'
             ]);
         }
 
@@ -388,18 +391,20 @@ try {
             ]);
         }
 
-        // Validate description
-        $description = trim(strip_tags($input['description']));
-        if (strlen($description) < 10) {
+        // Validate description - sanitize HTML but keep formatting
+        $description = HtmlSanitizer::sanitizeForStorage($input['description']);
+        $descriptionText = strip_tags($description); // Get plain text for length validation
+        
+        if (strlen($descriptionText) < 10) {
             send_json(400, [
                 'success' => false,
                 'message' => 'Deskripsi produk minimal 10 karakter'
             ]);
         }
-        if (strlen($description) > 1000) {
+        if (strlen($description) > 5000) { // Allow more characters with HTML
             send_json(400, [
                 'success' => false,
-                'message' => 'Deskripsi produk maksimal 1000 karakter'
+                'message' => 'Deskripsi produk terlalu panjang'
             ]);
         }
 

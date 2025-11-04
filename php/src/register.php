@@ -5,6 +5,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once __DIR__ . '/utils/auth.php';
+require_once __DIR__ . '/utils/HtmlSanitizer.php';
 
 // Redirect if already logged in
 redirectIfAuthenticated();
@@ -60,13 +61,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $storeName = trim($_POST['store_name'] ?? '');
                 $storeDescription = trim($_POST['store_description'] ?? '');
 
+                // Sanitize HTML description
+                $storeDescription = HtmlSanitizer::sanitizeForStorage($storeDescription);
+
                 if (empty($storeName)) {
                     $error = 'Nama toko harus diisi';
                 } elseif (strlen($storeName) < 3) {
                     $error = 'Nama toko minimal 3 karakter';
                 } elseif (strlen($storeName) > 100) {
                     $error = 'Nama toko maksimal 100 karakter';
-                } elseif (empty($storeDescription) || strlen($storeDescription) < 10) {
+                } elseif (empty($storeDescription) || strlen(strip_tags($storeDescription)) < 10) {
                     $error = 'Deskripsi toko minimal 10 karakter';
                 }
             }
@@ -347,14 +351,9 @@ require_once __DIR__ . '/components/header.php';
 
                     <div class="form-group">
                         <label for="store_description" class="form-label">Deskripsi Toko *</label>
-                        <textarea 
-                            id="store_description" 
-                            name="store_description" 
-                            class="form-control" 
-                            placeholder="Deskripsikan toko Anda"
-                            rows="6"
-                        ><?= htmlspecialchars($formData['store_description'] ?? '') ?></textarea>
-                        <small class="form-text">Minimal 10 karakter</small>
+                        <div id="quill-editor" class="quill-editor"></div>
+                        <input type="hidden" id="store_description" name="store_description" value="<?= htmlspecialchars($formData['store_description'] ?? '') ?>">
+                        <small class="form-text">Minimal 10 karakter. Gunakan editor untuk format teks.</small>
                     </div>
 
                     <div class="form-group">
@@ -392,6 +391,10 @@ require_once __DIR__ . '/components/header.php';
 </main>
 
 <?php
-$additionalJS = ['/public/js/register.js'];
+$additionalCSS = ['https://cdn.quilljs.com/1.3.6/quill.snow.css'];
+$additionalJS = [
+    'https://cdn.quilljs.com/1.3.6/quill.min.js',
+    '/public/js/register.js'
+];
 require_once __DIR__ . '/components/footer.php';
 ?>

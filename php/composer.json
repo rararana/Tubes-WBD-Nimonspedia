@@ -6,11 +6,17 @@
     "php": ">=8.3",
     "meilisearch/meilisearch-php": "^1.5",
     "http-interop/http-factory-guzzle": "^1.0",
-    "php-http/guzzle7-adapter": "^1.1"
+    "php-http/guzzle7-adapter": "^1.1",
+    "ezyang/htmlpurifier": "^4.19"
   },
   "autoload": {
     "psr-4": {
       "App\\": "src/"
+    }
+  },
+  "config": {
+    "allow-plugins": {
+      "php-http/discovery": false
     }
   }
 }
