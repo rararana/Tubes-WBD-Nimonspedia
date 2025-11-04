@@ -19,7 +19,7 @@ function escapeHtml($text)
 <nav class="navbar">
     <div class="nav-container">
         <div class="nav-brand">
-            <a href="/">
+            <a href="/product-discovery.php">
                 <img src="/images/nimonspedia-logo2.png" alt="Nimonspedia Logo" class="nav-logo">
                 <span class="nav-brand-text">nimonspedia</span>
             </a>
