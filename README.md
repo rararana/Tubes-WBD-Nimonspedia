@@ -1,8 +1,11 @@
-# Nimon - E-Commerce Platform
+# Nimonspedia - E-Commerce Platform
+<p align="center">
+<img width="678" height="183" alt="Frame 2 (3)" src="https://github.com/user-attachments/assets/2bd53267-5711-49e8-9fdb-91de26929298" />
+</p>
 
 ## Deskripsi Aplikasi Web
 
-**Nimon** adalah platform e-commerce modern yang memungkinkan pengguna untuk berbelanja produk dari berbagai toko online. Aplikasi ini dibangun menggunakan teknologi web terkini dengan arsitektur client-server, menerapkan konsep MVC (Model-View-Controller), dan mengintegrasikan sistem pencarian canggih menggunakan MeiliSearch.
+**Nimonspedia** adalah platform e-commerce modern yang memungkinkan pengguna untuk berbelanja produk dari berbagai toko online. Aplikasi ini dibangun menggunakan teknologi web terkini dengan arsitektur client-server, menerapkan konsep MVC (Model-View-Controller), dan mengintegrasikan sistem pencarian canggih menggunakan MeiliSearch.
 
 ### Fitur Utama:
 
@@ -102,9 +105,9 @@ docker-compose ps
 
 Anda harus melihat 3 services running:
 
-- `nimon-php` (PHP application)
-- `nimon-db` (PostgreSQL database)
-- `nimon-meilisearch` (MeiliSearch engine)
+- `Nimonspedia-php` (PHP application)
+- `Nimonspedia-db` (PostgreSQL database)
+- `Nimonspedia-meilisearch` (MeiliSearch engine)
 
 ### 5. Initialize Database
 
@@ -115,7 +118,7 @@ Database akan otomatis di-initialize dengan schema dan seed data saat pertama ka
 Untuk mengisi MeiliSearch index dengan data produk:
 
 ```bash
-docker exec nimon-php php /var/www/html/src/utils/sync-meilisearch.php
+docker exec Nimonspedia-php php /var/www/html/src/utils/sync-meilisearch.php
 ```
 
 ---
@@ -237,6 +240,53 @@ _CRUD produk untuk seller_
 _Manajemen order masuk untuk seller_
 
 ---
+## Tangkapan Layar Google Lighthouse
+### 1. Landing Page / Home
+<img width="1366" height="768" alt="Screenshot 2025-11-02 152931" src="https://github.com/user-attachments/assets/a839d23c-b8c5-4dd4-a5c5-30da3f8c44d9" />
+
+### 2. Login Page
+<img width="1366" height="768" alt="Screenshot 2025-11-02 173501" src="https://github.com/user-attachments/assets/36c0075f-167e-4a9e-88e8-79dff466b17c" />
+
+### 3. Register Page
+<img width="1366" height="768" alt="Screenshot 2025-11-02 173552" src="https://github.com/user-attachments/assets/c63161c8-f7e5-4104-ad2b-f38f77ab458c" />
+
+### 4. Product Discovery
+#### Sebelum perubahan:
+<img width="1366" height="768" alt="Screenshot 2025-11-03 123329" src="https://github.com/user-attachments/assets/50c652df-3f0f-42af-a267-6ca9779478bd" /> <br />
+#### Setelah perubahan:
+<img width="1366" height="768" alt="Screenshot 2025-11-03 185940" src="https://github.com/user-attachments/assets/896830fb-1d37-4aaf-bb8e-509510215a9e" />
+Perubahan yang dilakukan: Penambahan logic untuk mengatur ukuran thumbnail gambar produk, mengubah warna background agar lebih kontras dengan warna card, memperbesar ukuran slider thumb pada pengaturan range harga, dan menambahkan label pada elemen input.
+
+### 5. Product Detail
+<img width="1366" height="768" alt="Screenshot 2025-11-03 212044" src="https://github.com/user-attachments/assets/1b180399-62d5-4bea-a034-9988fefc9ca3" />
+
+### 6. Shopping Cart
+<img width="1366" height="768" alt="Screenshot 2025-11-04 055727" src="https://github.com/user-attachments/assets/921ab72c-ea00-4949-9736-c4a693220d1b" />
+
+### 7. Checkout
+<img width="1366" height="768" alt="Screenshot 2025-11-04 062350" src="https://github.com/user-attachments/assets/b2bfc1a4-5f19-458a-b867-dddcc5cff6b5" />
+
+### 8. Order History (Buyer)
+<img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/28a97392-5ccc-441e-9f3a-f84cc7259596" />
+
+### 9. Profile Management
+<img width="1366" height="768" alt="Screenshot 2025-11-04 071930" src="https://github.com/user-attachments/assets/77c3329e-72fb-48f6-927e-441b1d8bf83f" />
+<img width="1366" height="768" alt="Screenshot 2025-11-04 072540" src="https://github.com/user-attachments/assets/ecd3a39d-b46f-44fb-b307-83ffb2f3fa00" />
+
+### 10. Seller Dashboard
+<img width="1366" height="768" alt="Screenshot 2025-11-04 074424" src="https://github.com/user-attachments/assets/565efd8f-86a3-4df4-bad7-70f68d245958" />
+
+### 11. Product Management (Seller)
+<img width="1366" height="768" alt="Screenshot 2025-11-04 080902" src="https://github.com/user-attachments/assets/cb1d35d0-82d5-49c7-a7bb-32c22ab602c0" />
+
+### 12. Order Management (Seller)
+#### Sebelum perubahan:
+<img width="1366" height="768" alt="Screenshot 2025-11-04 081239" src="https://github.com/user-attachments/assets/59806085-e8b5-49f2-bfb3-fb0a2e25e4d2" /> <br />
+#### Setelah perubahan:
+<img width="1366" height="768" alt="Screenshot 2025-11-04 082558" src="https://github.com/user-attachments/assets/527d2575-f4b8-47d7-ba69-c660234e362d" />
+Perubahan yang dilakukan: menambah label pada bagian filter, menyesuaikan warna agar memiliki kontras yang lebih besar.
+
+---
 
 ## Pembagian Tugas
 
@@ -311,7 +361,7 @@ _Manajemen order masuk untuk seller_
 
 - **AJAX Requests**: 13523003, 13523007, 13523015
 - **Dynamic Content Loading**: 13523003
-- **Search & Filter Logic**: 13523003, 13523008
+- **Search & Filter Logic**: 13523003, 13523007
 - **Modal Components**: 13523003, 13523007, 13523015
 - **Image Upload Preview**: 13523003
 
@@ -401,7 +451,7 @@ docker-compose up -d
 ### MeiliSearch Not Working
 
 ```bash
-docker exec nimon-php php /var/www/html/src/utils/sync-meilisearch.php
+docker exec Nimonspedia-php php /var/www/html/src/utils/sync-meilisearch.php
 ```
 
 ### Clear Docker Cache
