@@ -90,6 +90,9 @@ redirectIfAuthenticated();
                                     required
                                     minlength="8"
                                 >
+                                <button type="button" class="toggle-password" aria-label="Tampilkan password">
+                                    <i class="fas fa-eye"></i>
+                                </button>
                             </div>
                             <div class="password-strength" id="password-strength"></div>
                             <small class="form-text">Min. 8 karakter, huruf besar, huruf kecil, angka, dan simbol</small>
@@ -106,6 +109,9 @@ redirectIfAuthenticated();
                                     placeholder="Ulangi password"
                                     required
                                 >
+                                <button type="button" class="toggle-password" aria-label="Tampilkan password">
+                                    <i class="fas fa-eye"></i>
+                                </button>
                             </div>
                             <div id="password-match-message" class="form-text"></div>
                         </div>

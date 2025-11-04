@@ -1,4 +1,5 @@
 <?php
+ob_start();
 // Include CORS headers
 require_once __DIR__ . '/../cors.php';
 
@@ -8,6 +9,7 @@ ini_set('display_errors', 1);
 
 // Helper to send JSON response and exit
 function send_json($statusCode, $data) {
+    ob_clean();
     http_response_code($statusCode);
     header('Content-Type: application/json');
     echo json_encode($data, JSON_UNESCAPED_UNICODE);

@@ -8,8 +8,36 @@ document.addEventListener("DOMContentLoaded", function () {
   if (!loginForm) return;
 
   // Initialize login form
+  initPasswordToggle();
   initLoginForm();
 });
+
+/**
+ * Initialize password visibility toggle
+ */
+function initPasswordToggle() {
+  document.querySelectorAll(".toggle-password").forEach((toggle) => {
+    toggle.innerHTML = '<i class="fas fa-eye"></i>';
+    toggle.addEventListener("click", () => {
+      const input = toggle.parentElement.querySelector("input");
+      const icon = toggle.querySelector("i");
+
+      if (!input) return;
+
+      const type =
+        input.getAttribute("type") === "password" ? "text" : "password";
+
+      input.setAttribute("type", type);
+      if (type === "password") {
+        icon.classList.remove("fa-eye-slash");
+        icon.classList.add("fa-eye");
+      } else {
+        icon.classList.remove("fa-eye");
+        icon.classList.add("fa-eye-slash");
+      }
+    });
+  });
+}
 
 /**
  * Initialize login form submission
@@ -59,7 +87,7 @@ function initLoginForm() {
       const xhttp = new XMLHttpRequest();
 
       // Define a callback function
-      xhttp.onload = function() {
+      xhttp.onload = function () {
         // Reset button state
         loginBtn.disabled = false;
         btnText.style.display = "inline";
@@ -70,7 +98,10 @@ function initLoginForm() {
             const result = JSON.parse(xhttp.responseText);
 
             if (result.success) {
-              showAlert(result.message || "Login berhasil! Mengalihkan...", "success");
+              showAlert(
+                result.message || "Login berhasil! Mengalihkan...",
+                "success"
+              );
 
               // Redirect to dashboard after 1 second
               setTimeout(() => {
@@ -84,12 +115,15 @@ function initLoginForm() {
             showAlert("Terjadi kesalahan saat memproses response", "error");
           }
         } else {
-          showAlert("Terjadi kesalahan saat login. Silakan coba lagi.", "error");
+          showAlert(
+            "Email atau password Anda salah. Silahkan coba lagi.",
+            "error"
+          );
         }
       };
 
       // Handle errors
-      xhttp.onerror = function() {
+      xhttp.onerror = function () {
         console.error("Login error:", xhttp.statusText);
         showAlert("Terjadi kesalahan saat login. Silakan coba lagi.", "error");
 

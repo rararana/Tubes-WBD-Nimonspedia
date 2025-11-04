@@ -262,6 +262,35 @@ textarea.form-control {
   width: 100%;
 }
 
+/* Password Strength Indicator */
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrapper .form-control {
+  padding-right: 40px;
+}
+
+.toggle-password {
+  position: absolute;
+  right: 1px;
+  top: 1px;
+  bottom: 1px;
+  width: 40px;
+  background: transparent;
+  border: none;
+  border-left: 1px solid var(--border-color);
+  border-radius: 0 6px 6px 0;
+  cursor: pointer;
+  font-size: 1.2rem;
+  color: var(--text-secondary);
+}
+.toggle-password:hover {
+  background-color: var(--light-gray);
+}
+
 /* ======================================
    Auth Responsive
    ====================================== */
