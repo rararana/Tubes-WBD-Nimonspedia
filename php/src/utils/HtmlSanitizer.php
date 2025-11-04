@@ -14,7 +14,8 @@ class HtmlSanitizer
     private static function getPurifier()
     {
         if (self::$purifier === null) {
-            require_once __DIR__ . '/../../vendor/autoload.php';
+            // Load HTMLPurifier manually (no Composer)
+            require_once __DIR__ . '/../../lib/htmlpurifier/library/HTMLPurifier.auto.php';
             
             // Completely suppress all warnings and notices during HTMLPurifier setup
             $originalErrorHandler = set_error_handler(function() { return true; });

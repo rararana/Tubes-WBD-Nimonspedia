@@ -14,16 +14,6 @@ RUN apt-get update \
 RUN docker-php-ext-configure gd --with-jpeg --with-webp
 RUN docker-php-ext-install pdo pdo_pgsql gd
 
-# Install Composer
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
-
-# Copy composer.json first for better caching
-COPY php/composer.json /var/www/html/composer.json
-
-# Install dependencies in the /var/www/html directory
-RUN cd /var/www/html && \
-    composer install --no-dev --optimize-autoloader
-
 RUN a2enmod rewrite
 
 RUN echo "Alias /images /var/www/html/public/images" >> /etc/apache2/sites-available/000-default.conf
@@ -58,10 +48,6 @@ EXPOSE 80
 # Create entrypoint script that installs composer dependencies on startup
 RUN echo '#!/bin/bash' > /usr/local/bin/docker-entrypoint.sh && \
     echo 'set -e' >> /usr/local/bin/docker-entrypoint.sh && \
-    echo 'if [ ! -d "/var/www/html/vendor" ]; then' >> /usr/local/bin/docker-entrypoint.sh && \
-    echo '  echo "Installing Composer dependencies..."' >> /usr/local/bin/docker-entrypoint.sh && \
-    echo '  cd /var/www/html && composer install --no-dev --optimize-autoloader' >> /usr/local/bin/docker-entrypoint.sh && \
-    echo 'fi' >> /usr/local/bin/docker-entrypoint.sh && \
     echo 'echo "Waiting for Meilisearch..."' >> /usr/local/bin/docker-entrypoint.sh && \
     echo 'for i in {1..30}; do' >> /usr/local/bin/docker-entrypoint.sh && \
     echo '  if curl -f http://meilisearch:7700/health > /dev/null 2>&1; then' >> /usr/local/bin/docker-entrypoint.sh && \
