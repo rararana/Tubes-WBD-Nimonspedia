@@ -10,7 +10,7 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'user_role') THEN
-    CREATE TYPE user_role AS ENUM ('BUYER', 'SELLER');
+    CREATE TYPE user_role AS ENUM ('BUYER', 'SELLER', 'ADMIN');
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'order_status') THEN
@@ -20,6 +20,31 @@ BEGIN
       'rejected',
       'on_delivery',
       'received'
+    );
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'auction_status') THEN
+    CREATE TYPE auction_status AS ENUM (
+      'scheduled',
+      'active',
+      'ended',
+      'cancelled'
+    );
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'message_type') THEN
+    CREATE TYPE message_type AS ENUM (
+      'text',
+      'image',
+      'item_preview'
+    );
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'feature_name') THEN
+    CREATE TYPE feature_name AS ENUM (
+      'checkout_enabled',
+      'chat_enabled',
+      'auction_enabled'
     );
   END IF;
 END$$;
@@ -285,3 +310,161 @@ CREATE INDEX IF NOT EXISTS idx_orders_store
 
 CREATE INDEX IF NOT EXISTS idx_orders_status
   ON orders (status);
+
+-- ==========================================================
+-- TABLE: auctions
+-- ==========================================================
+
+CREATE TABLE IF NOT EXISTS auctions (
+  auction_id      BIGSERIAL PRIMARY KEY,
+  product_id      BIGINT NOT NULL UNIQUE,
+  starting_price  BIGINT NOT NULL CHECK (starting_price >= 0),
+  current_price   BIGINT NOT NULL CHECK (current_price >= 0),
+  min_increment   BIGINT NOT NULL CHECK (min_increment > 0),
+  quantity        BIGINT NOT NULL CHECK (quantity > 0),
+  -- status sementara biarin defaultnya scheduled dulu
+  status          auction_status NOT NULL DEFAULT 'scheduled',
+  winner_id       BIGINT,
+  start_time      TIMESTAMPTZ NOT NULL,
+  end_time        TIMESTAMPTZ NOT NULL,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT fk_auction_product
+    FOREIGN KEY (product_id)
+    REFERENCES products(product_id)
+    ON DELETE RESTRICT
+    ON UPDATE CASCADE,
+  CONSTRAINT fk_auction_winner
+    FOREIGN KEY (winner_id)
+    REFERENCES users(user_id)
+    ON DELETE SET NULL
+    ON UPDATE CASCADE
+);
+
+-- ==========================================================
+-- TABLE: auction_bids
+-- ==========================================================
+
+CREATE TABLE IF NOT EXISTS auction_bids (
+  bid_id        BIGSERIAL PRIMARY KEY,
+  auction_id    BIGINT NOT NULL,
+  bidder_id     BIGINT NOT NULL,
+  bid_amount    BIGINT NOT NULL CHECK (bid_amount > 0),
+  bid_time      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT fk_bid_auction
+    FOREIGN KEY (auction_id)
+    REFERENCES auctions(auction_id)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+  CONSTRAINT fk_bid_bidder
+    FOREIGN KEY (bidder_id)
+    REFERENCES users(user_id)
+    ON DELETE RESTRICT
+    ON UPDATE CASCADE
+);
+
+-- ==========================================================
+-- TABLE: chat_room
+-- ==========================================================
+
+CREATE TABLE IF NOT EXISTS chat_room (
+  store_id        BIGINT NOT NULL,
+  buyer_id        BIGINT NOT NULL,
+  last_messaged_at TIMESTAMPTZ,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (store_id, buyer_id),
+  CONSTRAINT fk_chatroom_store
+    FOREIGN KEY (store_id)
+    REFERENCES stores(store_id)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+  CONSTRAINT fk_chatroom_buyer
+    FOREIGN KEY (buyer_id)
+    REFERENCES users(user_id)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE
+);
+
+-- ==========================================================
+-- TABLE: chat_messages
+-- ==========================================================
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+  message_id     BIGSERIAL PRIMARY KEY,
+  store_id       BIGINT NOT NULL,
+  buyer_id       BIGINT NOT NULL,
+  sender_id      BIGINT NOT NULL,
+  message_type   message_type NOT NULL,
+  content        TEXT NOT NULL,
+  product_id     BIGINT,
+  is_read        BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT fk_message_chatroom
+    FOREIGN KEY (store_id, buyer_id)
+    REFERENCES chat_room(store_id, buyer_id)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+  CONSTRAINT fk_message_sender
+    FOREIGN KEY (sender_id)
+    REFERENCES users(user_id)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+  CONSTRAINT fk_message_product
+    FOREIGN KEY (product_id)
+    REFERENCES products(product_id)
+    ON DELETE SET NULL
+    ON UPDATE CASCADE
+);
+
+-- ==========================================================
+-- TABLE: push_subscriptions
+-- ==========================================================
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  subscription_id  BIGSERIAL PRIMARY KEY,
+  user_id          BIGINT NOT NULL,
+  endpoint         TEXT NOT NULL,
+  p256dh_key       TEXT NOT NULL,
+  auth_key         TEXT NOT NULL,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT fk_subscription_user
+    FOREIGN KEY (user_id)
+    REFERENCES users(user_id)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+  CONSTRAINT uq_user_endpoint UNIQUE (user_id, endpoint)
+);
+
+-- ==========================================================
+-- TABLE: push_preferences
+-- ==========================================================
+CREATE TABLE IF NOT EXISTS push_preferences (
+  user_id         BIGINT PRIMARY KEY,
+  chat_enabled    BOOLEAN NOT NULL DEFAULT TRUE,
+  auction_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  order_enabled   BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT fk_pushpref_user
+    FOREIGN KEY (user_id)
+    REFERENCES users(user_id)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE
+);
+
+-- ==========================================================
+-- TABLE: user_feature_access
+-- ==========================================================
+CREATE TABLE IF NOT EXISTS user_feature_access (
+  access_id      BIGSERIAL PRIMARY KEY,
+  user_id        BIGINT,
+  feature_name   feature_name NOT NULL,
+  is_enabled     BOOLEAN NOT NULL DEFAULT TRUE,
+  reason         TEXT,
+  updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT fk_userfeature_user
+    FOREIGN KEY (user_id)
+    REFERENCES users(user_id)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE
+);
