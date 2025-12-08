@@ -1,4 +1,5 @@
 <?php
+ob_start();
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -13,10 +14,6 @@ require_once __DIR__ . '/utils/HtmlSanitizer.php';
 
 $isAuthenticated = isset($_SESSION['user_id']);
 $isBuyer = ($isAuthenticated && isset($_SESSION['role']) && $_SESSION['role'] === 'BUYER');
-
-// Initialize variables for messages
-$successMessage = '';
-$errorMessage = '';
 
 // Handle Add to Cart form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_to_cart'])) {
@@ -36,7 +33,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_to_cart'])) {
         $quantity = isset($_POST['quantity']) ? (int)$_POST['quantity'] : 0;
 
         if ($product_id <= 0 || $quantity <= 0) {
-            $errorMessage = "Data tidak valid.";
+            // $errorMessage = "Data tidak valid.";
+            $_SESSION['flash_error'] = "Data tidak valid.";
         } else {
             try {
                 $cartModel = new Cart();
@@ -45,17 +43,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_to_cart'])) {
                 $result = $cartModel->addToCart($buyerId, $product_id, $quantity);
                 
                 if ($result['success']) {
-                    $successMessage = "Produk berhasil ditambahkan ke keranjang!";
+                    // $successMessage = "Produk berhasil ditambahkan ke keranjang!";
+                    $_SESSION['flash_success'] = "Produk berhasil ditambahkan ke keranjang!";
                 } else {
-                    $errorMessage = $result['message'] ?? "Gagal menambahkan produk ke keranjang.";
+                    // $errorMessage = $result['message'] ?? "Gagal menambahkan produk ke keranjang.";
+                    $_SESSION['flash_error'] = $result['message'] ?? "Gagal menambahkan produk ke keranjang.";
                 }
             } catch (Exception $e) {
                 error_log("Add to cart error: " . $e->getMessage());
-                $errorMessage = "Terjadi kesalahan saat menambahkan produk ke keranjang.";
+                // $errorMessage = "Terjadi kesalahan saat menambahkan produk ke keranjang.";
+                $_SESSION['flash_error'] = "Terjadi kesalahan saat menambahkan produk ke keranjang.";
             }
         }
     }
+    header("Location: " . $_SERVER['REQUEST_URI']);
+    exit;
 }
+
+$successMessage = $_SESSION['flash_success'] ?? '';
+unset($_SESSION['flash_success']);
+$errorMessage = $_SESSION['flash_error'] ?? '';
+unset($_SESSION['flash_error']);
 
 $productId  = $_GET['id'] ?? null;
 if (!$productId || !is_numeric($productId)) {
@@ -171,8 +179,14 @@ require_once __DIR__ . '/components/header.php';
                             
                             <div class="action-buttons">
                                 <button type="submit" class="btn btn-primary" id="add-to-cart-btn">
-                                    🛒 Tambah ke Keranjang
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="20.5" r="1"/><circle cx="18" cy="20.5" r="1"/><path d="M2.5 2.5h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6l1.6-8.4H7.1"/></svg>
                                 </button>
+                                <a href="/auction.php" class="btn-auction"><!-- TODO: GANTI LINK -->
+                                    Pergi ke Lelang
+                                </a>
+                                <a href="#" class="btn-chat" title="Chat Penjual"> <!-- TODO: GANTI LINK -->
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                                </a>
                             </div>
                         </form>
                     
@@ -189,7 +203,8 @@ require_once __DIR__ . '/components/header.php';
                 <?php else: ?>
                     <div class="action-buttons">
                         <button type="button" class="btn-disabled" disabled>
-                            🛒 Stok Habis
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="20.5" r="1"/><circle cx="18" cy="20.5" r="1"/><path d="M2.5 2.5h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6l1.6-8.4H7.1"/></svg>
+                         Stok Habis
                         </button>
                     </div>
                 <?php endif; ?>

@@ -871,5 +871,3 @@ class Product {
         }
     }
 }
-?>
-    

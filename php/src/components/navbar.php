@@ -95,7 +95,7 @@ function escapeHtml($text)
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
                         </button>
                     <?php else: ?>
-                        <a class="nav-user-name nav-link">
+                        <a href="/set-notification.php" class="nav-user-name nav-link">
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                             <span><?= escapeHtml($user['name']) ?></span>
                         </a>
@@ -135,12 +135,11 @@ function escapeHtml($text)
             
             <div class="modal-actions">
                 <button type="button" class="btn-cancel" id="closeTopupModal">Batal</button>
-                <button type="submit" class="btn-confirm">Konfirmasi</button>
+                <button type="submit" class="btn-confirm-topup">Konfirmasi</button>
             </div>
         </form>
     </div>
-</div>
-<script src="/public/js/balance.js"></script>
+</div><script src="/public/js/balance.js"></script>
 <?php endif; ?>
 
 <?php if ($isAuthenticated): ?>

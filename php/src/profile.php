@@ -18,7 +18,14 @@ $user = getCurrentUser();
 
 <html>
     <div class="page-container">
-        <h2 class="page-title">Profil Saya</h2>
+    <h2 class="page-title">Profil Saya</h2>
+        <?php if ($user['role'] === 'BUYER'): ?>
+        <div class="profile-tabs">
+            <a href="profile.php" class="tab-item active">Profil Saya</a>
+            <a href="reset-password.php" class="tab-item">Ubah Password</a>
+            <a href="set-notification.php" class="tab-item">Atur Notifikasi</a>
+        </div>
+        <?php endif; ?>
         <div class="profile-layout">
             <div class="profile-card">
                 <h3>Informasi Profil</h3>
