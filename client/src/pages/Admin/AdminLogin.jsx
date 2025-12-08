@@ -8,21 +8,18 @@ export default function AdminLogin() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const { adminLogin, isAdmin, isAuthenticated } = useAuth();
+  const { adminLogin, isAdmin, isAuthenticated, loading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const hasCheckedAuth = useRef(false);
 
-  // Redirect if already logged in (only on mount)
   useEffect(() => {
-    if (hasCheckedAuth.current) return;
-    hasCheckedAuth.current = true;
+    if (authLoading) return;
 
     if (isAdmin) {
       navigate("/admin", { replace: true });
     } else if (isAuthenticated) {
-      navigate("/", { replace: true });
+      window.location.href = "/";
     }
-  }, []);
+  }, [authLoading, isAdmin, isAuthenticated, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

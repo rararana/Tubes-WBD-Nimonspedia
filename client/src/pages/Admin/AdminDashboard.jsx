@@ -109,10 +109,7 @@ export default function AdminDashboard() {
     ];
 
     try {
-      console.log("called");
       const data = await getUserFeatures(user.user_id);
-      console.log(data);
-      // Use fetched features if available, otherwise use defaults
       setUserFeatures(data.features && data.features.length > 0 ? data.features : defaultFeatures);
     } catch (error) {
       // On error, set default features so user can still manage flags
