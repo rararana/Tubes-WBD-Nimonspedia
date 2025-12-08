@@ -55,8 +55,10 @@
   --text-secondary: #6b7281;
   --light-gray: #f3f4f6;
   --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.07), 0 1px 2px 0 rgba(0, 0, 0, 0.04);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
+    0 4px 6px -2px rgba(0, 0, 0, 0.05);
   --star-color: #f9a825;
   --danger-color: #ef4444;
 }
@@ -274,7 +276,7 @@
   background-color: var(--light-gray);
   padding: 2px 6px;
   border-radius: 4px;
-  font-family: 'Courier New', monospace;
+  font-family: "Courier New", monospace;
   font-size: 13px;
 }
 
@@ -292,7 +294,6 @@
   background-color: transparent;
   padding: 0;
 }
-
 
 .detail-seller-card {
   display: flex;
@@ -388,10 +389,6 @@
   font-weight: 700;
 }
 
-.action-buttons {
-  display: flex;
-  gap: 12px;
-}
 #add-to-cart-form {
   width: 100%;
 }
@@ -399,7 +396,7 @@
 .btn-primary,
 .btn-outline,
 .btn-disabled {
-  flex-grow: 1;
+  /* flex-grow: 1; */
   padding: 12px 20px;
   font-size: 14px;
   font-weight: 600;
@@ -526,7 +523,7 @@
 }
 
 .btn {
-  min-width: 100px;
+  /* min-width: 100px; */
   text-align: center;
 }
 
@@ -551,6 +548,85 @@
 }
 .btn.loading .loading-spinner {
   display: block;
+}
+
+.action-buttons {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  margin-top: 24px;
+}
+
+.action-buttons .btn,
+.action-buttons .btn-chat,
+.action-buttons .btn-auction {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  border-radius: 8px;
+  text-decoration: none;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: all 0.2s ease-in-out;
+}
+
+.action-buttons .btn:hover:not(:disabled),
+.action-buttons .btn-chat:hover,
+.action-buttons .btn-auction:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.btn-chat {
+  flex: 1;
+  background-color: var(--white);
+  border: 1px solid var(--dark-border-color);
+}
+
+.btn-chat:hover {
+  background-color: var(--light-gray);
+}
+
+.btn-chat svg {
+  stroke: var(--c-brand);
+  width: 20px;
+  height: 20px;
+}
+
+#add-to-cart-btn {
+  flex: 2;
+  background-color: var(--c-primary);
+  border: 1px solid var(--c-primary);
+  color: var(--white);
+  padding: 0;
+}
+
+#add-to-cart-btn:hover:not(:disabled) {
+  background-color: var(--c-primary-hover);
+  border-color: var(--c-primary-hover);
+}
+
+#add-to-cart-btn svg {
+  stroke: var(--white);
+  width: 24px;
+  height: 24px;
+}
+
+.btn-auction {
+  flex: 2;
+  background-color: var(--c-primary-hover);
+  border: 1px solid var(--c-primary-hover);
+  color: var(--white);
+  font-weight: 600;
+  font-size: 15px;
+  padding: 0 16px;
+}
+
+.btn-auction:hover {
+  background-color: var(--c-accent);
+  border-color: var(--c-accent);
 }
 
 @keyframes spin {
