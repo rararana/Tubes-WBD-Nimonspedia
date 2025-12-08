@@ -135,12 +135,11 @@ function escapeHtml($text)
             
             <div class="modal-actions">
                 <button type="button" class="btn-cancel" id="closeTopupModal">Batal</button>
-                <button type="submit" class="btn-confirm">Konfirmasi</button>
+                <button type="submit" class="btn-confirm-topup">Konfirmasi</button>
             </div>
         </form>
     </div>
-</div>
-<script src="/public/js/balance.js"></script>
+</div><script src="/public/js/balance.js"></script>
 <?php endif; ?>
 
 <?php if ($isAuthenticated): ?>

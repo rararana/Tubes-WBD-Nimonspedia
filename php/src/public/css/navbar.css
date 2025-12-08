@@ -281,7 +281,8 @@ Modals (Topup & Logout)
   background-color: var(--border-color);
 }
 
-.btn-confirm {
+.btn-confirm,
+.btn-confirm-topup {
   padding: 8px 16px;
   background-color: var(--c-primary);
   color: var(--white);
@@ -293,14 +294,17 @@ Modals (Topup & Logout)
   text-decoration: none;
   font-size: 0.9rem;
 }
-.btn-confirm:hover {
+.btn-confirm:hover,
+.btn-confirm-topup:hover {
   background-color: var(--c-primary-hover);
 }
 
-.btn-confirm.btn-danger {
+.btn-confirm.btn-danger,
+.btn-confirm-topup.btn-danger {
   background-color: var(--danger-color);
 }
-.btn-confirm.btn-danger:hover {
+.btn-confirm.btn-danger:hover,
+.btn-confirm-topup.btn-danger:hover {
   background-color: #dc2626;
 }
 

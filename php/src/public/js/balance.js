@@ -2,12 +2,11 @@ document.addEventListener("DOMContentLoaded", () => {
   // Select modal elements
   const openModalBtn = document.getElementById("openTopupModal");
   const closeModalBtn = document.getElementById("closeTopupModal");
-  const overlay = document.getElementById("topupOverlay");
-  const modal = document.getElementById("topupModal");
+  const modal = document.getElementById("topup-modal");
   const topupForm = document.getElementById("topupForm");
   const topupAmountInput = document.getElementById("topupAmount");
   const topupMessage = document.getElementById("topupMessage");
-  const navBalanceEl = document.querySelector(".nav-balance strong");
+  const navBalanceEl = document.querySelector("#navbar-balance");
 
   const clearMessage = () => {
     topupMessage.textContent = "";
@@ -20,24 +19,21 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const openModal = () => {
-    if (overlay) overlay.classList.add("active");
     if (modal) modal.classList.add("active");
   };
 
   const closeModal = () => {
-    if (overlay) overlay.classList.remove("active");
     if (modal) modal.classList.remove("active");
     if (topupForm) topupForm.reset();
     clearMessage();
   };
 
-  if (openModalBtn && closeModalBtn && overlay && modal && topupForm) {
+  if (openModalBtn && closeModalBtn && modal && topupForm) {
     openModalBtn.addEventListener("click", openModal);
     closeModalBtn.addEventListener("click", closeModal);
-    overlay.addEventListener("click", closeModal);
 
     // Handle Form Submission
-    topupForm.addEventListener("submit", function(e) {
+    topupForm.addEventListener("submit", function (e) {
       e.preventDefault();
       const amount = topupAmountInput.value;
       clearMessage();
@@ -54,7 +50,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const xhttp = new XMLHttpRequest();
 
         // Define a callback function
-        xhttp.onload = function() {
+        xhttp.onload = function () {
           if (xhttp.status === 200) {
             try {
               const result = JSON.parse(xhttp.responseText);
@@ -75,7 +71,10 @@ document.addEventListener("DOMContentLoaded", () => {
               }
             } catch (parseError) {
               console.error("Parse error:", parseError);
-              showMessage("Terjadi kesalahan saat memproses response.", "error");
+              showMessage(
+                "Terjadi kesalahan saat memproses response.",
+                "error"
+              );
             }
           } else {
             showMessage("Terjadi kesalahan.", "error");
@@ -83,15 +82,15 @@ document.addEventListener("DOMContentLoaded", () => {
         };
 
         // Handle errors
-        xhttp.onerror = function() {
+        xhttp.onerror = function () {
           console.error("Error:", xhttp.statusText);
           showMessage("Tidak dapat terhubung ke server.", "error");
         };
 
         // Prepare request data
-        const requestData = JSON.stringify({ 
-          amount: parseInt(amount), 
-          action: "topup" 
+        const requestData = JSON.stringify({
+          amount: parseInt(amount),
+          action: "topup",
         });
 
         // Send request
