@@ -1,6 +1,24 @@
 version: "3.9"
 
 services:
+  # Nginx reverse proxy
+  nginx:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    container_name: nimon-nginx
+    restart: unless-stopped
+    depends_on:
+      - php
+      - node
+    ports:
+      - "80:80"
+    volumes:
+      - ./client/dist:/usr/share/nginx/html:ro
+    networks:
+      - nimon-network
+
+  # PHP backend
   php:
     build:
       context: .
@@ -19,15 +37,55 @@ services:
       APP_DEBUG: ${APP_DEBUG:-1}
       MEILI_HOST: http://meilisearch:7700
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-masterKey}
-    ports:
-      - "8080:80"
+    expose:
+      - "80"
     volumes:
       - ./php:/var/www/html
-    # deploy:
-    #   resources:
-    #     limits:
-    #       cpus: '1.00'
-    #       memory: 512M
+    networks:
+      - nimon-network
+
+  # Node.js backend
+  node:
+    build:
+      context: ./node
+      dockerfile: Dockerfile
+    container_name: nimon-node
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:-your-super-secret-jwt-key}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-24h}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@nimonspedia.com}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:80}
+      PHP_SESSION_VALIDATION_URL: http://php:80/api/auth/session.php
+    expose:
+      - "3000"
+    networks:
+      - nimon-network
+
+  # React client (build only, served by nginx)
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      target: builder
+    container_name: nimon-client-build
+    volumes:
+      - ./client/dist:/app/dist
+    command: npm run build
+    profiles:
+      - build
 
   db:
     image: postgres:18
@@ -38,7 +96,7 @@ services:
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
     ports:
-      - "5433:5432" # change to 5433, nabrak sama local gw
+      - "5433:5432"
     volumes:
       - db_data:/var/lib/postgresql
       - ./db/init:/docker-entrypoint-initdb.d:ro
@@ -47,16 +105,8 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-
-  # adminer:
-  #   image: adminer:4
-  #   container_name: nimon-adminer
-  #   restart: unless-stopped
-  #   depends_on:
-  #     db:
-  #       condition: service_healthy
-  #   ports:
-  #     - "8081:8080"  # http://localhost:8081
+    networks:
+      - nimon-network
 
   meilisearch:
     image: getmeili/meilisearch:v1.7
@@ -70,6 +120,12 @@ services:
       - "7700:7700"
     volumes:
       - meili_data:/meili_data
+    networks:
+      - nimon-network
+
+networks:
+  nimon-network:
+    driver: bridge
 
 volumes:
   db_data:

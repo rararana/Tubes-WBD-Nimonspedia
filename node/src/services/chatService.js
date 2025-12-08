@@ -1,0 +1,84 @@
+const { pool } = require("../config/database");
+
+async function saveMessage({ storeId, buyerId, senderId, messageType, content, productId }) {
+  const result = await pool.query(
+    `INSERT INTO chat_messages 
+     (store_id, buyer_id, sender_id, message_type, content, product_id)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING *`,
+    [storeId, buyerId, senderId, messageType, content, productId]
+  );
+
+  // Update last_message_at in chat_rooms
+  await pool.query(
+    `INSERT INTO chat_rooms (store_id, buyer_id, last_message_at)
+     VALUES ($1, $2, NOW())
+     ON CONFLICT (store_id, buyer_id)
+     DO UPDATE SET last_message_at = NOW()`,
+    [storeId, buyerId]
+  );
+
+  return result.rows[0];
+}
+
+async function getChatHistory(storeId, buyerId, limit = 100) {
+  const result = await pool.query(
+    `SELECT cm.*, u.name as sender_name, p.product_name
+     FROM chat_messages cm
+     JOIN users u ON cm.sender_id = u.user_id
+     LEFT JOIN products p ON cm.product_id = p.product_id
+     WHERE cm.store_id = $1 AND cm.buyer_id = $2
+     ORDER BY cm.created_at DESC
+     LIMIT $3`,
+    [storeId, buyerId, limit]
+  );
+
+  return result.rows.reverse(); // Return in chronological order
+}
+
+async function markMessagesAsRead(storeId, buyerId, userId) {
+  await pool.query(
+    `UPDATE chat_messages
+     SET is_read = true
+     WHERE store_id = $1 AND buyer_id = $2 AND sender_id != $3 AND is_read = false`,
+    [storeId, buyerId, userId]
+  );
+}
+
+async function getChatRoomsForUser(userId, userRole) {
+  let query;
+
+  if (userRole === "BUYER") {
+    query = `
+      SELECT cr.*, s.store_name, s.store_logo_path,
+             (SELECT COUNT(*) FROM chat_messages 
+              WHERE store_id = cr.store_id AND buyer_id = cr.buyer_id 
+              AND sender_id != $1 AND is_read = false) as unread_count
+      FROM chat_rooms cr
+      JOIN stores s ON cr.store_id = s.store_id
+      WHERE cr.buyer_id = $1
+      ORDER BY cr.last_message_at DESC NULLS LAST`;
+  } else {
+    // Seller - get rooms for their store
+    query = `
+      SELECT cr.*, u.name as buyer_name,
+             (SELECT COUNT(*) FROM chat_messages 
+              WHERE store_id = cr.store_id AND buyer_id = cr.buyer_id 
+              AND sender_id != $1 AND is_read = false) as unread_count
+      FROM chat_rooms cr
+      JOIN stores s ON cr.store_id = s.store_id
+      JOIN users u ON cr.buyer_id = u.user_id
+      WHERE s.user_id = $1
+      ORDER BY cr.last_message_at DESC NULLS LAST`;
+  }
+
+  const result = await pool.query(query, [userId]);
+  return result.rows;
+}
+
+module.exports = {
+  saveMessage,
+  getChatHistory,
+  markMessagesAsRead,
+  getChatRoomsForUser,
+};
