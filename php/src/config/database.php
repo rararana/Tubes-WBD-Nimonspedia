@@ -7,6 +7,9 @@ class Database {
     private $connection;
     
     private function __construct() {
+        // Asia/Jakarta (WIB)
+        date_default_timezone_set('Asia/Jakarta');
+        
         try {
             $dsn = sprintf(
                 "pgsql:host=%s;port=%s;dbname=%s",

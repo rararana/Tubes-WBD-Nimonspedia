@@ -134,8 +134,27 @@ try {
         $nextCursor = $results[count($results) - 1]['auction_id'];
     }
     
-    // Format the response
+    // Set timezone for conversion
+    date_default_timezone_set('Asia/Jakarta');
+    
+    // Format the response - convert UTC timestamps to Asia/Jakarta timezone
     $data = array_map(function($auction) {
+        // Convert start_time from UTC to Asia/Jakarta
+        $startTime = null;
+        if ($auction['start_time']) {
+            $dt = new DateTime($auction['start_time'], new DateTimeZone('UTC'));
+            $dt->setTimezone(new DateTimeZone('Asia/Jakarta'));
+            $startTime = $dt->format('c'); // ISO 8601 with timezone
+        }
+        
+        // Convert end_time from UTC to Asia/Jakarta
+        $endTime = null;
+        if ($auction['end_time']) {
+            $dt = new DateTime($auction['end_time'], new DateTimeZone('UTC'));
+            $dt->setTimezone(new DateTimeZone('Asia/Jakarta'));
+            $endTime = $dt->format('c'); // ISO 8601 with timezone
+        }
+        
         return [
             'auction_id' => (int)$auction['auction_id'],
             'product_id' => (int)$auction['product_id'],
@@ -148,11 +167,14 @@ try {
             'current_price' => (int)$auction['current_price'],
             'min_increment' => (int)$auction['min_increment'],
             'quantity' => (int)$auction['quantity'],
-            'start_time' => $auction['start_time'],
-            'end_time' => $auction['end_time'],
+            'start_time' => $startTime,
+            'end_time' => $endTime,
             'bidder_count' => (int)$auction['bidder_count']
         ];
     }, $results);
+    
+    // Asia/Jakarta
+    $serverTime = new DateTime('now', new DateTimeZone('Asia/Jakarta'));
     
     send_json(200, [
         'success' => true,
@@ -161,7 +183,7 @@ try {
             'next_cursor' => $nextCursor,
             'prev_cursor' => $prevCursor
         ],
-        'server_time' => date('c') // ISO 8601 format
+        'server_time' => $serverTime->format('c') // ISO 8601 with timezone
     ]);
     
 } catch (PDOException $e) {

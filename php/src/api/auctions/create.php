@@ -96,37 +96,43 @@ if ($startingPrice <= 0) {
     ]);
 }
 
-// Validate start time is in the future
-$startTimestamp = strtotime($startTime);
-if ($startTimestamp === false) {
+// Set timezone
+date_default_timezone_set('Asia/Jakarta');
+
+// Anggap aja WIB
+// Input format: YYYY-MM-DDTHH:MM from datetime-local
+try {
+    $startDateTime = new DateTime($startTime, new DateTimeZone('Asia/Jakarta'));
+    $endDateTime = new DateTime($endTime, new DateTimeZone('Asia/Jakarta'));
+} catch (Exception $e) {
     send_json(400, [
         'success' => false,
-        'message' => 'Invalid start time format'
+        'message' => 'Invalid datetime format'
     ]);
 }
 
-if ($startTimestamp <= time()) {
+// Validate start time is in the future
+$now = new DateTime('now', new DateTimeZone('Asia/Jakarta'));
+if ($startDateTime <= $now) {
     send_json(400, [
         'success' => false,
         'message' => 'Start time must be in the future'
     ]);
 }
 
-// Validate end time
-$endTimestamp = strtotime($endTime);
-if ($endTimestamp === false) {
-    send_json(400, [
-        'success' => false,
-        'message' => 'Invalid end time format'
-    ]);
-}
-
-if ($endTimestamp <= $startTimestamp) {
+// Validate end time is after start time
+if ($endDateTime <= $startDateTime) {
     send_json(400, [
         'success' => false,
         'message' => 'End time must be after start time'
     ]);
 }
+
+// Convert to UTC for database storage
+$startDateTime->setTimezone(new DateTimeZone('UTC'));
+$endDateTime->setTimezone(new DateTimeZone('UTC'));
+$startTimeUTC = $startDateTime->format('Y-m-d H:i:s');
+$endTimeUTC = $endDateTime->format('Y-m-d H:i:s');
 
 try {
     $db = Database::getInstance()->getConnection();
@@ -193,11 +199,15 @@ try {
         $startingPrice, // current_price starts same as starting_price
         $minIncrement,
         $quantity,
-        $startTime,
-        $endTime
+        $startTimeUTC,  // Use UTC time
+        $endTimeUTC     // Use UTC time
     ]);
     
     $auctionId = $db->lastInsertId();
+    
+    // Convert times back to WIB for response
+    $startDateTime->setTimezone(new DateTimeZone('Asia/Jakarta'));
+    $endDateTime->setTimezone(new DateTimeZone('Asia/Jakarta'));
     
     send_json(201, [
         'success' => true,
@@ -208,8 +218,8 @@ try {
             'starting_price' => $startingPrice,
             'min_increment' => $minIncrement,
             'quantity' => $quantity,
-            'start_time' => $startTime,
-            'end_time' => $endTime,
+            'start_time' => $startDateTime->format('c'),  // ISO 8601 with timezone
+            'end_time' => $endDateTime->format('c'),      // ISO 8601 with timezone
             'status' => 'scheduled'
         ]
     ]);
