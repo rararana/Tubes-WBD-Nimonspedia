@@ -80,12 +80,11 @@ async function checkAndEndAuctions(io) {
   const client = await pool.connect();
 
   try {
-    // Find auctions that should end
     const result = await client.query(
       `UPDATE auctions
-       SET status = 'ended', end_time = NOW()
-       WHERE status = 'active' AND start_time + INTERVAL '1 hour' <= NOW()
-       RETURNING auction_id, winner_id, product_id, current_price, quantity`
+       SET status = 'ended'
+       WHERE status = 'active' AND end_time <= NOW()
+       RETURNING auction_id, winner_id, product_id, current_price, quantity, end_time`
     );
 
     for (const auction of result.rows) {

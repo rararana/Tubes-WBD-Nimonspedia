@@ -58,7 +58,7 @@ try {
     $db = Database::getInstance()->getConnection();
     
     // Get all auctions for seller's products
-    // Return map of product_id => auction info
+    // Prioritize active/scheduled auctions, then most recent
     $stmt = $db->prepare("
         SELECT 
             a.auction_id,
@@ -74,7 +74,12 @@ try {
         JOIN products p ON a.product_id = p.product_id
         JOIN stores s ON p.store_id = s.store_id
         WHERE s.user_id = ? AND p.deleted_at IS NULL
-        ORDER BY a.created_at DESC
+        ORDER BY 
+            CASE 
+                WHEN a.status IN ('scheduled', 'active') THEN 0 
+                ELSE 1 
+            END,
+            a.created_at DESC
     ");
     
     $stmt->execute([$sellerId]);
@@ -84,6 +89,7 @@ try {
     foreach ($auctions as $auction) {
         $productId = $auction['product_id'];
         
+        // pakai first auction found untuk setiap product
         if (!isset($productAuctions[$productId])) {
             $productAuctions[$productId] = [
                 'auction_id' => $auction['auction_id'],
@@ -96,23 +102,6 @@ try {
                 'winner_id' => $auction['winner_id'],
                 'has_active' => in_array($auction['status'], ['scheduled', 'active'])
             ];
-        } else {
-            $isCurrentActive = in_array($productAuctions[$productId]['status'], ['scheduled', 'active']);
-            $isNewActive = in_array($auction['status'], ['scheduled', 'active']);
-            
-            if (!$isCurrentActive && $isNewActive) {
-                $productAuctions[$productId] = [
-                    'auction_id' => $auction['auction_id'],
-                    'status' => $auction['status'],
-                    'start_time' => $auction['start_time'],
-                    'end_time' => $auction['end_time'],
-                    'current_price' => $auction['current_price'],
-                    'starting_price' => $auction['starting_price'],
-                    'quantity' => $auction['quantity'],
-                    'winner_id' => $auction['winner_id'],
-                    'has_active' => true
-                ];
-            }
         }
     }
     

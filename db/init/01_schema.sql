@@ -317,7 +317,7 @@ CREATE INDEX IF NOT EXISTS idx_orders_status
 
 CREATE TABLE IF NOT EXISTS auctions (
   auction_id      BIGSERIAL PRIMARY KEY,
-  product_id      BIGINT NOT NULL UNIQUE,
+  product_id      BIGINT NOT NULL,
   starting_price  BIGINT NOT NULL CHECK (starting_price >= 0),
   current_price   BIGINT NOT NULL CHECK (current_price >= 0),
   min_increment   BIGINT NOT NULL CHECK (min_increment > 0),
@@ -468,3 +468,21 @@ CREATE TABLE IF NOT EXISTS user_feature_access (
     ON DELETE CASCADE
     ON UPDATE CASCADE
 );
+
+-- ==========================================================
+-- INDEXES
+-- ==========================================================
+
+-- Partial unique index for auctions: 
+-- One product can only have ONE active or scheduled auction at a time
+CREATE UNIQUE INDEX IF NOT EXISTS auctions_product_id_active_unique 
+ON auctions (product_id) 
+WHERE status IN ('active', 'scheduled');
+
+CREATE INDEX IF NOT EXISTS idx_auctions_status ON auctions(status);
+
+CREATE INDEX IF NOT EXISTS idx_auctions_product_id ON auctions(product_id);
+
+CREATE INDEX IF NOT EXISTS idx_auction_bids_auction_id ON auction_bids(auction_id);
+
+CREATE INDEX IF NOT EXISTS idx_auction_bids_bidder_id ON auction_bids(bidder_id);
