@@ -14,6 +14,32 @@ export function AuthProvider({ children }) {
 
   const checkAuth = async () => {
     try {
+      // Check for admin token first
+      const adminToken = localStorage.getItem("adminToken");
+      if (adminToken) {
+        try {
+          // Verify admin token by making a request to a protected endpoint
+          const adminResponse = await nodeApi.get("/admin/users", { params: { limit: 1 } });
+          // If successful, we need to get admin user info
+          // For now, we'll decode the token or make another call
+          // Let's extract user info from the token (if using JWT)
+          const tokenParts = adminToken.split('.');
+          if (tokenParts.length === 3) {
+            const payload = JSON.parse(atob(tokenParts[1]));
+            setAdminUser({
+              user_id: payload.user_id,
+              email: payload.email,
+              role: payload.role,
+              name: payload.name || payload.email.split('@')[0] // Fallback to email prefix
+            });
+          }
+        } catch (adminError) {
+          // Token is invalid, remove it
+          localStorage.removeItem("adminToken");
+          setAdminUser(null);
+        }
+      }
+
       // Check PHP session for regular users
       const response = await phpApi.get("/auth/session");
       if (response.data.authenticated) {
@@ -27,7 +53,14 @@ export function AuthProvider({ children }) {
   };
 
   const adminLogin = async (email, password) => {
-    const response = await nodeApi.post("/admin/login", { email, password });
+    const response = await nodeApi.post(
+      "/admin/login",
+      { email, password },
+      {
+        withCredentials: false, // Login endpoint doesn't need credentials
+      }
+    );
+
     const { token, user } = response.data;
 
     localStorage.setItem("adminToken", token);

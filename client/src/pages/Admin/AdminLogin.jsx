@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import "./AdminLogin.css";
@@ -10,15 +10,19 @@ export default function AdminLogin() {
   const [loading, setLoading] = useState(false);
   const { adminLogin, isAdmin, isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const hasCheckedAuth = useRef(false);
 
-  // Redirect if already logged in
+  // Redirect if already logged in (only on mount)
   useEffect(() => {
+    if (hasCheckedAuth.current) return;
+    hasCheckedAuth.current = true;
+
     if (isAdmin) {
-      navigate("/admin");
+      navigate("/admin", { replace: true });
     } else if (isAuthenticated) {
-      navigate("/");
+      navigate("/", { replace: true });
     }
-  }, [isAdmin, isAuthenticated, navigate]);
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -26,10 +30,14 @@ export default function AdminLogin() {
     setLoading(true);
 
     try {
-      await adminLogin(email, password);
-      navigate("/admin");
+      const result = await adminLogin(email, password);
+      if (result) {
+        navigate("/admin", { replace: true });
+      }
     } catch (err) {
       setError(err.response?.data?.error || "Login failed");
+      setEmail("");
+      setPassword("");
     } finally {
       setLoading(false);
     }
