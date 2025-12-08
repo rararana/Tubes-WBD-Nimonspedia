@@ -13,25 +13,15 @@ function handleAuctionEvents(io, socket) {
       // Send current auction state to the joining user
       const auction = await getAuctionDetails(auctionId);
 
-      // If auction is active and timer not yet started, ensure timer is running
-      if (auction && auction.status === "active") {
-        startAuctionTimer(auctionId, io);
-
-        // Calculate remaining time for auto-end auctions (no explicit end_time)
-        if (!auction.end_time) {
-          const elapsed = Math.floor(auction.seconds_since_activity || 0);
-          auction.remaining_seconds = Math.max(0, 15 - elapsed);
-        }
+      // Calculate remaining time for display purposes only (don't start/restart timer on join)
+      if (auction && auction.status === "active" && !auction.end_time) {
+        const elapsed = Math.floor(auction.seconds_since_activity || 0);
+        auction.remaining_seconds = Math.max(0, 15 - elapsed);
       }
 
       socket.emit("auction:state", auction);
 
-      // Only log significant joins (active auctions)
-      if (auction && auction.status === "active") {
-        console.log(
-          `[AUCTION:JOIN] User ${socket.userId} joined active auction ${auctionId} (Price: $${auction.current_price})`
-        );
-      }
+      // Silently joined - no logging to avoid spam
     } catch (error) {
       console.error(`[AUCTION:JOIN ERROR] User ${socket.userId}, Auction ${auctionId}:`, error.message);
       socket.emit("auction:error", { message: error.message });
@@ -88,7 +78,7 @@ function handleAuctionEvents(io, socket) {
       console.log(`[AUCTION:BID] ✓ Bid placed successfully - New price: ${result.currentPrice}`);
 
       // Broadcast new bid to all users in auction room with timer reset
-      io.to(`auction:${auctionId}`).emit("auction:newBid", {
+      const bidData = {
         auctionId,
         bidderId: socket.userId,
         bidderName: socket.userName,
@@ -96,9 +86,14 @@ function handleAuctionEvents(io, socket) {
         currentPrice: result.currentPrice,
         timestamp: new Date(),
         remainingSeconds: 15, // Timer resets to 15 seconds after bid
-      });
+      };
 
-      console.log(`[AUCTION:BID] ✓ Broadcasted new bid to room auction:${auctionId}`);
+      io.to(`auction:${auctionId}`).emit("auction:newBid", bidData);
+
+      // Also broadcast to auction list room so list page updates
+      io.to("auction_list:active").emit("auction:newBid", bidData);
+
+      console.log(`[AUCTION:BID] ✓ Broadcasted new bid to auction:${auctionId} and auction_list:active`);
     } catch (error) {
       console.error(`[AUCTION:BID ERROR] User ${socket.userId}, Auction ${data.auctionId}:`, error.message);
       socket.emit("auction:error", { message: error.message });

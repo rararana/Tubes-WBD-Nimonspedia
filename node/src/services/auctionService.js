@@ -5,10 +5,17 @@ const { broadcastAuctionEnded } = require("../websocket/auctionSocket");
 // Track auction timers: auctionId -> { timer, io }
 const auctionTimers = new Map();
 
+// Check if auction has an active timer
+function hasAuctionTimer(auctionId) {
+  return auctionTimers.has(auctionId);
+}
+
 // Auto-end auction after 15 seconds of inactivity
 function startAuctionTimer(auctionId, io) {
-  // Clear existing timer if any
-  clearAuctionTimer(auctionId);
+  // Don't restart if timer already exists
+  if (auctionTimers.has(auctionId)) {
+    return;
+  }
 
   const timer = setTimeout(async () => {
     console.log(`[TIMER] ⏰ Auto-ending auction ${auctionId} after 15 seconds of inactivity`);
@@ -17,15 +24,22 @@ function startAuctionTimer(auctionId, io) {
   }, 15000); // 15 seconds
 
   auctionTimers.set(auctionId, { timer, io });
-  console.log(`[TIMER] ✓ Started 15-second timer for auction ${auctionId}`);
+  // Timer started silently
 }
 
 function clearAuctionTimer(auctionId) {
   const existing = auctionTimers.get(auctionId);
   if (existing) {
     clearTimeout(existing.timer);
-    console.log(`[TIMER] ✗ Cleared timer for auction ${auctionId}`);
+    // Timer cleared silently
   }
+}
+
+// Reset timer (clear and restart) - used when new bid is placed
+function resetAuctionTimer(auctionId, io) {
+  clearAuctionTimer(auctionId);
+  auctionTimers.delete(auctionId);
+  startAuctionTimer(auctionId, io);
 }
 
 // Immediately end a specific auction
@@ -101,12 +115,11 @@ async function placeBid(auctionId, bidderId, bidAmount) {
 
     // Get auction details with lock
     const auctionResult = await client.query(
-      `SELECT a.*, u.balance as bidder_balance
+      `SELECT a.*
        FROM auctions a
-       LEFT JOIN users u ON u.user_id = $2
        WHERE a.auction_id = $1 AND a.status = 'active'
        FOR UPDATE`,
-      [auctionId, bidderId]
+      [auctionId]
     );
 
     if (auctionResult.rows.length === 0) {
@@ -115,14 +128,23 @@ async function placeBid(auctionId, bidderId, bidAmount) {
 
     const auction = auctionResult.rows[0];
 
+    // Get bidder balance separately
+    const bidderResult = await client.query(`SELECT balance FROM users WHERE user_id = $1`, [bidderId]);
+
+    if (bidderResult.rows.length === 0) {
+      throw new Error("User not found");
+    }
+
+    const bidder_balance = bidderResult.rows[0].balance;
+
     // Validate bid amount
-    const minBid = auction.current_price + auction.min_increment;
+    const minBid = Number(auction.current_price) + Number(auction.min_increment);
     if (bidAmount < minBid) {
       throw new Error(`Minimum bid is Rp ${minBid.toLocaleString()}`);
     }
 
     // Check if bidder has sufficient balance
-    if (auction.bidder_balance < bidAmount) {
+    if (bidder_balance < bidAmount) {
       throw new Error("Insufficient balance");
     }
 
@@ -146,7 +168,7 @@ async function placeBid(auctionId, bidderId, bidAmount) {
     // Reset the 15-second timer for this auction
     const timerData = auctionTimers.get(auctionId);
     if (timerData) {
-      startAuctionTimer(auctionId, timerData.io);
+      resetAuctionTimer(auctionId, timerData.io);
     }
 
     return { bidAmount, currentPrice: bidAmount };
@@ -297,5 +319,7 @@ module.exports = {
   checkAndStartAuctions,
   startAuctionTimer,
   clearAuctionTimer,
+  resetAuctionTimer,
+  hasAuctionTimer,
   endAuctionNow,
 };

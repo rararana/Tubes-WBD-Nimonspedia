@@ -82,6 +82,31 @@
   color: #757575;
 }
 
+.timer-stat {
+  grid-column: 1 / -1;
+}
+
+.timer {
+  color: #4caf50;
+  font-size: 1.5rem !important;
+  font-weight: 700 !important;
+}
+
+.timer-warning {
+  color: #ff5722;
+  animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
 .bid-form {
   display: flex;
   gap: 1rem;
