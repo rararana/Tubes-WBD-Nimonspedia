@@ -155,10 +155,12 @@ async function placeBid(auctionId, bidderId, bidAmount) {
       [auctionId, bidderId, bidAmount]
     );
 
-    // Update auction current price and potentially winner
+    // Update auction current price, winner, and reset end_time to +15 seconds
     await client.query(
       `UPDATE auctions 
-       SET current_price = $2, winner_id = $3
+       SET current_price = $2, 
+           winner_id = $3,
+           end_time = NOW() + INTERVAL '15 seconds'
        WHERE auction_id = $1`,
       [auctionId, bidAmount, bidderId]
     );
@@ -248,16 +250,17 @@ async function checkAndStartAuctions(io) {
   const { broadcastAuctionStarted } = require("../websocket/auctionSocket");
 
   try {
-    // UPDATE status
+    // UPDATE status and set end_time (15 seconds after start_time)
     const result = await client.query(
       `UPDATE auctions
-       SET status = 'active'
+       SET status = 'active',
+           end_time = start_time + INTERVAL '15 seconds'
        WHERE status = 'scheduled' AND start_time <= NOW()
-       RETURNING auction_id, product_id`
+       RETURNING auction_id, product_id, end_time`
     );
 
     for (const auction of result.rows) {
-      console.log(`[CRON] ▶️ Starting auction ${auction.auction_id}`);
+      console.log(`Starting auction ${auction.auction_id}, will end at ${auction.end_time}`);
 
       // Start 15-second inactivity timer
       if (io) {
