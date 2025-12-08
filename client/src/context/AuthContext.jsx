@@ -27,7 +27,14 @@ export function AuthProvider({ children }) {
   };
 
   const adminLogin = async (email, password) => {
-    const response = await nodeApi.post("/admin/login", { email, password });
+    const response = await nodeApi.post(
+      "/admin/login",
+      { email, password },
+      {
+        withCredentials: false, // Login endpoint doesn't need credentials
+      }
+    );
+
     const { token, user } = response.data;
 
     localStorage.setItem("adminToken", token);

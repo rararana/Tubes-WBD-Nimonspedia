@@ -30,8 +30,8 @@ nodeApi.interceptors.request.use((config) => {
 // Handle 401 errors
 const handle401 = (error) => {
   if (error.response?.status === 401) {
-    // Redirect to login or clear session
-    if (error.config.url?.includes("/admin/")) {
+    // Don't redirect if it's the login endpoint itself
+    if (error.config.url?.includes("/admin/") && !error.config.url?.includes("/admin/login")) {
       localStorage.removeItem("adminToken");
       window.location.href = "/admin/login";
     }
