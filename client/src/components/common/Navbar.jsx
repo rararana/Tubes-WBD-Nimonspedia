@@ -9,6 +9,11 @@ export default function Navbar() {
 
   const isActive = (path) => location.pathname === path;
 
+  const handleLogout = () => {
+    logout();
+    window.location.href = "/";
+  };
+
   if (!user && !adminUser) return null;
 
   // Admin navbar
@@ -96,7 +101,7 @@ export default function Navbar() {
                 Saldo: <strong>Rp {user?.balance?.toLocaleString() || 0}</strong>
               </span>
             )}
-            <button onClick={logout} className="nav-link btn-logout">
+            <button onClick={handleLogout} className="nav-link btn-logout">
               <span>Logout</span>
             </button>
           </div>

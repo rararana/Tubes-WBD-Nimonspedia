@@ -21,6 +21,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../models/Auction.php';
 require_once __DIR__ . '/../../middleware/AuthMiddleware.php';
 
 function send_json($statusCode, $data) {
@@ -57,7 +58,7 @@ $sellerId = $currentUser['user_id'];
 $data = json_decode(file_get_contents('php://input'), true);
 
 // Validate required fields
-$required = ['product_id', 'start_time', 'end_time', 'quantity', 'min_increment', 'starting_price'];
+$required = ['product_id', 'start_time', 'quantity', 'min_increment', 'starting_price'];
 foreach ($required as $field) {
     if (!isset($data[$field]) || $data[$field] === '') {
         send_json(400, [
@@ -69,7 +70,6 @@ foreach ($required as $field) {
 
 $productId = (int)$data['product_id'];
 $startTime = $data['start_time'];
-$endTime = $data['end_time'];
 $quantity = (int)$data['quantity'];
 $minIncrement = (int)$data['min_increment'];
 $startingPrice = (int)$data['starting_price'];
@@ -103,7 +103,6 @@ date_default_timezone_set('Asia/Jakarta');
 // Input format: YYYY-MM-DDTHH:MM from datetime-local
 try {
     $startDateTime = new DateTime($startTime, new DateTimeZone('Asia/Jakarta'));
-    $endDateTime = new DateTime($endTime, new DateTimeZone('Asia/Jakarta'));
 } catch (Exception $e) {
     send_json(400, [
         'success' => false,
@@ -120,44 +119,20 @@ if ($startDateTime <= $now) {
     ]);
 }
 
-// Validate end time is after start time
-if ($endDateTime <= $startDateTime) {
-    send_json(400, [
-        'success' => false,
-        'message' => 'End time must be after start time'
-    ]);
-}
-
 // Convert to UTC for database storage
 $startDateTime->setTimezone(new DateTimeZone('UTC'));
-$endDateTime->setTimezone(new DateTimeZone('UTC'));
 $startTimeUTC = $startDateTime->format('Y-m-d H:i:s');
-$endTimeUTC = $endDateTime->format('Y-m-d H:i:s');
 
 try {
-    $db = Database::getInstance()->getConnection();
+    $auctionModel = new Auction();
     
-    // 1. Check if product exists and belongs to seller
-    $stmt = $db->prepare("
-        SELECT p.product_id, p.stock, p.store_id, s.user_id
-        FROM products p
-        JOIN stores s ON p.store_id = s.store_id
-        WHERE p.product_id = ? AND p.deleted_at IS NULL
-    ");
-    $stmt->execute([$productId]);
-    $product = $stmt->fetch(PDO::FETCH_ASSOC);
+    // 1. Verify product ownership
+    $product = $auctionModel->verifyProductOwnership($productId, $sellerId);
     
     if (!$product) {
         send_json(404, [
             'success' => false,
-            'message' => 'Product not found'
-        ]);
-    }
-    
-    if ($product['user_id'] != $sellerId) {
-        send_json(403, [
-            'success' => false,
-            'message' => 'You do not own this product'
+            'message' => 'Product not found or you do not own this product'
         ]);
     }
     
@@ -169,67 +144,61 @@ try {
         ]);
     }
     
-    // 3. Check if product already has active/scheduled auction
-    $stmt = $db->prepare("
-        SELECT auction_id, status
-        FROM auctions
-        WHERE product_id = ? AND status IN ('scheduled', 'active')
-    ");
-    $stmt->execute([$productId]);
-    $existingAuction = $stmt->fetch(PDO::FETCH_ASSOC);
+    // 3. Check if seller already has any active/scheduled auction
+    $existingSellerAuction = $auctionModel->getActiveAuctionBySeller($sellerId);
     
-    if ($existingAuction) {
+    if ($existingSellerAuction) {
         send_json(400, [
             'success' => false,
-            'message' => 'Product already has an active or scheduled auction'
+            'message' => "You already have an active or scheduled auction for product '{$existingSellerAuction['product_name']}'. Please wait until it completes before creating a new auction."
         ]);
     }
     
-    // 4. Create auction
-    $stmt = $db->prepare("
-        INSERT INTO auctions (
-            product_id, starting_price, current_price, 
-            min_increment, quantity, start_time, end_time, status, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'scheduled', NOW(), NOW())
-    ");
+    // 4. Double-check if this specific product has active/scheduled auction (redundant but safe)
+    $existingProductAuction = $auctionModel->getActiveAuctionByProduct($productId);
     
-    $stmt->execute([
-        $productId,
-        $startingPrice,
-        $startingPrice, // current_price starts same as starting_price
-        $minIncrement,
-        $quantity,
-        $startTimeUTC,  // Use UTC time
-        $endTimeUTC     // Use UTC time
+    if ($existingProductAuction) {
+        send_json(400, [
+            'success' => false,
+            'message' => 'This product already has an active or scheduled auction'
+        ]);
+    }
+    
+    // 5. Create auction (end_time will be NULL initially)
+    $result = $auctionModel->create([
+        'product_id' => $productId,
+        'starting_price' => $startingPrice,
+        'min_increment' => $minIncrement,
+        'quantity' => $quantity,
+        'start_time' => $startTimeUTC
     ]);
     
-    $auctionId = $db->lastInsertId();
+    if (!$result['success']) {
+        send_json(500, [
+            'success' => false,
+            'message' => $result['message']
+        ]);
+    }
     
-    // Convert times back to WIB for response
+    // Convert time back to WIB for response
     $startDateTime->setTimezone(new DateTimeZone('Asia/Jakarta'));
-    $endDateTime->setTimezone(new DateTimeZone('Asia/Jakarta'));
     
     send_json(201, [
         'success' => true,
         'message' => 'Auction created successfully',
         'data' => [
-            'auction_id' => $auctionId,
+            'auction_id' => $result['auction_id'],
             'product_id' => $productId,
             'starting_price' => $startingPrice,
+            'current_price' => $startingPrice,
             'min_increment' => $minIncrement,
             'quantity' => $quantity,
             'start_time' => $startDateTime->format('c'),  // ISO 8601 with timezone
-            'end_time' => $endDateTime->format('c'),      // ISO 8601 with timezone
+            'end_time' => null,  // Initially null until auction ends
             'status' => 'scheduled'
         ]
     ]);
     
-} catch (PDOException $e) {
-    error_log("Database error in create auction: " . $e->getMessage());
-    send_json(500, [
-        'success' => false,
-        'message' => 'Database error: ' . $e->getMessage()
-    ]);
 } catch (Exception $e) {
     error_log("Error in create auction: " . $e->getMessage());
     send_json(500, [

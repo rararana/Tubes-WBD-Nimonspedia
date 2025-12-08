@@ -32,18 +32,18 @@ class AuctionManager {
 
   setupWebSocketListeners() {
     // Check if socket is available
-    if (typeof io !== 'undefined') {
-      const socket = io('http://localhost:3000', {
-        path: '/ws/socket.io',
-        transports: ['websocket', 'polling']
+    if (typeof io !== "undefined") {
+      const socket = io("http://localhost:3000", {
+        path: "/ws/socket.io",
+        transports: ["websocket", "polling"],
       });
 
-      socket.on('connect', () => {
-        console.log('Auction Manager: WebSocket connected');
+      socket.on("connect", () => {
+        console.log("Auction Manager: WebSocket connected");
       });
 
-      socket.on('product_auction:status_change', async (data) => {
-        console.log('Auction status changed:', data);
+      socket.on("product_auction:status_change", async (data) => {
+        console.log("Auction status changed:", data);
         // Reload auction status and refresh product list
         await this.loadAuctionStatus();
       });
@@ -95,7 +95,7 @@ class AuctionManager {
       if (result.success) {
         this.auctionStatusData = result.data;
         // Trigger product list re-render if products are already loaded
-        if (this.productManager && typeof this.productManager.renderCurrentProducts === 'function') {
+        if (this.productManager && typeof this.productManager.renderCurrentProducts === "function") {
           this.productManager.renderCurrentProducts();
         }
       }
@@ -149,7 +149,6 @@ class AuctionManager {
     this.clearAuctionErrors();
 
     const startTime = document.getElementById("auction_start_time").value;
-    const endTime = document.getElementById("auction_end_time").value;
     const quantity = parseInt(document.getElementById("auction_quantity").value);
     const minIncrement = parseInt(document.getElementById("auction_min_increment").value);
     const startingPrice = parseInt(document.getElementById("auction_starting_price").value);
@@ -168,25 +167,14 @@ class AuctionManager {
       }
     }
 
-    // Validate end time
-    if (!endTime) {
-      document.getElementById("auction_end_time_error").textContent = "Jam selesai lelang wajib diisi";
-      isValid = false;
-    } else if (startTime) {
-      const endTimestamp = new Date(endTime).getTime();
-      const startTimestamp = new Date(startTime).getTime();
-      if (endTimestamp <= startTimestamp) {
-        document.getElementById("auction_end_time_error").textContent = "Jam selesai harus setelah jam mulai";
-        isValid = false;
-      }
-    }
-
     // Validate quantity
     if (!quantity || quantity <= 0) {
       document.getElementById("auction_quantity_error").textContent = "Kuantitas harus lebih dari 0";
       isValid = false;
     } else if (quantity > maxStock) {
-      document.getElementById("auction_quantity_error").textContent = `Kuantitas tidak boleh melebihi stok (${maxStock})`;
+      document.getElementById(
+        "auction_quantity_error"
+      ).textContent = `Kuantitas tidak boleh melebihi stok (${maxStock})`;
       isValid = false;
     }
 
@@ -213,7 +201,6 @@ class AuctionManager {
     const formData = {
       product_id: parseInt(document.getElementById("auction_product_id").value),
       start_time: document.getElementById("auction_start_time").value,
-      end_time: document.getElementById("auction_end_time").value,
       quantity: parseInt(document.getElementById("auction_quantity").value),
       min_increment: parseInt(document.getElementById("auction_min_increment").value),
       starting_price: parseInt(document.getElementById("auction_starting_price").value),
@@ -235,7 +222,7 @@ class AuctionManager {
         this.closeAuctionModal();
         // Reload auction status and products
         await this.loadAuctionStatus();
-        if (this.productManager && typeof this.productManager.loadProducts === 'function') {
+        if (this.productManager && typeof this.productManager.loadProducts === "function") {
           this.productManager.loadProducts();
         }
       } else {
@@ -248,7 +235,7 @@ class AuctionManager {
   }
 
   showMessage(message, type) {
-    if (this.productManager && typeof this.productManager.showMessage === 'function') {
+    if (this.productManager && typeof this.productManager.showMessage === "function") {
       this.productManager.showMessage(message, type);
     } else {
       // Fallback message display
@@ -262,9 +249,9 @@ class AuctionManager {
 
     if (!auctionStatus) {
       return `
-        <button class="btn-auction" onclick="window.auctionManager.openAuctionModal(${product.product_id}, '${this.escapeHtml(
-        product.product_name
-      )}', ${product.stock})">
+        <button class="btn-auction" onclick="window.auctionManager.openAuctionModal(${
+          product.product_id
+        }, '${this.escapeHtml(product.product_name)}', ${product.stock})">
           Jadikan Lelang
         </button>
       `;
@@ -273,7 +260,7 @@ class AuctionManager {
     // Kalau sudah aktif atau dijadwalkan
     if (auctionStatus.has_active) {
       const statusText = auctionStatus.status === "scheduled" ? "DIJADWALKAN" : "AKTIF";
-      const auctionUrl = `/auction.php?id=${auctionStatus.auction_id}`;
+      const auctionUrl = `/auctions/${auctionStatus.auction_id}`;
       return `
         <div class="auction-badge">${statusText}</div>
         <button class="btn-view-auction" onclick="window.location.href='${auctionUrl}'">
@@ -282,12 +269,12 @@ class AuctionManager {
       `;
     }
 
-    // Kalau sudah selesai/dibatalkan tampilkan tombol untuk lelang baru DAN lihat hasil
-    const auctionUrl = `/auction.php?id=${auctionStatus.auction_id}`;
+    // Kalau sudah selesai/dibatalkan
+    const auctionUrl = `/auctions/${auctionStatus.auction_id}`;
     return `
-      <button class="btn-auction" onclick="window.auctionManager.openAuctionModal(${product.product_id}, '${this.escapeHtml(
-        product.product_name
-      )}', ${product.stock})">
+      <button class="btn-auction" onclick="window.auctionManager.openAuctionModal(${
+        product.product_id
+      }, '${this.escapeHtml(product.product_name)}', ${product.stock})">
         Jadikan Lelang
       </button>
       <button class="btn-view-auction-result" onclick="window.location.href='${auctionUrl}'">

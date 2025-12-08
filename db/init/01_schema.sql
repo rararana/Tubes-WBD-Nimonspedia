@@ -326,7 +326,7 @@ CREATE TABLE IF NOT EXISTS auctions (
   status          auction_status NOT NULL DEFAULT 'scheduled',
   winner_id       BIGINT,
   start_time      TIMESTAMPTZ NOT NULL,
-  end_time        TIMESTAMPTZ NOT NULL,
+  end_time        TIMESTAMPTZ,  -- Nullable: set when auction ends
   created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT fk_auction_product
