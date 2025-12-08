@@ -34,6 +34,9 @@ const io = new Server(server, {
 // Initialize WebSocket handlers
 initSocket(io);
 
+// Store io instance in app for use in routes
+app.set("io", io);
+
 // API Routes
 app.use("/api/admin", require("./api/routes/admin"));
 app.use("/api/auction", require("./api/routes/auction"));
@@ -53,42 +56,52 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Tiap detik, cek lelang yang harus dimulai atau diakhiri (untuk sistem 15 detik)
 cron.schedule("* * * * * *", async () => {
   try {
     // Cek dan mulai lelang yang sudah waktunya
+    console.log("[CRON] Checking for auctions to start...");
     const started = await checkAndStartAuctions(io);
     if (started > 0) {
-      console.log(`Started ${started} auction(s)`);
+      console.log(`[CRON] ✓ Started ${started} auction(s)`);
+    } else {
+      console.log("[CRON] No auctions to start");
     }
-    
+
     // Cek dan akhiri lelang yang sudah waktunya
+    console.log("[CRON] Checking for auctions to end...");
     await checkAndEndAuctions(io);
+
+    console.log(`[CRON] ✓ Completed auction check at ${new Date().toISOString()}`);
   } catch (error) {
-    console.error("Auction cron job error:", error);
+    console.error("[CRON] ✗ Auction cron job error:", error);
   }
 });
 
 const PORT = process.env.PORT || 3000;
 
 // Initialize database and start server
+console.log("[SERVER] Initializing database connection...");
 initDatabase()
   .then(() => {
+    console.log("[SERVER] ✓ Database initialized successfully");
     server.listen(PORT, () => {
-      console.log(`Node.js server running on port ${PORT}`);
-      console.log(`Environment: ${process.env.NODE_ENV}`);
+      console.log("\n" + "=".repeat(60));
+      console.log(`[SERVER] ✓ Node.js server running on port ${PORT}`);
+      console.log(`[SERVER] Environment: ${process.env.NODE_ENV}`);
+      console.log(`[SERVER] Time: ${new Date().toISOString()}`);
+      console.log("=".repeat(60) + "\n");
     });
   })
   .catch((err) => {
-    console.error("Failed to initialize database:", err);
+    console.error("[SERVER] ✗ Failed to initialize database:", err);
     process.exit(1);
   });
 
 // Graceful shutdown
 process.on("SIGTERM", () => {
-  console.log("SIGTERM signal received: closing HTTP server");
+  console.log("[SERVER] SIGTERM signal received: closing HTTP server");
   server.close(() => {
-    console.log("HTTP server closed");
+    console.log("[SERVER] HTTP server closed");
     process.exit(0);
   });
 });

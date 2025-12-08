@@ -15,6 +15,9 @@ export default function AuctionDetail() {
   const [bidAmount, setBidAmount] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [hasJoined, setHasJoined] = useState(false);
+  const [remainingTime, setRemainingTime] = useState(null);
+  const [timeUntilStart, setTimeUntilStart] = useState(null);
 
   useEffect(() => {
     loadAuctionDetails();
@@ -22,14 +25,25 @@ export default function AuctionDetail() {
   }, [id]);
 
   useEffect(() => {
-    if (!socket || !auction) return;
+    if (!socket || !auction || hasJoined) return;
 
-    // Join auction room
+    // Join auction room only once
     socket.emit("auction:join", auction.auction_id);
+    setHasJoined(true);
 
     // Listen for auction state
     socket.on("auction:state", (state) => {
-      setAuction(state);
+      setAuction({
+        ...state,
+        starting_price: Number(state.starting_price),
+        current_price: Number(state.current_price),
+        min_increment: Number(state.min_increment),
+        quantity: Number(state.quantity),
+        bid_count: Number(state.bid_count),
+      });
+      if (state.remaining_seconds !== undefined) {
+        setRemainingTime(state.remaining_seconds);
+      }
     });
 
     // Listen for new bids
@@ -37,8 +51,10 @@ export default function AuctionDetail() {
       setBids((prev) => [bid, ...prev]);
       setAuction((prev) => ({
         ...prev,
-        current_price: bid.currentPrice,
+        current_price: Number(bid.currentPrice),
       }));
+      // Reset timer to 15 seconds on new bid
+      setRemainingTime(15);
     });
 
     // Listen for auction end
@@ -58,13 +74,58 @@ export default function AuctionDetail() {
       socket.off("auction:newBid");
       socket.off("auction:ended");
       socket.off("auction:error");
+      setHasJoined(false);
     };
-  }, [socket, auction]);
+  }, [socket, auction, hasJoined]);
+
+  // Live timer countdown for active auctions
+  useEffect(() => {
+    if (auction?.status !== "active" || remainingTime === null || remainingTime <= 0) {
+      return;
+    }
+
+    const timer = setInterval(() => {
+      setRemainingTime((prev) => {
+        if (prev === null || prev <= 0) return 0;
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [auction?.status, remainingTime]);
+
+  // Countdown timer for scheduled auctions
+  useEffect(() => {
+    if (auction?.status !== "scheduled" || !auction?.start_time) {
+      return;
+    }
+
+    const updateCountdown = () => {
+      const now = new Date().getTime();
+      const startTime = new Date(auction.start_time).getTime();
+      const diff = Math.floor((startTime - now) / 1000);
+      setTimeUntilStart(Math.max(0, diff));
+    };
+
+    updateCountdown();
+    const timer = setInterval(updateCountdown, 1000);
+
+    return () => clearInterval(timer);
+  }, [auction?.status, auction?.start_time]);
 
   const loadAuctionDetails = async () => {
     try {
       const response = await nodeApi.get(`/auction/${id}`);
-      setAuction(response.data.auction);
+      const auctionData = response.data.auction;
+      // Ensure numeric fields are numbers
+      setAuction({
+        ...auctionData,
+        starting_price: Number(auctionData.starting_price),
+        current_price: Number(auctionData.current_price),
+        min_increment: Number(auctionData.min_increment),
+        quantity: Number(auctionData.quantity),
+        bid_count: Number(auctionData.bid_count),
+      });
     } catch (error) {
       console.error("Failed to load auction:", error);
     } finally {
@@ -83,18 +144,38 @@ export default function AuctionDetail() {
 
   const placeBid = (e) => {
     e.preventDefault();
+    setError("");
 
     if (!socket || !connected) {
       setError("Not connected to server");
       return;
     }
 
-    const amount = parseInt(bidAmount);
-    if (isNaN(amount) || amount <= auction.current_price) {
-      setError(`Bid must be higher than current price`);
+    const amount = Number(bidAmount);
+    const currentPrice = Number(auction.current_price);
+    const minIncrement = Number(auction.min_increment);
+    const minBid = currentPrice + minIncrement;
+
+    // Validate bid amount is a number
+    if (isNaN(amount) || amount <= 0) {
+      setError("Please enter a valid bid amount");
       return;
     }
 
+    // Validate bid is higher than current price
+    if (amount < minBid) {
+      setError(`Bid must be at least Rp ${minBid.toLocaleString()} (current price + minimum increment)`);
+      return;
+    }
+
+    // Validate user has sufficient balance
+    const userBalance = user?.balance || 0;
+    if (amount > userBalance) {
+      setError(`Insufficient balance. Your balance: Rp ${userBalance.toLocaleString()}`);
+      return;
+    }
+
+    // Send bid via WebSocket
     socket.emit("auction:bid", {
       auctionId: auction.auction_id,
       bidAmount: amount,
@@ -111,7 +192,7 @@ export default function AuctionDetail() {
     return <div>Auction not found</div>;
   }
 
-  const minBid = auction.current_price + auction.min_increment;
+  const minBid = Number(auction.current_price) + Number(auction.min_increment);
   const canBid = user?.role === "BUYER" && auction.status === "active";
 
   return (
@@ -131,20 +212,29 @@ export default function AuctionDetail() {
           <div className="auction-info-section">
             <h1>{auction.product_name}</h1>
             <p className="store-name">Sold by: {auction.store_name}</p>
-            <p className="description">{auction.description}</p>
+            <div className="description" dangerouslySetInnerHTML={{ __html: auction.description }}></div>
 
             <div className="auction-stats">
               <div className="stat">
-                <span className="label">Starting Price:</span>
-                <span className="value">Rp {auction.starting_price.toLocaleString()}</span>
-              </div>
-              <div className="stat">
-                <span className="label">Current Price:</span>
-                <span className="value current-price">Rp {auction.current_price.toLocaleString()}</span>
-              </div>
-              <div className="stat">
-                <span className="label">Minimum Increment:</span>
-                <span className="value">Rp {auction.min_increment.toLocaleString()}</span>
+                <div className="stat">
+                  <span className="label">Status:</span>
+                  <span className={`value status-${auction.status}`}>{auction.status}</span>
+                </div>
+                {auction.status === "active" && remainingTime !== null && (
+                  <div className="stat timer-stat">
+                    <span className="label">Time Remaining:</span>
+                    <span className={`value timer ${remainingTime <= 5 ? "timer-warning" : ""}`}>{remainingTime}s</span>
+                  </div>
+                )}
+                {auction.status === "scheduled" && timeUntilStart !== null && (
+                  <div className="stat timer-stat">
+                    <span className="label">Starts In:</span>
+                    <span className={`value timer`}>
+                      {Math.floor(timeUntilStart / 3600)}h {Math.floor((timeUntilStart % 3600) / 60)}m{" "}
+                      {timeUntilStart % 60}s
+                    </span>
+                  </div>
+                )}
               </div>
               <div className="stat">
                 <span className="label">Quantity:</span>
@@ -158,23 +248,35 @@ export default function AuctionDetail() {
                 <span className="label">Status:</span>
                 <span className={`value status-${auction.status}`}>{auction.status}</span>
               </div>
+              {auction.status === "active" && remainingTime !== null && (
+                <div className="stat timer-stat">
+                  <span className="label">Time Remaining:</span>
+                  <span className={`value timer ${remainingTime <= 5 ? "timer-warning" : ""}`}>{remainingTime}s</span>
+                </div>
+              )}
             </div>
 
             {canBid && (
-              <form className="bid-form" onSubmit={placeBid}>
-                <input
-                  type="number"
-                  value={bidAmount}
-                  onChange={(e) => setBidAmount(e.target.value)}
-                  placeholder={`Minimum: Rp ${minBid.toLocaleString()}`}
-                  min={minBid}
-                  step={auction.min_increment}
-                  disabled={!connected}
-                />
-                <button type="submit" disabled={!connected}>
-                  Place Bid
-                </button>
-              </form>
+              <div className="bid-section">
+                <div className="user-balance">
+                  <span className="label">Your Balance:</span>
+                  <span className="value">Rp {(user?.balance || 0).toLocaleString()}</span>
+                </div>
+                <form className="bid-form" onSubmit={placeBid}>
+                  <input
+                    type="number"
+                    value={bidAmount}
+                    onChange={(e) => setBidAmount(e.target.value)}
+                    placeholder={`Minimum: Rp ${minBid.toLocaleString()}`}
+                    min={minBid}
+                    step={auction.min_increment}
+                    disabled={!connected}
+                  />
+                  <button type="submit" disabled={!connected}>
+                    Place Bid
+                  </button>
+                </form>
+              </div>
             )}
 
             {error && <div className="error-message">{error}</div>}

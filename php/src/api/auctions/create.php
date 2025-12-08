@@ -183,6 +183,17 @@ try {
     // Convert time back to WIB for response
     $startDateTime->setTimezone(new DateTimeZone('Asia/Jakarta'));
     
+    // Notify WebSocket server about new auction
+    $nodeUrl = getenv('NODE_URL') ?: 'http://nimon-node:3000';
+    $ch = curl_init("$nodeUrl/api/auction/notify/created");
+    curl_setopt($ch, CURLOPT_POST, true);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode(['auctionId' => $result['data']['auction_id']]));
+    curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 1); // Don't wait too long
+    curl_exec($ch);
+    curl_close($ch);
+    
     send_json(201, [
         'success' => true,
         'message' => 'Auction created successfully',
