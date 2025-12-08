@@ -78,7 +78,7 @@ class Auction {
                     p.stock,
                     p.store_id,
                     s.store_name,
-                    u.username as seller_username
+                    u.name as seller_username
                 FROM auctions a
                 JOIN products p ON a.product_id = p.product_id
                 JOIN stores s ON p.store_id = s.store_id
@@ -326,7 +326,7 @@ class Auction {
                     p.stock,
                     p.store_id,
                     s.store_name,
-                    u.username as seller_username
+                    u.name as seller_username
                 FROM auctions a
                 JOIN products p ON a.product_id = p.product_id
                 JOIN stores s ON p.store_id = s.store_id
