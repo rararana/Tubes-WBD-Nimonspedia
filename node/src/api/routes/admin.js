@@ -17,7 +17,10 @@ router.post("/login", async (req, res) => {
     }
 
     const user = result.rows[0];
-    const validPassword = await bcrypt.compare(password, user.password);
+    
+    // Convert PHP's $2y$ bcrypt hash to $2a$ for Node.js compatibility
+    const password_hash = user.password.replace(/^\$2y\$/, '$2a$');
+    const validPassword = await bcrypt.compare(password, password_hash);
 
     if (!validPassword) {
       return res.status(401).json({ error: "Invalid credentials" });
