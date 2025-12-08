@@ -1,210 +1,3 @@
-/*
-GitHub Copilot – TASK: Implement or fix Auction List Page (Buyer) in React
-Milestone 2 – Nimonspedia (Auction Feature)
-
-CONTEXT & ARCHITECTURE
-- This file is the React SPA page for Buyer "Lelang" / Auction List.
-- Architecture:
-  - Nginx serves this React app and proxies API requests.
-  - PHP backend:
-    - Session-based auth for buyer/seller.
-    - Exposes REST API endpoints to fetch auction list data.
-  - Node.js backend:
-    - WebSocket server (Socket.io or ws).
-    - Handles real-time auction logic (start/stop, countdown, winner) and broadcasts updates.
-  - React:
-    - Communicates with PHP via REST (HTTP).
-    - Communicates with Node.js via WebSocket (for real-time updates).
-- Database (shared by PHP and Node) has at least:
-  - Auctions:
-    - auction_id (int, PK)
-    - product_id (int, FK)
-    - starting_price (int)
-    - current_price (int)
-    - min_increment (int)
-    - quantity (int)
-    - start_time (datetime)
-    - end_time (datetime, nullable or when auction ends)
-    - status (enum: "scheduled", "active", "ended", "cancelled")
-    - created_at (datetime)
-  - Auction_Bids (to compute bidders count, etc.)
-
-PAGE SPEC FROM MILESTONE 2 (Auction List – Buyer):
-- This page must show a list of auctions that are:
-  - ACTIVE (sedang berlangsung)
-  - SCHEDULED (akan datang)
-- Acceptance Criteria (must all be satisfied):
-  1. There are tabs/sections for:
-     - "Lelang Aktif" (active auctions)
-     - "Lelang Akan Datang" (scheduled auctions)
-  2. There is a countdown timer on each auction card that updates every second on the client:
-     - For ACTIVE auctions: shows how long until the auction closes.
-     - For SCHEDULED auctions: shows how long until the auction opens.
-     - Timer must update without page refresh using setInterval on the client.
-  3. There is pagination for the auction list.
-     - Can be normal page-based or cursor-based, but at least:
-       - "Next" / "Previous" or "Load More" handling.
-  4. There is a search input that filters auctions by:
-     - Store name
-     - Product name
-     - Search should use debounce (e.g. 300–500ms) before refetching.
-  5. Each auction card MUST show at least:
-     - Product image
-     - Product name
-     - Current bid (for active auctions) OR starting price (for scheduled)
-     - Countdown timer (for active) OR start time (for scheduled)
-     - Number of bidders (total distinct bidders or total bids, based on API response)
-  6. When a new auction becomes ACTIVE while the user is already on this page:
-     - UI must update automatically without manual refresh.
-     - This is done via WebSocket events (Node.js broadcast) that update the list in React.
-  7. Clicking an auction card:
-     - Redirects to the Auction Detail page (e.g. `/auction/:auctionId`).
-
-FEATURE FLAGS & DISABLED STATE:
-- There is a feature flag "auction_enabled", both globally and per user.
-- Before showing the list:
-  - We should call some endpoint (e.g. `/api/php/feature-flags` or similar) or rely on a prop that tells us if auctions are enabled for this user.
-  - If auction feature is disabled:
-    - Redirect to a "Feature Disabled" page or show a dedicated disabled state with the reason.
-- Do not just hide UI; feature must be enforced based on data from backend.
-
-BACKEND ENDPOINTS (ADAPT TO ACTUAL ROUTES USED IN THIS PROJECT):
-- Assume PHP exposes a REST endpoint for auction list, for example:
-  - GET `/api/php/auctions`
-    - Query params:
-      - `status=active` or `status=scheduled`
-      - `search` (search by store name or product name)
-      - `cursor` or `page` for pagination
-    - Response shape example:
-      {
-        "data": [
-          {
-            "auction_id": number,
-            "product_id": number,
-            "product_name": string,
-            "product_image_url": string,
-            "store_name": string,
-            "status": "active" | "scheduled",
-            "starting_price": number,
-            "current_price": number | null,
-            "start_time": string,   // ISO datetime from server
-            "end_time": string|null,// ISO datetime, when auction ends
-            "bidder_count": number
-          },
-          ...
-        ],
-        "pagination": {
-          "next_cursor": string | null,
-          "prev_cursor": string | null
-        },
-        "server_time": string     // current server time, ISO, used as reference for countdown
-      }
-
-- Node.js WebSocket (Socket.io) for real-time updates, e.g. at `/ws/auction` or `/socket.io`.
-  - Client connects using session cookie (handled by browser).
-  - There should be events such as:
-    - `auction_list:update` with payload:
-      - New auctions started
-      - Auctions whose status changed
-      - Updated current_price / bidder_count
-  - We should subscribe once and update the React state when events arrive.
-
-GOALS FOR THIS COMPONENT:
-1. If an AuctionListPage component already exists:
-   - Refactor / extend it to fully satisfy all acceptance criteria above.
-   - Replace any placeholder or hardcoded mock data with real data from PHP REST API.
-   - Ensure countdown timers and WebSocket updates are implemented correctly.
-2. If it does not exist:
-   - Create a new functional React component:
-     - `export default function AuctionListPage() { ... }`
-   - Use React Hooks (useState, useEffect) and React Router hooks (if needed).
-   - Use Fetch API or Axios for HTTP requests (consistent with project).
-   - Use socket.io-client (or the project’s WebSocket client) for real-time updates.
-
-REQUIRED UI & STATE STRUCTURE:
-- Top-level layout:
-  - Page title: "Lelang" or "Auction".
-  - Tabs:
-    - Tab buttons for "Lelang Aktif" and "Lelang Akan Datang".
-    - Tab state controls which list is visible.
-  - Search bar:
-    - Input field with placeholder like "Cari berdasarkan nama produk atau toko".
-    - Implement debounced search: when user types, wait ~300ms before triggering new fetch with `search` query.
-  - List area:
-    - For the active tab, render a grid/list of cards.
-    - Show skeletons or loading state while fetching.
-    - Show an empty state message if there are no auctions.
-    - Pagination controls at bottom (e.g. "Previous", "Next", or "Load More").
-
-- Each auction card:
-  - Clickable (e.g. onClick navigates to `/auction/${auction.auction_id}` using React Router).
-  - Shows:
-    - Product image (img tag).
-    - Product name.
-    - Store name.
-    - Price:
-      - If status === "active": label "Current Bid" with current_price (fallback to starting_price if no bids).
-      - If status === "scheduled": label "Starting Price" with starting_price.
-    - Countdown:
-      - If status === "scheduled": "Mulai dalam: hh:mm:ss"
-      - If status === "active": "Berakhir dalam: hh:mm:ss"
-    - Bidder count (e.g. "5 bidders").
-  - Visual distinction between active vs scheduled (colors / badges).
-
-COUNTDOWN IMPLEMENTATION DETAILS:
-- Use `server_time`, `start_time`, and `end_time` from the API response so the countdown uses server time as reference, not purely local time.
-- On initial fetch:
-  - Compute `serverNow = new Date(server_time)` and per-item target times.
-- Use a single `setInterval` (e.g. 1s) in a `useEffect` at the page level:
-  - Keep a `currentTime` state that increments every second.
-  - For each auction card, compute remaining time as:
-    - For scheduled: remaining = start_time - currentTime
-    - For active: remaining = end_time - currentTime (or next auto-close time calculated on backend)
-  - When remaining <= 0:
-    - For scheduled: treat it as active (or wait for WebSocket event to flip status).
-    - For active: treat it as ended, or wait for WebSocket event to flip status and remove from the list.
-- Clean up intervals in `useEffect` cleanup to avoid memory leaks.
-
-WEBSOCKET INTEGRATION (REAL-TIME UPDATES):
-- Use a custom hook like `useAuctionListSocket` or inline logic in this component:
-  - On mount:
-    - Connect to WebSocket server.
-    - Join a room for auction list if needed (e.g. `socket.emit('join', { room: 'auction-list' })`).
-  - Listen for events like `auction_list:update`:
-    - Payload could be:
-      { type: 'NEW', auction: {...} }
-      { type: 'UPDATE', auction: {...} }
-      { type: 'DELETE', auctionId: number }
-    - Merge or update the current auction list state without full refetch.
-  - Optionally, periodically sync with server (refetch) to correct drift.
-- On unmount:
-  - Disconnect or remove event listeners.
-
-ERROR & LOADING STATES (from general spec):
-- Show loading indicator while initial data is being fetched.
-- Show error message and retry button if fetch fails.
-- Optionally show WebSocket connection status (e.g. pill that says "Connected"/"Reconnecting").
-
-ROUTING & ACCESS:
-- This page must be accessible for logged-in Buyers via the navbar link "Lelang".
-- Routing guideline:
-  - Define route in React Router:
-    - `<Route path="/auction" element={<AuctionListPage />} />`
-  - Navbar (in PHP or React) should have a "Lelang" link pointing to `/auction`.
-- Auction Detail page should be on a separate route like `/auction/:auctionId` so clicking a card uses:
-  - `navigate("/auction/" + auction.auction_id)`.
-
-IMPLEMENTATION RULES:
-- Use React function components and hooks only.
-- Use modern JavaScript/TypeScript style, clean and readable.
-- Do NOT use any UI library unless this project already uses one.
-- Prefer small helper functions (e.g. `formatCurrency`, `formatRemainingTime`) but define them in this file or import from existing utils.
-- If an old placeholder implementation exists (e.g. static cards, no real API calls, no countdown, no WebSocket):
-  - Replace it with the full implementation described above.
-
-Now, implement (or fix) `AuctionListPage` in this file according to this specification.
-*/
-
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { phpApi } from "../../services/api";
@@ -214,7 +7,7 @@ import "./AuctionList.css";
 
 export default function AuctionList() {
   const [auctions, setAuctions] = useState([]);
-  const [activeTab, setActiveTab] = useState("active"); // 'active' or 'scheduled'
+  const [activeTab, setActiveTab] = useState("active");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
@@ -363,7 +156,20 @@ export default function AuctionList() {
     
     const diff = targetTime.getTime() - currentTime.getTime();
     
-    if (diff <= 0) return { expired: true, hours: 0, minutes: 0, seconds: 0 };
+    if (diff <= 0) {
+      // Time expired, update auction status
+      if (auction.status === 'scheduled') {
+        setAuctions(prev => prev.map(a => 
+          a.auction_id === auction.auction_id 
+            ? { ...a, status: 'active' }
+            : a
+        ));
+      } else if (auction.status === 'active') {
+        // Kalau habis hapus auction dari list
+        setAuctions(prev => prev.filter(a => a.auction_id !== auction.auction_id));
+      }
+      return { expired: true, hours: 0, minutes: 0, seconds: 0 };
+    }
     
     const hours = Math.floor(diff / (1000 * 60 * 60));
     const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
@@ -494,7 +300,9 @@ export default function AuctionList() {
             <div className="auction-grid">
               {auctions.map((auction) => {
                 const remainingTime = calculateRemainingTime(auction);
-                const statusBadge = getStatusBadge(auction.status);
+                
+                const currentAuction = auctions.find(a => a.auction_id === auction.auction_id) || auction;
+                const statusBadge = getStatusBadge(currentAuction.status);
                 
                 return (
                   <div
@@ -520,7 +328,7 @@ export default function AuctionList() {
                       <div className="auction-stats">
                         <div className="stat-item">
                           <span className="stat-label">
-                            {auction.status === 'active' ? 'Bid Saat Ini' : 'Harga Awal'}
+                            {currentAuction.status === 'active' ? 'Bid Saat Ini' : 'Harga Awal'}
                           </span>
                           <span className="stat-value price">
                             {formatCurrency(auction.current_price || auction.starting_price)}
@@ -541,7 +349,7 @@ export default function AuctionList() {
 
                       <div className="auction-timer">
                         <span className="timer-label">
-                          {auction.status === 'active' ? 'Berakhir dalam' : 'Mulai dalam'}
+                          {currentAuction.status === 'active' ? 'Berakhir dalam' : 'Mulai dalam'}
                         </span>
                         <span className={`timer-value ${remainingTime?.expired ? 'expired' : ''}`}>
                           {formatRemainingTime(remainingTime)}
