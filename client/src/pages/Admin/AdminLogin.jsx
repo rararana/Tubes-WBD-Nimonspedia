@@ -22,7 +22,7 @@ export default function AdminLogin() {
     } else if (isAuthenticated) {
       navigate("/", { replace: true });
     }
-  }, []); // Remove dependencies to prevent re-running on state changes
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
