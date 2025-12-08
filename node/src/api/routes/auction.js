@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const { requireAuth } = require("../../middleware/authMiddleware");
 const { getAuctionDetails } = require("../../services/auctionService");
+const { broadcastAuctionCreated } = require("../../websocket/auctionSocket");
 const { pool } = require("../../config/database");
 
 // Get all auctions
@@ -66,6 +67,30 @@ router.get("/:id/bids", async (req, res) => {
     res.json({ bids: result.rows });
   } catch (error) {
     console.error("Get auction bids error:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// Webhook for auction created (called by PHP)
+router.post("/notify/created", async (req, res) => {
+  try {
+    const { auctionId } = req.body;
+    
+    if (!auctionId) {
+      return res.status(400).json({ error: "auctionId required" });
+    }
+
+    // Get the io instance from app
+    const io = req.app.get("io");
+    
+    if (io) {
+      broadcastAuctionCreated(io, auctionId);
+      console.log(`[WEBHOOK] Broadcasted new auction ${auctionId} to scheduled room`);
+    }
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Notify auction created error:", error);
     res.status(500).json({ error: "Internal server error" });
   }
 });

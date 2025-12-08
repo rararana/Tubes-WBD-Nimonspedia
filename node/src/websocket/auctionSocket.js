@@ -16,6 +16,12 @@ function handleAuctionEvents(io, socket) {
       // If auction is active and timer not yet started, ensure timer is running
       if (auction && auction.status === "active") {
         startAuctionTimer(auctionId, io);
+
+        // Calculate remaining time for auto-end auctions (no explicit end_time)
+        if (!auction.end_time) {
+          const elapsed = Math.floor(auction.seconds_since_activity || 0);
+          auction.remaining_seconds = Math.max(0, 15 - elapsed);
+        }
       }
 
       socket.emit("auction:state", auction);
@@ -37,6 +43,19 @@ function handleAuctionEvents(io, socket) {
     const roomName = `auction:${auctionId}`;
     socket.leave(roomName);
     // Silently leave - no logging to reduce noise from React re-renders
+  });
+
+  // Join auction list room (for list page updates)
+  socket.on("auctionList:join", (status) => {
+    const roomName = `auction_list:${status}`; // e.g., "auction_list:active" or "auction_list:scheduled"
+    socket.join(roomName);
+    console.log(`[AUCTION LIST] User ${socket.userId} joined ${roomName}`);
+  });
+
+  // Leave auction list room
+  socket.on("auctionList:leave", (status) => {
+    const roomName = `auction_list:${status}`;
+    socket.leave(roomName);
   });
 
   // Place bid
@@ -68,7 +87,7 @@ function handleAuctionEvents(io, socket) {
       const result = await placeBid(auctionId, socket.userId, bidAmount);
       console.log(`[AUCTION:BID] ✓ Bid placed successfully - New price: ${result.currentPrice}`);
 
-      // Broadcast new bid to all users in auction room
+      // Broadcast new bid to all users in auction room with timer reset
       io.to(`auction:${auctionId}`).emit("auction:newBid", {
         auctionId,
         bidderId: socket.userId,
@@ -76,6 +95,7 @@ function handleAuctionEvents(io, socket) {
         bidAmount: result.bidAmount,
         currentPrice: result.currentPrice,
         timestamp: new Date(),
+        remainingSeconds: 15, // Timer resets to 15 seconds after bid
       });
 
       console.log(`[AUCTION:BID] ✓ Broadcasted new bid to room auction:${auctionId}`);
@@ -91,4 +111,48 @@ function handleAuctionEvents(io, socket) {
   });
 }
 
-module.exports = { handleAuctionEvents };
+// Broadcast auction list updates
+function broadcastAuctionStarted(io, auctionId) {
+  io.to("auction_list:active").emit("auction_list:update", {
+    type: "STATUS_CHANGE",
+    auctionId: auctionId,
+    newStatus: "active",
+    startTime: new Date(),
+  });
+
+  io.to("auction_list:scheduled").emit("auction_list:update", {
+    type: "STATUS_CHANGE",
+    auctionId: auctionId,
+    newStatus: "active",
+  });
+}
+
+function broadcastAuctionEnded(io, auctionId, productId, reason = "scheduled") {
+  io.to(`auction:${auctionId}`).emit("auction:ended", {
+    auctionId: auctionId,
+    winnerId: null,
+    reason: reason,
+  });
+
+  io.to("auction_list:active").emit("auction_list:update", {
+    type: "STATUS_CHANGE",
+    auctionId: auctionId,
+    newStatus: "ended",
+  });
+
+  io.emit("product_auction:status_change", {
+    auctionId: auctionId,
+    productId: productId,
+    newStatus: "ended",
+  });
+}
+
+function broadcastAuctionCreated(io, auctionId) {
+  io.to("auction_list:scheduled").emit("auction_list:update", {
+    type: "NEW",
+    auctionId: auctionId,
+    newStatus: "scheduled",
+  });
+}
+
+module.exports = { handleAuctionEvents, broadcastAuctionStarted, broadcastAuctionEnded, broadcastAuctionCreated };

@@ -34,6 +34,9 @@ const io = new Server(server, {
 // Initialize WebSocket handlers
 initSocket(io);
 
+// Store io instance in app for use in routes
+app.set("io", io);
+
 // API Routes
 app.use("/api/admin", require("./api/routes/admin"));
 app.use("/api/auction", require("./api/routes/auction"));

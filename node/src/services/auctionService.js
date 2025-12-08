@@ -1,5 +1,6 @@
 const { pool } = require("../config/database");
 const { sendPushNotification } = require("./pushService");
+const { broadcastAuctionEnded } = require("../websocket/auctionSocket");
 
 // Track auction timers: auctionId -> { timer, io }
 const auctionTimers = new Map();
@@ -82,23 +83,7 @@ async function endAuctionNow(auctionId, io) {
 
     // Broadcast auction end
     if (io) {
-      io.to(`auction:${auction.auction_id}`).emit("auction:ended", {
-        auctionId: auction.auction_id,
-        winnerId: auction.winner_id,
-        reason: "inactivity",
-      });
-
-      io.emit("auction_list:update", {
-        type: "STATUS_CHANGE",
-        auctionId: auction.auction_id,
-        newStatus: "ended",
-      });
-
-      io.emit("product_auction:status_change", {
-        auctionId: auction.auction_id,
-        productId: auction.product_id,
-        newStatus: "ended",
-      });
+      broadcastAuctionEnded(io, auction.auction_id, auction.product_id, "inactivity");
     }
   } catch (error) {
     await client.query("ROLLBACK");
@@ -177,7 +162,12 @@ async function getAuctionDetails(auctionId) {
   const result = await pool.query(
     `SELECT a.*, p.product_name, p.description, p.main_image_path,
             s.store_name, u.name as winner_name,
-            (SELECT COUNT(*) FROM auction_bids WHERE auction_id = a.auction_id) as bid_count
+            (SELECT COUNT(*) FROM auction_bids WHERE auction_id = a.auction_id) as bid_count,
+            (SELECT MAX(bid_time) FROM auction_bids WHERE auction_id = a.auction_id) as last_bid_time,
+            EXTRACT(EPOCH FROM (NOW() - COALESCE(
+              (SELECT MAX(bid_time) FROM auction_bids WHERE auction_id = a.auction_id),
+              a.start_time
+            ))) as seconds_since_activity
      FROM auctions a
      JOIN products p ON a.product_id = p.product_id
      JOIN stores s ON p.store_id = s.store_id
@@ -221,25 +211,7 @@ async function checkAndEndAuctions(io) {
 
       // Broadcast auction end to all watchers
       if (io) {
-        io.to(`auction:${auction.auction_id}`).emit("auction:ended", {
-          auctionId: auction.auction_id,
-          winnerId: auction.winner_id,
-          reason: "scheduled",
-        });
-
-        // Broadcast to auction list for buyers
-        io.emit("auction_list:update", {
-          type: "STATUS_CHANGE",
-          auctionId: auction.auction_id,
-          newStatus: "ended",
-        });
-
-        // Broadcast to seller product management
-        io.emit("product_auction:status_change", {
-          auctionId: auction.auction_id,
-          productId: auction.product_id,
-          newStatus: "ended",
-        });
+        broadcastAuctionEnded(io, auction.auction_id, auction.product_id, "scheduled");
       }
     }
   } catch (error) {
@@ -251,6 +223,7 @@ async function checkAndEndAuctions(io) {
 
 async function checkAndStartAuctions(io) {
   const client = await pool.connect();
+  const { broadcastAuctionStarted } = require("../websocket/auctionSocket");
 
   try {
     // UPDATE status
@@ -267,13 +240,7 @@ async function checkAndStartAuctions(io) {
       // Start 15-second inactivity timer
       if (io) {
         startAuctionTimer(auction.auction_id, io);
-
-        // Broadcast auction start to all
-        io.emit("auction_list:update", {
-          type: "STATUS_CHANGE",
-          auctionId: auction.auction_id,
-          newStatus: "active",
-        });
+        broadcastAuctionStarted(io, auction.auction_id);
       }
     }
 
