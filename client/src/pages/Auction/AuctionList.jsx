@@ -19,6 +19,7 @@ export default function AuctionList() {
   const [featureReason, setFeatureReason] = useState("");
   
   const searchDebounceTimer = useRef(null);
+  const refreshTimerRef = useRef(null);
   const { socket, connected } = useSocket();
   const navigate = useNavigate();
 
@@ -44,6 +45,26 @@ export default function AuctionList() {
   useEffect(() => {
     loadAuctions();
   }, [activeTab, currentCursor]);
+
+  // Auto Refresh untuk update lelang
+  useEffect(() => {
+    if (refreshTimerRef.current) {
+      clearInterval(refreshTimerRef.current);
+    }
+
+    // Refresh tiap 10 detik
+    if (activeTab === 'active') {
+      refreshTimerRef.current = setInterval(() => {
+        loadAuctions();
+      }, 1000 * 10);
+    }
+
+    return () => {
+      if (refreshTimerRef.current) {
+        clearInterval(refreshTimerRef.current);
+      }
+    };
+  }, [activeTab]);
 
   // Check feature flag on mount
   useEffect(() => {
@@ -157,17 +178,7 @@ export default function AuctionList() {
     const diff = targetTime.getTime() - currentTime.getTime();
     
     if (diff <= 0) {
-      // Time expired, update auction status
-      if (auction.status === 'scheduled') {
-        setAuctions(prev => prev.map(a => 
-          a.auction_id === auction.auction_id 
-            ? { ...a, status: 'active' }
-            : a
-        ));
-      } else if (auction.status === 'active') {
-        // Kalau habis hapus auction dari list
-        setAuctions(prev => prev.filter(a => a.auction_id !== auction.auction_id));
-      }
+      setAuctions(prev => prev.filter(a => a.auction_id !== auction.auction_id));
       return { expired: true, hours: 0, minutes: 0, seconds: 0 };
     }
     

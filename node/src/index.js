@@ -6,7 +6,7 @@ const cors = require("cors");
 const { initDatabase } = require("./config/database");
 const { initSocket } = require("./websocket/socketHandler");
 const cron = require("node-cron");
-const { checkAndEndAuctions } = require("./services/auctionService");
+const { checkAndEndAuctions, checkAndStartAuctions } = require("./services/auctionService");
 
 const app = express();
 const server = http.createServer(app);
@@ -53,9 +53,16 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Cron job for auction management (runs every minute)
+// Tiap menit, cek lelang yang harus dimulai atau diakhiri
 cron.schedule("* * * * *", async () => {
   try {
+    // Cek dan mulai lelang yang sudah waktunya
+    const started = await checkAndStartAuctions(io);
+    if (started > 0) {
+      console.log(`Started ${started} auction(s)`);
+    }
+    
+    // Cek dan akhiri lelang yang sudah waktunya
     await checkAndEndAuctions(io);
   } catch (error) {
     console.error("Auction cron job error:", error);

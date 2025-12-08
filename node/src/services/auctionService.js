@@ -118,6 +118,40 @@ async function checkAndEndAuctions(io) {
   }
 }
 
+async function checkAndStartAuctions(io) {
+  const client = await pool.connect();
+
+  try {
+    // UPDATE status
+    const result = await client.query(
+      `UPDATE auctions
+       SET status = 'active'
+       WHERE status = 'scheduled' AND start_time <= NOW()
+       RETURNING auction_id, product_id`
+    );
+
+    for (const auction of result.rows) {
+      console.log(`Starting auction ${auction.auction_id}`);
+
+      // Broadcast auction start to all
+      if (io) {
+        io.emit("auction_list:update", {
+          type: "STATUS_CHANGE",
+          auctionId: auction.auction_id,
+          newStatus: "active",
+        });
+      }
+    }
+
+    return result.rows.length;
+  } catch (error) {
+    console.error("Error starting auctions:", error);
+    return 0;
+  } finally {
+    client.release();
+  }
+}
+
 async function createOrderFromAuction(client, auction) {
   // Get product and store info
   const productResult = await client.query("SELECT store_id FROM products WHERE product_id = $1", [auction.product_id]);
@@ -159,4 +193,5 @@ module.exports = {
   placeBid,
   getAuctionDetails,
   checkAndEndAuctions,
+  checkAndStartAuctions,
 };
