@@ -306,15 +306,6 @@ $user = getCurrentUser();
             </div>
             
             <div class="form-group">
-                <label for="auction_end_time">Jam Selesai Lelang *</label>
-                <input type="datetime-local" id="auction_end_time" name="end_time" class="form-input" required>
-                <div class="input-info">
-                    <small>Harus setelah jam mulai lelang</small>
-                </div>
-                <div class="error-message" id="auction_end_time_error"></div>
-            </div>
-            
-            <div class="form-group">
                 <label for="auction_quantity">Kuantitas Barang *</label>
                 <input type="number" id="auction_quantity" name="quantity" class="form-input" required min="1" step="1"
                        placeholder="Jumlah barang yang dilelang">

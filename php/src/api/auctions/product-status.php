@@ -22,6 +22,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../models/Auction.php';
 require_once __DIR__ . '/../../middleware/AuthMiddleware.php';
 
 function send_json($statusCode, $data) {
@@ -55,49 +56,21 @@ $currentUser = AuthMiddleware::getCurrentUser();
 $sellerId = $currentUser['user_id'];
 
 try {
+    $auctionModel = new Auction();
     $db = Database::getInstance()->getConnection();
     
-    // Get all auctions for seller's products
-    // Return map of product_id => auction info
+    // Get all products owned by seller
     $stmt = $db->prepare("
-        SELECT 
-            a.auction_id,
-            a.product_id,
-            a.status,
-            a.start_time,
-            a.end_time,
-            a.current_price,
-            a.starting_price,
-            a.quantity,
-            a.winner_id
-        FROM auctions a
-        JOIN products p ON a.product_id = p.product_id
+        SELECT p.product_id
+        FROM products p
         JOIN stores s ON p.store_id = s.store_id
         WHERE s.user_id = ? AND p.deleted_at IS NULL
-        ORDER BY a.created_at DESC
     ");
-    
     $stmt->execute([$sellerId]);
-    $auctions = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $products = $stmt->fetchAll(PDO::FETCH_COLUMN);
     
-    $productAuctions = [];
-    foreach ($auctions as $auction) {
-        $productId = $auction['product_id'];
-        
-        if (!isset($productAuctions[$productId])) {
-            $productAuctions[$productId] = [
-                'auction_id' => $auction['auction_id'],
-                'status' => $auction['status'],
-                'start_time' => $auction['start_time'],
-                'end_time' => $auction['end_time'],
-                'current_price' => $auction['current_price'],
-                'starting_price' => $auction['starting_price'],
-                'quantity' => $auction['quantity'],
-                'winner_id' => $auction['winner_id'],
-                'has_active' => in_array($auction['status'], ['scheduled', 'active'])
-            ];
-        }
-    }
+    // Get auction status for all seller's products
+    $productAuctions = $auctionModel->getProductsAuctionStatus($products);
     
     send_json(200, [
         'success' => true,

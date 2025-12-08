@@ -317,7 +317,7 @@ CREATE INDEX IF NOT EXISTS idx_orders_status
 
 CREATE TABLE IF NOT EXISTS auctions (
   auction_id      BIGSERIAL PRIMARY KEY,
-  product_id      BIGINT NOT NULL UNIQUE,
+  product_id      BIGINT NOT NULL
   starting_price  BIGINT NOT NULL CHECK (starting_price >= 0),
   current_price   BIGINT NOT NULL CHECK (current_price >= 0),
   min_increment   BIGINT NOT NULL CHECK (min_increment > 0),
@@ -326,7 +326,7 @@ CREATE TABLE IF NOT EXISTS auctions (
   status          auction_status NOT NULL DEFAULT 'scheduled',
   winner_id       BIGINT,
   start_time      TIMESTAMPTZ NOT NULL,
-  end_time        TIMESTAMPTZ NOT NULL,
+  end_time        TIMESTAMPTZ,  -- Nullable: set when auction ends
   created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT fk_auction_product

@@ -73,7 +73,7 @@ Product Management Specific Styles
 }
 
 .preview-text {
-  color: var(--text-secondary);
+  color: #666;
   font-size: 14px;
   font-style: italic;
 }
@@ -125,7 +125,7 @@ Product Management Specific Styles
   align-items: center;
   justify-content: center;
   gap: 10px;
-  color: var(--text-secondary);
+  color: #666;
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -193,7 +193,7 @@ Product Management Specific Styles
   background: none;
   border: none;
   font-size: 20px;
-  color: var(--text-secondary);
+  color: #666;
   cursor: pointer;
   padding: 4px;
   border-radius: 4px;
@@ -219,7 +219,7 @@ Product Management Specific Styles
 .search-box i {
   position: absolute;
   left: 16px;
-  color: var(--text-secondary);
+  color: #666;
   font-size: 14px;
   z-index: 1;
 }
@@ -258,6 +258,7 @@ Product Management Specific Styles
   transition: all 0.3s ease;
   position: relative;
   overflow: hidden;
+  color: #333;
 }
 
 .category-item:hover {
@@ -294,13 +295,14 @@ Product Management Specific Styles
   font-size: 14px;
   font-weight: 500;
   line-height: 1.4;
+  color: #333;
 }
 
 .no-categories-message {
   grid-column: 1 / -1;
   text-align: center;
   padding: 40px 20px;
-  color: var(--text-secondary);
+  color: #666;
   font-style: italic;
 }
 
@@ -1097,7 +1099,8 @@ Product Management Specific Styles
 }
 
 @keyframes pulse {
-  0%, 100% {
+  0%,
+  100% {
     box-shadow: 0 2px 6px rgba(243, 156, 18, 0.3);
   }
   50% {
@@ -1122,6 +1125,7 @@ Product Management Specific Styles
   align-items: center;
   justify-content: center;
   gap: 6px;
+  color: white;
 }
 
 .btn-auction {
