@@ -3,18 +3,22 @@ const { handleAuctionEvents } = require("./auctionSocket");
 const { handleChatEvents } = require("./chatSocket");
 
 function initSocket(io) {
+  console.log("[WEBSOCKET] Initializing WebSocket server...");
+
   // Authentication middleware for socket connections
   io.use(async (socket, next) => {
     try {
       const token = socket.handshake.auth.token;
 
       if (!token) {
+        console.log("[WEBSOCKET AUTH] ✗ No token provided");
         return next(new Error("Authentication token required"));
       }
 
       const user = await verifySessionToken(token);
 
       if (!user) {
+        console.log("[WEBSOCKET AUTH] ✗ Invalid token");
         return next(new Error("Invalid authentication token"));
       }
 
@@ -24,13 +28,13 @@ function initSocket(io) {
 
       next();
     } catch (error) {
-      console.error("Socket authentication error:", error);
+      console.error("[WEBSOCKET AUTH ERROR]", error);
       next(new Error("Authentication failed"));
     }
   });
 
   io.on("connection", (socket) => {
-    console.log(`User connected: ${socket.userId} (${socket.userRole})`);
+    console.log(`[WEBSOCKET] User ${socket.userId} (${socket.userRole}) connected | Total: ${io.engine.clientsCount}`);
 
     // Join user to their personal room
     socket.join(`user:${socket.userId}`);
@@ -43,16 +47,16 @@ function initSocket(io) {
 
     // Handle disconnection
     socket.on("disconnect", () => {
-      console.log(`User disconnected: ${socket.userId}`);
+      console.log(`[WEBSOCKET] User ${socket.userId} disconnected | Total: ${io.engine.clientsCount}`);
     });
 
     // Handle errors
     socket.on("error", (error) => {
-      console.error(`Socket error for user ${socket.userId}:`, error);
+      console.error(`[WEBSOCKET ERROR] User ${socket.userId}:`, error);
     });
   });
 
-  console.log("WebSocket server initialized");
+  console.log("[WEBSOCKET] ✓ WebSocket server initialized successfully");
 }
 
 module.exports = { initSocket };
