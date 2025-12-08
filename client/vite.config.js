@@ -7,6 +7,10 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true,
+    watch: {
+      usePolling: true,  // Enable polling for Docker on Windows
+      interval: 1000,    // Check for changes every second
+    },
     proxy: {
       "/api/php": {
         target: "http://localhost:8080",

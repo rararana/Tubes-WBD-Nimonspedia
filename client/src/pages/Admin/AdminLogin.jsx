@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import "./AdminLogin.css";
@@ -8,8 +8,17 @@ export default function AdminLogin() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const { adminLogin } = useAuth();
+  const { adminLogin, isAdmin, isAuthenticated } = useAuth();
   const navigate = useNavigate();
+
+  // Redirect if already logged in
+  useEffect(() => {
+    if (isAdmin) {
+      navigate("/admin");
+    } else if (isAuthenticated) {
+      navigate("/");
+    }
+  }, [isAdmin, isAuthenticated, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

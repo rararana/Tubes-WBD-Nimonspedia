@@ -44,7 +44,7 @@ services:
     networks:
       - nimon-network
 
-  # Node.js backend
+  # Node.js backend (Development mode with hot reload)
   node:
     build:
       context: ./node
@@ -71,21 +71,29 @@ services:
       PHP_SESSION_VALIDATION_URL: http://php:80/api/auth/session.php
     expose:
       - "3000"
+    volumes:
+      - ./node/src:/app/src # Hot reload for Node.js (remove :ro)
     networks:
       - nimon-network
 
-  # React client (build only, served by nginx)
+  # React client (Development mode with Vite hot reload)
   client:
     build:
       context: ./client
       dockerfile: Dockerfile
-      target: builder
-    container_name: nimon-client-build
+      target: development
+    container_name: nimon-client-dev
+    restart: unless-stopped
+    environment:
+      - VITE_API_PHP_URL=/api/php
+      - VITE_API_NODE_URL=/api/node
+    ports:
+      - "5173:5173"
     volumes:
-      - ./client/dist:/app/dist
-    command: npm run build
-    profiles:
-      - build
+      - ./client:/app # Mount entire client directory
+      - /app/node_modules # Preserve node_modules in container
+    networks:
+      - nimon-network
 
   db:
     image: postgres:18
