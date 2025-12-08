@@ -109,6 +109,20 @@ async function checkAndEndAuctions(io) {
           auctionId: auction.auction_id,
           winnerId: auction.winner_id,
         });
+        
+        // Broadcast to auction list for buyers
+        io.emit("auction_list:update", {
+          type: "STATUS_CHANGE",
+          auctionId: auction.auction_id,
+          newStatus: "ended",
+        });
+        
+        // Broadcast to seller product management
+        io.emit("product_auction:status_change", {
+          auctionId: auction.auction_id,
+          productId: auction.product_id,
+          newStatus: "ended",
+        });
       }
     }
   } catch (error) {

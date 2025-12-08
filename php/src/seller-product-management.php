@@ -9,7 +9,7 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once $_SERVER['DOCUMENT_ROOT'] . '/utils/auth.php';
 requireRole('SELLER');
 
-// Now safe to set page variables and include header
+// Set page variables and include header
 $pageTitle = 'Kelola Produk';
 $pageCSS = ['dashboard', 'prod-management'];
 $useQuill = true; // Enable rich text editor for product description
@@ -355,7 +355,9 @@ $user = getCurrentUser();
 <!-- Success/Error Message -->
 <div id="messageContainer" class="message-container"></div>
 
-<!-- Load Quill.js (required for products-management.js) -->
+<!-- INI HARUS DITANYA KE ASISTEN -->
+<script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+
 <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
 <script src="/public/js/products-management.js"></script>
 <script src="/public/js/auction-management.js"></script>

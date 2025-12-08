@@ -10,6 +10,46 @@ class AuctionManager {
   init() {
     this.bindAuctionEvents();
     this.loadAuctionStatus();
+    this.setupWebSocketListeners();
+    this.startPeriodicRefresh();
+  }
+
+  startPeriodicRefresh() {
+    // Refresh auction status every 60 seconds
+    this.refreshInterval = setInterval(async () => {
+      await this.loadAuctionStatus();
+    }, 60000);
+  }
+
+  destroy() {
+    if (this.refreshInterval) {
+      clearInterval(this.refreshInterval);
+    }
+    if (this.socket) {
+      this.socket.disconnect();
+    }
+  }
+
+  setupWebSocketListeners() {
+    // Check if socket is available
+    if (typeof io !== 'undefined') {
+      const socket = io('http://localhost:3000', {
+        path: '/ws/socket.io',
+        transports: ['websocket', 'polling']
+      });
+
+      socket.on('connect', () => {
+        console.log('Auction Manager: WebSocket connected');
+      });
+
+      socket.on('product_auction:status_change', async (data) => {
+        console.log('Auction status changed:', data);
+        // Reload auction status and refresh product list
+        await this.loadAuctionStatus();
+      });
+
+      this.socket = socket;
+    }
   }
 
   bindAuctionEvents() {
@@ -230,7 +270,7 @@ class AuctionManager {
       `;
     }
 
-    // Kalau sudah aktif
+    // Kalau sudah aktif atau dijadwalkan
     if (auctionStatus.has_active) {
       const statusText = auctionStatus.status === "scheduled" ? "DIJADWALKAN" : "AKTIF";
       const auctionUrl = `/auction.php?id=${auctionStatus.auction_id}`;
@@ -242,11 +282,16 @@ class AuctionManager {
       `;
     }
 
-    // Kalau sudah selesai/dibatalkan
+    // Kalau sudah selesai/dibatalkan tampilkan tombol untuk lelang baru DAN lihat hasil
     const auctionUrl = `/auction.php?id=${auctionStatus.auction_id}`;
     return `
+      <button class="btn-auction" onclick="window.auctionManager.openAuctionModal(${product.product_id}, '${this.escapeHtml(
+        product.product_name
+      )}', ${product.stock})">
+        Jadikan Lelang
+      </button>
       <button class="btn-view-auction-result" onclick="window.location.href='${auctionUrl}'">
-        Lihat Hasil Lelang
+        Lihat Hasil Lelang Sebelumnya
       </button>
     `;
   }

@@ -96,6 +96,23 @@ try {
                 'winner_id' => $auction['winner_id'],
                 'has_active' => in_array($auction['status'], ['scheduled', 'active'])
             ];
+        } else {
+            $isCurrentActive = in_array($productAuctions[$productId]['status'], ['scheduled', 'active']);
+            $isNewActive = in_array($auction['status'], ['scheduled', 'active']);
+            
+            if (!$isCurrentActive && $isNewActive) {
+                $productAuctions[$productId] = [
+                    'auction_id' => $auction['auction_id'],
+                    'status' => $auction['status'],
+                    'start_time' => $auction['start_time'],
+                    'end_time' => $auction['end_time'],
+                    'current_price' => $auction['current_price'],
+                    'starting_price' => $auction['starting_price'],
+                    'quantity' => $auction['quantity'],
+                    'winner_id' => $auction['winner_id'],
+                    'has_active' => true
+                ];
+            }
         }
     }
     
