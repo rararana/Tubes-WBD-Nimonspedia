@@ -53,8 +53,8 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Tiap menit, cek lelang yang harus dimulai atau diakhiri
-cron.schedule("* * * * *", async () => {
+// Tiap detik, cek lelang yang harus dimulai atau diakhiri (untuk sistem 15 detik)
+cron.schedule("* * * * * *", async () => {
   try {
     // Cek dan mulai lelang yang sudah waktunya
     const started = await checkAndStartAuctions(io);
