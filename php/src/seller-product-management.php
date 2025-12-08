@@ -1,4 +1,5 @@
 <?php
+
 // Start session with consistent parameters
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -288,12 +289,76 @@ $user = getCurrentUser();
     </div>
 </div>
 
+<!-- Create Auction Modal -->
+<div id="auctionModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <h3>Jadikan Lelang</h3>
+        <p style="margin-bottom: 20px;">Buat lelang untuk produk "<span id="auctionProductName"></span>"</p>
+        
+        <form id="auctionForm">
+            <input type="hidden" id="auction_product_id" name="product_id">
+            <input type="hidden" id="auction_max_stock" name="max_stock">
+            
+            <div class="form-group">
+                <label for="auction_start_time">Jam Mulai Lelang *</label>
+                <input type="datetime-local" id="auction_start_time" name="start_time" class="form-input" required>
+                <div class="error-message" id="auction_start_time_error"></div>
+            </div>
+            
+            <div class="form-group">
+                <label for="auction_end_time">Jam Selesai Lelang *</label>
+                <input type="datetime-local" id="auction_end_time" name="end_time" class="form-input" required>
+                <div class="input-info">
+                    <small>Harus setelah jam mulai lelang</small>
+                </div>
+                <div class="error-message" id="auction_end_time_error"></div>
+            </div>
+            
+            <div class="form-group">
+                <label for="auction_quantity">Kuantitas Barang *</label>
+                <input type="number" id="auction_quantity" name="quantity" class="form-input" required min="1" step="1"
+                       placeholder="Jumlah barang yang dilelang">
+                <div class="input-info">
+                    <small>Stok tersedia: <span id="available_stock">0</span></small>
+                </div>
+                <div class="error-message" id="auction_quantity_error"></div>
+            </div>
+            
+            <div class="form-group">
+                <label for="auction_min_increment">Minimum Increment (Rp) *</label>
+                <input type="number" id="auction_min_increment" name="min_increment" class="form-input" required min="1" step="1"
+                       placeholder="Minimum kenaikan bid">
+                <div class="input-info">
+                    <small>Minimum Rp 1</small>
+                </div>
+                <div class="error-message" id="auction_min_increment_error"></div>
+            </div>
+            
+            <div class="form-group">
+                <label for="auction_starting_price">Harga Awal (Rp) *</label>
+                <input type="number" id="auction_starting_price" name="starting_price" class="form-input" required min="1" step="1"
+                       placeholder="Harga awal lelang">
+                <div class="input-info">
+                    <small>Minimum Rp 1</small>
+                </div>
+                <div class="error-message" id="auction_starting_price_error"></div>
+            </div>
+            
+            <div class="modal-actions">
+                <button type="submit" class="btn btn-primary">Mulai Lelang</button>
+                <button type="button" id="cancelAuction" class="btn btn-secondary">Batal</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- Success/Error Message -->
 <div id="messageContainer" class="message-container"></div>
 
 <!-- Load Quill.js (required for products-management.js) -->
 <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
 <script src="/public/js/products-management.js"></script>
+<script src="/public/js/auction-management.js"></script>
 
 <?php
 require_once $_SERVER['DOCUMENT_ROOT'] . '/components/footer.php';

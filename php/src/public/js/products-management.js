@@ -943,6 +943,7 @@ class ProductManager {
   }
 
   displayProducts(products) {
+    this.currentProducts = products;
     const container = document.getElementById("productsList");
     const emptyState = document.getElementById("emptyState");
 
@@ -1012,6 +1013,14 @@ class ProductManager {
       stockText += " (Stok Rendah)";
     }
 
+    // Check auction status
+    const hasActiveAuction = window.auctionManager && window.auctionManager.shouldDisableEditDelete(product);
+    const auctionButtons = window.auctionManager ? window.auctionManager.createAuctionButtons(product) : '';
+    
+    // Disable edit/delete if product has active auction
+    const editDisabled = hasActiveAuction ? ' disabled' : '';
+    const deleteDisabled = hasActiveAuction ? ' disabled' : '';
+
     return `
             <div class="product-card${cardClass}" data-product-id="${product.product_id}">
                 <div class="product-image">
@@ -1023,17 +1032,27 @@ class ProductManager {
                     ${this.renderCategories(product.categories)}
                     <div class="product-price">Rp ${this.formatPrice(product.price)}</div>
                     <div class="product-stock${stockClass}">${stockText}</div>
+                    ${auctionButtons ? `<div class="auction-actions">${auctionButtons}</div>` : ''}
                     <div class="product-actions">
-                        <button class="btn-edit" onclick="productManager.editProduct(${product.product_id})">
+                        <button class="btn-edit${editDisabled}" onclick="productManager.editProduct(${product.product_id})" ${hasActiveAuction ? 'disabled' : ''}>
                             Edit
                         </button>
-                        <button class="btn-delete" onclick="productManager.deleteProduct(${product.product_id})">
+                        <button class="btn-delete${deleteDisabled}" onclick="productManager.deleteProduct(${product.product_id})" ${hasActiveAuction ? 'disabled' : ''}>
                             Hapus
                         </button>
                     </div>
                 </div>
             </div>
         `;
+  }
+
+  renderCurrentProducts() {
+    // Re-render current products (used when auction status changes)
+    const container = document.getElementById("productsList");
+    if (container && this.currentProducts) {
+      container.innerHTML = this.currentProducts.map((product) => this.createProductCard(product)).join("");
+      this.bindProductEventListeners();
+    }
   }
 
   async handleFormSubmit() {
