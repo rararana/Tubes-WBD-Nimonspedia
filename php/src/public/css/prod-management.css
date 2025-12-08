@@ -1125,13 +1125,15 @@ Product Management Specific Styles
 }
 
 .btn-auction {
-  background: linear-gradient(135deg, var(--c-primary), var(--c-primary-tint));
+  background: linear-gradient(135deg, #2d5128, #537b2f);
   color: white;
+  box-shadow: 0 2px 4px rgba(45, 81, 40, 0.2);
 }
 
 .btn-auction:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+  box-shadow: 0 4px 12px rgba(45, 81, 40, 0.4);
+  background: linear-gradient(135deg, #1f3a1c, #2d5128);
 }
 
 .btn-view-auction {
