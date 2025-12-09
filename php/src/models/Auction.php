@@ -78,7 +78,7 @@ class Auction {
                     p.stock,
                     p.store_id,
                     s.store_name,
-                    u.username as seller_username
+                    u.name as seller_username
                 FROM auctions a
                 JOIN products p ON a.product_id = p.product_id
                 JOIN stores s ON p.store_id = s.store_id
@@ -324,15 +324,9 @@ class Auction {
                     p.product_name,
                     p.price as product_price,
                     p.stock,
-                    p.main_image_path,
                     p.store_id,
                     s.store_name,
-                    u.name as seller_username,
-                    (SELECT MAX(bid_time) FROM auction_bids WHERE auction_id = a.auction_id) as last_bid_time,
-                    EXTRACT(EPOCH FROM (NOW() - COALESCE(
-                        (SELECT MAX(bid_time) FROM auction_bids WHERE auction_id = a.auction_id),
-                        a.start_time
-                    ))) as seconds_since_activity
+                    u.name as seller_username
                 FROM auctions a
                 JOIN products p ON a.product_id = p.product_id
                 JOIN stores s ON p.store_id = s.store_id

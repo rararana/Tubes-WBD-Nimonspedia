@@ -56,12 +56,7 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Tiap menit, cek lelang yang harus dimulai atau diakhiri
-console.log("[CRON] Scheduling auction management cron job (runs every minute)");
-cron.schedule("* * * * *", async () => {
-  const now = new Date().toISOString();
-  console.log(`\n[CRON] ⏰ Running scheduled auction check at ${now}`);
-
+cron.schedule("* * * * * *", async () => {
   try {
     // Cek dan mulai lelang yang sudah waktunya
     console.log("[CRON] Checking for auctions to start...");
