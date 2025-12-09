@@ -18,65 +18,126 @@ export default function AuctionDetail() {
   const [hasJoined, setHasJoined] = useState(false);
   const [remainingTime, setRemainingTime] = useState(null);
   const [timeUntilStart, setTimeUntilStart] = useState(null);
+  
+  const [serverTime, setServerTime] = useState(null);
+  const [currentTime, setCurrentTime] = useState(null);
+  const [endTime, setEndTime] = useState(null);
 
   useEffect(() => {
     loadAuctionDetails();
     loadBids();
   }, [id]);
 
+  // Initialize currentTime from serverTime and update every second
   useEffect(() => {
-    if (!socket || !auction || hasJoined) return;
+    if (!serverTime) return;
+    
+    setCurrentTime(new Date(serverTime));
+    
+    const timer = setInterval(() => {
+      setCurrentTime(prev => new Date(prev.getTime() + 1000));
+    }, 1000);
+    
+    return () => clearInterval(timer);
+  }, [serverTime]);
 
-    // Join auction room only once
-    socket.emit("auction:join", auction.auction_id);
+  useEffect(() => {
+    if (!socket || !auction?.auction_id || hasJoined) return;
+
+    console.log('Joining auction room:', auction.auction_id);
+    const auctionId = auction.auction_id;
+    
+    // Join auction room
+    socket.emit("auction:join", auctionId);
     setHasJoined(true);
 
-    // Listen for auction state
-    socket.on("auction:state", (state) => {
-      setAuction({
+    // Listen for auction state updates
+    const handleAuctionState = (state) => {
+      console.log('Received auction:state:', state);
+      setAuction((prev) => ({
+        ...prev,
         ...state,
         starting_price: Number(state.starting_price),
         current_price: Number(state.current_price),
         min_increment: Number(state.min_increment),
         quantity: Number(state.quantity),
         bid_count: Number(state.bid_count),
-      });
+      }));
       if (state.remaining_seconds !== undefined) {
         setRemainingTime(state.remaining_seconds);
       }
-    });
+    };
 
     // Listen for new bids
-    socket.on("auction:newBid", (bid) => {
-      setBids((prev) => [bid, ...prev]);
+    const handleNewBid = (bid) => {
+      console.log('Received auction:newBid event:', bid);
+      
+      // Add new bid to history (format untuk konsistensi dengan API)
+      const newBid = {
+        bid_id: bid.bid_id || Date.now(),
+        bidder_name: bid.bidderName || bid.bidder_name || 'Anonymous',
+        bid_amount: Number(bid.bidAmount || bid.bid_amount || bid.currentPrice),
+        bid_time: bid.timestamp || bid.bid_time || new Date().toISOString(),
+        timestamp: bid.timestamp || new Date().toISOString()
+      };
+      
+      console.log('Adding bid to history:', newBid);
+      setBids((prev) => {
+        const updated = [newBid, ...prev];
+        console.log('Updated bids list:', updated);
+        return updated;
+      });
+      
+      // Update auction data
       setAuction((prev) => ({
         ...prev,
-        current_price: Number(bid.currentPrice),
+        current_price: Number(bid.currentPrice || bid.bid_amount),
+        bid_count: (prev.bid_count || 0) + 1
       }));
-      // Reset timer to 15 seconds on new bid
-      setRemainingTime(15);
-    });
+      
+      // Reset end_time to 15 seconds from now on new bid
+      const now = new Date();
+      const newEndTime = new Date(now.getTime() + 15000);
+      
+      // Sync currentTime with actual time to avoid delay
+      setCurrentTime(now);
+      setEndTime(newEndTime);
+      
+      // If backend sends newEndTime, use that instead
+      if (bid.newEndTime) {
+        setEndTime(new Date(bid.newEndTime));
+      }
+    };
 
     // Listen for auction end
-    socket.on("auction:ended", ({ winnerId }) => {
+    const handleAuctionEnded = ({ winnerId, endTime: auctionEndTime }) => {
       setAuction((prev) => ({ ...prev, status: "ended", winner_id: winnerId }));
-    });
+      if (auctionEndTime) {
+        setEndTime(new Date(auctionEndTime));
+      }
+    };
 
     // Listen for errors
-    socket.on("auction:error", ({ message }) => {
+    const handleError = ({ message }) => {
       setError(message);
       setTimeout(() => setError(""), 5000);
-    });
+    };
+
+    socket.on("auction:state", handleAuctionState);
+    socket.on("auction:newBid", handleNewBid);
+    socket.on("auction:ended", handleAuctionEnded);
+    socket.on("auction:error", handleError);
 
     return () => {
-      socket.emit("auction:leave", auction.auction_id);
-      socket.off("auction:state");
-      socket.off("auction:newBid");
-      socket.off("auction:ended");
-      socket.off("auction:error");
+      console.log('Leaving auction room:', auctionId);
+      socket.emit("auction:leave", auctionId);
+      socket.off("auction:state", handleAuctionState);
+      socket.off("auction:newBid", handleNewBid);
+      socket.off("auction:ended", handleAuctionEnded);
+      socket.off("auction:error", handleError);
       setHasJoined(false);
     };
-  }, [socket, auction, hasJoined]);
+  }, [socket, auction?.auction_id, hasJoined]);
 
   // Live timer countdown for active auctions
   useEffect(() => {
@@ -126,6 +187,17 @@ export default function AuctionDetail() {
         quantity: Number(auctionData.quantity),
         bid_count: Number(auctionData.bid_count),
       });
+      
+      // Set timing data
+      if (response.data.server_time) {
+        setServerTime(response.data.server_time);
+      } else {
+        setServerTime(new Date().toISOString());
+      }
+      
+      if (auctionData.end_time) {
+        setEndTime(new Date(auctionData.end_time));
+      }
     } catch (error) {
       console.error("Failed to load auction:", error);
     } finally {
@@ -141,6 +213,16 @@ export default function AuctionDetail() {
       console.error("Failed to load bids:", error);
     }
   };
+
+  useEffect(() => {
+    if (!auction || auction.status !== 'active') return;
+    
+    const refreshInterval = setInterval(() => {
+      loadBids();
+    }, 1000); // Refresh setiap 1 detik, ini cek aja kalo perlu lebih sering ganti aja misal 500
+    
+    return () => clearInterval(refreshInterval);
+  }, [auction?.status, id]);
 
   const placeBid = (e) => {
     e.preventDefault();
@@ -181,7 +263,39 @@ export default function AuctionDetail() {
       bidAmount: amount,
     });
 
+    // Reset timer immediately
+    const now = new Date();
+    const newEndTime = new Date(now.getTime() + 15000);
+    setCurrentTime(now);
+    setEndTime(newEndTime);
+
     setBidAmount("");
+  };
+
+  // Calculate remaining time for active auction
+  const calculateRemainingTime = () => {
+    if (!currentTime || !endTime) return null;
+    
+    const diff = endTime.getTime() - currentTime.getTime();
+    if (diff <= 0) return { expired: true, seconds: 0 };
+    
+    const totalSeconds = Math.floor(diff / 1000);
+    return { expired: false, seconds: totalSeconds };
+  };
+
+  // Format remaining time for display
+  const formatRemainingTime = (time) => {
+    if (!time) return "--";
+    if (time.expired) return "Berakhir";
+    
+    const seconds = time.seconds;
+    if (seconds < 60) {
+      return `${seconds}s`;
+    }
+    
+    const minutes = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${minutes}m ${secs}s`;
   };
 
   if (loading) {
@@ -194,6 +308,7 @@ export default function AuctionDetail() {
 
   const minBid = Number(auction.current_price) + Number(auction.min_increment);
   const canBid = user?.role === "BUYER" && auction.status === "active";
+  const activeRemainingTime = calculateRemainingTime();
 
   return (
     <div className="auction-detail-page">
@@ -216,26 +331,43 @@ export default function AuctionDetail() {
 
             <div className="auction-stats">
               <div className="stat">
-                <div className="stat">
-                  <span className="label">Status:</span>
-                  <span className={`value status-${auction.status}`}>{auction.status}</span>
-                </div>
-                {auction.status === "active" && remainingTime !== null && (
-                  <div className="stat timer-stat">
-                    <span className="label">Time Remaining:</span>
-                    <span className={`value timer ${remainingTime <= 5 ? "timer-warning" : ""}`}>{remainingTime}s</span>
-                  </div>
-                )}
-                {auction.status === "scheduled" && timeUntilStart !== null && (
-                  <div className="stat timer-stat">
-                    <span className="label">Starts In:</span>
-                    <span className={`value timer`}>
-                      {Math.floor(timeUntilStart / 3600)}h {Math.floor((timeUntilStart % 3600) / 60)}m{" "}
-                      {timeUntilStart % 60}s
-                    </span>
-                  </div>
-                )}
+                <span className="label">Status:</span>
+                <span className={`value status-${auction.status}`}>{auction.status}</span>
               </div>
+              
+              {auction.status === "active" && activeRemainingTime && (
+                <div className="stat timer-stat">
+                  <span className="label">Berakhir dalam:</span>
+                  <span className={`value timer ${activeRemainingTime.seconds <= 5 ? "timer-warning" : ""}`}>
+                    {formatRemainingTime(activeRemainingTime)}
+                  </span>
+                </div>
+              )}
+              
+              {auction.status === "active" && endTime && (
+                <div className="stat">
+                  <span className="label">Perkiraan waktu selesai:</span>
+                  <span className="value">{new Date(endTime).toLocaleTimeString('id-ID')}</span>
+                </div>
+              )}
+              
+              {auction.status === "scheduled" && timeUntilStart !== null && (
+                <div className="stat timer-stat">
+                  <span className="label">Mulai dalam:</span>
+                  <span className="value timer">
+                    {Math.floor(timeUntilStart / 3600)}h {Math.floor((timeUntilStart % 3600) / 60)}m{" "}
+                    {timeUntilStart % 60}s
+                  </span>
+                </div>
+              )}
+              
+              {auction.status === "ended" && endTime && (
+                <div className="stat">
+                  <span className="label">Berakhir pada:</span>
+                  <span className="value">{new Date(endTime).toLocaleString('id-ID')}</span>
+                </div>
+              )}
+              
               <div className="stat">
                 <span className="label">Quantity:</span>
                 <span className="value">{auction.quantity}</span>
@@ -244,16 +376,6 @@ export default function AuctionDetail() {
                 <span className="label">Total Bids:</span>
                 <span className="value">{auction.bid_count}</span>
               </div>
-              <div className="stat">
-                <span className="label">Status:</span>
-                <span className={`value status-${auction.status}`}>{auction.status}</span>
-              </div>
-              {auction.status === "active" && remainingTime !== null && (
-                <div className="stat timer-stat">
-                  <span className="label">Time Remaining:</span>
-                  <span className={`value timer ${remainingTime <= 5 ? "timer-warning" : ""}`}>{remainingTime}s</span>
-                </div>
-              )}
             </div>
 
             {canBid && (
