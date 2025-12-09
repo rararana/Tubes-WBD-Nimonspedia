@@ -42,33 +42,57 @@ export default function AuctionDetail() {
   }, [serverTime]);
 
   useEffect(() => {
-    if (!socket || !auction || hasJoined) return;
+    if (!socket || !auction?.auction_id || hasJoined) return;
 
-    // Join auction room only once
-    socket.emit("auction:join", auction.auction_id);
+    console.log('Joining auction room:', auction.auction_id);
+    const auctionId = auction.auction_id;
+    
+    // Join auction room
+    socket.emit("auction:join", auctionId);
     setHasJoined(true);
 
-    // Listen for auction state
-    socket.on("auction:state", (state) => {
-      setAuction({
+    // Listen for auction state updates
+    const handleAuctionState = (state) => {
+      console.log('Received auction:state:', state);
+      setAuction((prev) => ({
+        ...prev,
         ...state,
         starting_price: Number(state.starting_price),
         current_price: Number(state.current_price),
         min_increment: Number(state.min_increment),
         quantity: Number(state.quantity),
         bid_count: Number(state.bid_count),
-      });
+      }));
       if (state.remaining_seconds !== undefined) {
         setRemainingTime(state.remaining_seconds);
       }
-    });
+    };
 
     // Listen for new bids
-    socket.on("auction:newBid", (bid) => {
-      setBids((prev) => [bid, ...prev]);
+    const handleNewBid = (bid) => {
+      console.log('Received auction:newBid event:', bid);
+      
+      // Add new bid to history (format untuk konsistensi dengan API)
+      const newBid = {
+        bid_id: bid.bid_id || Date.now(),
+        bidder_name: bid.bidderName || bid.bidder_name || 'Anonymous',
+        bid_amount: Number(bid.bidAmount || bid.bid_amount || bid.currentPrice),
+        bid_time: bid.timestamp || bid.bid_time || new Date().toISOString(),
+        timestamp: bid.timestamp || new Date().toISOString()
+      };
+      
+      console.log('Adding bid to history:', newBid);
+      setBids((prev) => {
+        const updated = [newBid, ...prev];
+        console.log('Updated bids list:', updated);
+        return updated;
+      });
+      
+      // Update auction data
       setAuction((prev) => ({
         ...prev,
-        current_price: Number(bid.currentPrice),
+        current_price: Number(bid.currentPrice || bid.bid_amount),
+        bid_count: (prev.bid_count || 0) + 1
       }));
       
       // Reset end_time to 15 seconds from now on new bid
@@ -83,31 +107,37 @@ export default function AuctionDetail() {
       if (bid.newEndTime) {
         setEndTime(new Date(bid.newEndTime));
       }
-    });
+    };
 
     // Listen for auction end
-    socket.on("auction:ended", ({ winnerId, endTime: auctionEndTime }) => {
+    const handleAuctionEnded = ({ winnerId, endTime: auctionEndTime }) => {
       setAuction((prev) => ({ ...prev, status: "ended", winner_id: winnerId }));
       if (auctionEndTime) {
         setEndTime(new Date(auctionEndTime));
       }
-    });
+    };
 
     // Listen for errors
-    socket.on("auction:error", ({ message }) => {
+    const handleError = ({ message }) => {
       setError(message);
       setTimeout(() => setError(""), 5000);
-    });
+    };
+
+    socket.on("auction:state", handleAuctionState);
+    socket.on("auction:newBid", handleNewBid);
+    socket.on("auction:ended", handleAuctionEnded);
+    socket.on("auction:error", handleError);
 
     return () => {
-      socket.emit("auction:leave", auction.auction_id);
-      socket.off("auction:state");
-      socket.off("auction:newBid");
-      socket.off("auction:ended");
-      socket.off("auction:error");
+      console.log('Leaving auction room:', auctionId);
+      socket.emit("auction:leave", auctionId);
+      socket.off("auction:state", handleAuctionState);
+      socket.off("auction:newBid", handleNewBid);
+      socket.off("auction:ended", handleAuctionEnded);
+      socket.off("auction:error", handleError);
       setHasJoined(false);
     };
-  }, [socket, auction, hasJoined]);
+  }, [socket, auction?.auction_id, hasJoined]);
 
   // Live timer countdown for active auctions
   useEffect(() => {
@@ -183,6 +213,16 @@ export default function AuctionDetail() {
       console.error("Failed to load bids:", error);
     }
   };
+
+  useEffect(() => {
+    if (!auction || auction.status !== 'active') return;
+    
+    const refreshInterval = setInterval(() => {
+      loadBids();
+    }, 1000); // Refresh setiap 1 detik, ini cek aja kalo perlu lebih sering ganti aja misal 500
+    
+    return () => clearInterval(refreshInterval);
+  }, [auction?.status, id]);
 
   const placeBid = (e) => {
     e.preventDefault();
