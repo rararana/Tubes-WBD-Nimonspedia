@@ -1,5 +1,14 @@
 const jwt = require("jsonwebtoken");
 const axios = require("axios");
+const Redis = require("ioredis");
+const PHPUnserialize = require("php-unserialize");
+const cookie = require("cookie");
+
+// Setup Redis Connection
+const redis = new Redis({
+  host: process.env.REDIS_HOST || "redis",
+  port: 6379,
+});
 
 // Verify JWT token
 function verifyJWT(token) {
@@ -10,77 +19,78 @@ function verifyJWT(token) {
   }
 }
 
-// Verify session token from PHP
+// Verify session via HTTP (Fallback/Legacy)
 async function verifySessionToken(sessionId) {
   try {
-    // PENTING: Gunakan hostname 'php' di Docker network
     const phpUrl =
       process.env.PHP_SESSION_VALIDATION_URL ||
       "http://php/api/auth/session.php";
-
-    console.log("Calling PHP at:", phpUrl);
-
     const response = await axios.get(phpUrl, {
-      headers: {
-        Cookie: `PHPSESSID=${sessionId}`,
-      },
+      headers: { Cookie: `PHPSESSID=${sessionId}` },
     });
-
-    if (response.data && response.data.authenticated) {
-      return response.data.user;
-    }
-
-    console.warn("PHP says not authenticated");
-    return null;
+    return response.data && response.data.authenticated
+      ? response.data.user
+      : null;
   } catch (error) {
-    console.error("Session validation error:", error.message);
     return null;
   }
 }
 
-// Admin authentication middleware (JWT-based)
+// WebSocket Auth via Redis
+async function socketAuthMiddleware(socket, next) {
+  try {
+    const rawCookies = socket.handshake.headers.cookie;
+    if (!rawCookies) return next(new Error("Authentication error: No cookie"));
+
+    const parsedCookies = cookie.parse(rawCookies);
+    const sessionId = parsedCookies.PHPSESSID;
+    if (!sessionId)
+      return next(new Error("Authentication error: No session ID"));
+
+    const redisKey = `PHPREDIS_SESSION:${sessionId}`;
+    const rawData = await redis.get(redisKey);
+    if (!rawData)
+      return next(new Error("Authentication error: Session expired"));
+
+    const sessionData = PHPUnserialize.unserialize(rawData);
+    if (!sessionData.user_id)
+      return next(new Error("Authentication error: Not logged in"));
+    socket.user = {
+      user_id: sessionData.user_id,
+      name: sessionData.name,
+      role: sessionData.role,
+      email: sessionData.email,
+    };
+
+    next();
+  } catch (err) {
+    console.error("Redis Auth Error:", err.message);
+    next(new Error("Internal Server Error"));
+  }
+}
+
+// Admin Middleware (HTTP)
 function requireAdmin(req, res, next) {
   const authHeader = req.headers.authorization;
-
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
     return res.status(401).json({ error: "No token provided" });
   }
-
-  const token = authHeader.substring(7);
-  const decoded = verifyJWT(token);
-
+  const decoded = verifyJWT(authHeader.substring(7));
   if (!decoded || decoded.role !== "ADMIN") {
     return res.status(403).json({ error: "Admin access required" });
   }
-
   req.user = decoded;
   next();
 }
 
-// User authentication middleware (session-based untuk BUYER/SELLER)
+// User Middleware (HTTP)
 async function requireAuth(req, res, next) {
   try {
-    // Coba ambil session dari cookie ATAU header
     const sessionId = req.cookies?.PHPSESSID || req.headers["x-session-id"];
+    if (!sessionId) return res.status(401).json({ error: "No session" });
 
-    if (!sessionId) {
-      console.error("No session ID in cookies or headers");
-      return res.status(401).json({
-        error: "Not authenticated - no session",
-      });
-    }
-
-    console.log("🔍 Validating session with PHP...");
-    const rawUser = await verifySessionToken(sessionId); // <-- Variabel namanya rawUser
-
-    if (!rawUser) {
-      return res.status(401).json({ error: "Invalid session" });
-    }
-
-    // --- PERBAIKAN DISINI ---
-    // SEBELUMNYA ERROR KARENA MEMANGGIL 'user.name'
-    // SEKARANG SUDAH BENAR MEMANGGIL 'rawUser.name'
-    console.log("User authenticated:", rawUser.name, "(" + rawUser.role + ")");
+    const rawUser = await verifySessionToken(sessionId);
+    if (!rawUser) return res.status(401).json({ error: "Invalid session" });
 
     req.user = {
       user_id: rawUser.user_id || rawUser.id,
@@ -89,10 +99,7 @@ async function requireAuth(req, res, next) {
     };
     next();
   } catch (error) {
-    console.error("Auth middleware error:", error);
-    return res
-      .status(500)
-      .json({ error: "Authentication error", message: error.message });
+    return res.status(500).json({ error: "Auth error" });
   }
 }
 
@@ -101,4 +108,5 @@ module.exports = {
   verifySessionToken,
   requireAdmin,
   requireAuth,
+  socketAuthMiddleware,
 };

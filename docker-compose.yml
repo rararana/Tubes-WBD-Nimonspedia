@@ -131,6 +131,15 @@ services:
     networks:
       - nimon-network
 
+  redis:
+    image: redis:alpine
+    container_name: nimon-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    networks:
+      - nimon-network
+
 networks:
   nimon-network:
     driver: bridge
