@@ -1,17 +1,25 @@
-const { saveMessage, getChatHistory, markMessagesAsRead } = require("../services/chatService");
+const {
+  saveMessage,
+  getChatHistory,
+  markMessagesAsRead,
+} = require("../services/chatService");
 const { checkFeatureAccess } = require("../services/featureFlagService");
 const { sendPushNotification } = require("../services/pushService");
 
 function handleChatEvents(io, socket) {
+  if (socket.userId) {
+    socket.join(`user:${socket.userId}`);
+  }
+
   // Join chat room
   socket.on("chat:join", async (data) => {
     try {
       const { storeId, buyerId } = data;
 
       // Validate access
-      if (socket.userRole === "BUYER" && socket.userId !== parseInt(buyerId)) {
-        return socket.emit("chat:error", { message: "Unauthorized access" });
-      }
+      // if (socket.userRole === "BUYER" && socket.userId !== parseInt(buyerId)) {
+      //   return socket.emit("chat:error", { message: "Unauthorized access" });
+      // }
 
       const roomName = `chat:${storeId}:${buyerId}`;
       socket.join(roomName);
@@ -41,19 +49,12 @@ function handleChatEvents(io, socket) {
   socket.on("chat:sendMessage", async (data) => {
     try {
       const { storeId, buyerId, messageType, content, productId } = data;
-
-      // Check if chat feature is enabled
       const hasAccess = await checkFeatureAccess(socket.userId, "chat_enabled");
       if (!hasAccess) {
-        return socket.emit("chat:error", {
-          message: "Chat feature is disabled for your account",
-        });
+        return socket.emit("chat:error", { message: "Chat disabled" });
       }
 
-      // Validate sender access
-      const roomName = `chat:${storeId}:${buyerId}`;
-
-      // Save message to database
+      // Save Message
       const message = await saveMessage({
         storeId,
         buyerId,
@@ -63,28 +64,35 @@ function handleChatEvents(io, socket) {
         productId,
       });
 
-      // Broadcast message to all users in chat room
+      const roomName = `chat:${storeId}:${buyerId}`;
       io.to(roomName).emit("chat:newMessage", message);
 
-      // Determine recipient
-      const recipientId = socket.userId === parseInt(buyerId) ? await getStoreOwnerId(storeId) : parseInt(buyerId);
+      const isSenderBuyer = String(socket.userId) === String(buyerId);
+      let recipientId;
 
-      // Send push notification to recipient
-      await sendPushNotification(recipientId, {
-        title: `New message from ${socket.userName}`,
-        body: messageType === "text" ? content : "Sent an image",
-        data: { type: "chat", storeId, buyerId },
-      });
+      if (isSenderBuyer) {
+        recipientId = await getStoreOwnerId(storeId);
+      } else {
+        recipientId = buyerId;
+      }
 
-      console.log(`Message sent in chat ${roomName} by user ${socket.userId}`);
+      // Send notif
+      if (recipientId) {
+        io.to(`user:${recipientId}`).emit("chat:newMessage", message);
+        await sendPushNotification(recipientId, {
+          title: `Pesan baru dari ${socket.userName || "Seseorang"}`,
+          body: messageType === "text" ? content : "Mengirim gambar",
+          data: { type: "chat", storeId, buyerId },
+        });
+      }
     } catch (error) {
-      console.error("Chat send message error:", error);
+      console.error("Chat error:", error);
       socket.emit("chat:error", { message: error.message });
     }
   });
 
-  // Typing indicator
-  socket.on("chat:typing", (data) => {
+  // Typing indicator -> TODO: still not working
+  socket.on("chat:userTyping", (data) => {
     const { storeId, buyerId, isTyping } = data;
     const roomName = `chat:${storeId}:${buyerId}`;
 
@@ -99,7 +107,10 @@ function handleChatEvents(io, socket) {
 // Helper function to get store owner ID
 async function getStoreOwnerId(storeId) {
   const { pool } = require("../config/database");
-  const result = await pool.query("SELECT user_id FROM stores WHERE store_id = $1", [storeId]);
+  const result = await pool.query(
+    "SELECT user_id FROM stores WHERE store_id = $1",
+    [storeId]
+  );
   return result.rows[0]?.user_id;
 }
 

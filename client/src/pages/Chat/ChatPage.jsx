@@ -36,7 +36,6 @@ export default function ChatPage() {
   const messagesEndRef = useRef(null);
   const typingTimeoutRef = useRef(null);
 
-  // Chat States
   const [rooms, setRooms] = useState([]);
   const [filteredRooms, setFilteredRooms] = useState([]);
   const [selectedRoom, setSelectedRoom] = useState(null);
@@ -44,13 +43,11 @@ export default function ChatPage() {
   const [newMessage, setNewMessage] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Modal & Store Search States
   const [storeList, setStoreList] = useState([]);
   const [filteredStoreList, setFilteredStoreList] = useState([]);
   const [storeSearchQuery, setStoreSearchQuery] = useState("");
   const [showModal, setShowModal] = useState(false);
 
-  // Loading States
   const [roomsLoading, setRoomsLoading] = useState(true);
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [storesLoading, setStoresLoading] = useState(false);
@@ -70,7 +67,6 @@ export default function ChatPage() {
     }
   }, [isAuthenticated, user]);
 
-  // Debounce Search Sidebar (Rooms)
   useEffect(() => {
     const delayDebounceFn = setTimeout(() => {
       if (!searchQuery.trim()) {
@@ -88,7 +84,6 @@ export default function ChatPage() {
     return () => clearTimeout(delayDebounceFn);
   }, [searchQuery, rooms, user]);
 
-  // Debounce Search Modal (Stores)
   useEffect(() => {
     const delayDebounceFn = setTimeout(() => {
       if (!storeSearchQuery.trim()) {
@@ -112,55 +107,121 @@ export default function ChatPage() {
     scrollToBottom();
   }, [messages, isTyping]);
 
+  // SOCKET HANDLERS
   useEffect(() => {
-    if (!socket || !selectedRoom) return;
+    if (!socket || !user) return;
 
-    socket.emit("chat:join", {
-      storeId: selectedRoom.store_id,
-      buyerId: selectedRoom.buyer_id,
-    });
+    const handleNewMessage = (message) => {
+      const isCurrentChat =
+        selectedRoom &&
+        String(selectedRoom.store_id) === String(message.store_id) &&
+        String(selectedRoom.buyer_id) === String(message.buyer_id);
+
+      // If chat is opened
+      if (isCurrentChat) {
+        setMessages((prev) => {
+          const exists = prev.some((m) => m.message_id === message.message_id);
+          if (exists) return prev;
+          return [...prev, message];
+        });
+      }
+
+      setRooms((prevRooms) => {
+        const roomIndex = prevRooms.findIndex(
+          (r) =>
+            String(r.store_id) === String(message.store_id) &&
+            String(r.buyer_id) === String(message.buyer_id)
+        );
+
+        if (roomIndex === -1) {
+          // Refresh chatroom to show new chat
+          loadChatRooms();
+          return prevRooms;
+        }
+
+        // Update old chatroom
+        const targetRoom = { ...prevRooms[roomIndex] };
+        targetRoom.last_message = message.content;
+        targetRoom.last_messaged_at = new Date().toISOString();
+
+        // Badge handling
+        if (!isCurrentChat) {
+          targetRoom.unread_count = (Number(targetRoom.unread_count) || 0) + 1;
+        } else {
+          targetRoom.unread_count = 0;
+        }
+
+        // Reorder
+        const otherRooms = prevRooms.filter((_, idx) => idx !== roomIndex);
+        return [targetRoom, ...otherRooms];
+      });
+    };
+
+    // TODO: TYPING
+    const handleTyping = (data) => {
+      if (
+        selectedRoom &&
+        String(selectedRoom.store_id) === String(data.storeId) &&
+        String(selectedRoom.buyer_id) === String(data.buyerId) &&
+        String(data.userId) !== String(user.user_id)
+      ) {
+        setTypingUser(data.name);
+        setIsTyping(true);
+      }
+    };
+
+    const handleStopTyping = () => {
+      setIsTyping(false);
+      setTypingUser(null);
+    };
+
+    // Join selected room
+    if (selectedRoom) {
+      socket.emit("chat:join", {
+        storeId: selectedRoom.store_id,
+        buyerId: selectedRoom.buyer_id,
+      });
+    }
 
     socket.on("chat:history", (history) => {
       setMessages(history);
       setMessagesLoading(false);
-      scrollToBottom();
+      setTimeout(scrollToBottom, 100);
     });
 
-    socket.on("chat:newMessage", (message) => {
-      setMessages((prev) => [...prev, message]);
-      loadChatRooms();
-    });
-
-    socket.on("chat:typing", (data) => {
-      if (data.userId !== user.user_id) {
-        setTypingUser(data.name);
-        setIsTyping(true);
-      }
-    });
-
-    socket.on("chat:stopTyping", () => {
-      setIsTyping(false);
-      setTypingUser(null);
-    });
+    socket.on("chat:newMessage", handleNewMessage);
+    socket.on("chat:userTyping", handleTyping);
+    socket.on("chat:stopTyping", handleStopTyping);
 
     return () => {
-      socket.emit("chat:leave", {
-        storeId: selectedRoom.store_id,
-        buyerId: selectedRoom.buyer_id,
-      });
+      // Leave room
+      if (selectedRoom) {
+        socket.emit("chat:leave", {
+          storeId: selectedRoom.store_id,
+          buyerId: selectedRoom.buyer_id,
+        });
+      }
+
       socket.off("chat:history");
-      socket.off("chat:newMessage");
-      socket.off("chat:typing");
-      socket.off("chat:stopTyping");
+      socket.off("chat:newMessage", handleNewMessage);
+      socket.off("chat:userTyping", handleTyping);
+      socket.off("chat:stopTyping", handleStopTyping);
     };
   }, [socket, selectedRoom, user]);
+
+  // Sync rooms state
+  useEffect(() => {
+    if (!searchQuery) {
+      setFilteredRooms(rooms);
+    }
+  }, [rooms, searchQuery]);
 
   const loadChatRooms = async () => {
     try {
       const response = await nodeApi.get("/chat/rooms");
       const sortedRooms = response.data.rooms.sort((a, b) => {
         return (
-          new Date(b.last_message_at || 0) - new Date(a.last_message_at || 0)
+          new Date(b.last_messaged_at || 0) - new Date(a.last_messaged_at || 0)
         );
       });
       setRooms(sortedRooms);
@@ -178,6 +239,15 @@ export default function ChatPage() {
       selectedRoom?.buyer_id === room.buyer_id
     )
       return;
+
+    const updatedRooms = rooms.map((r) => {
+      if (r.store_id === room.store_id && r.buyer_id === room.buyer_id) {
+        return { ...r, unread_count: 0 };
+      }
+      return r;
+    });
+    setRooms(updatedRooms);
+
     setSelectedRoom(room);
     setMessagesLoading(true);
     setMessages([]);
@@ -200,7 +270,9 @@ export default function ChatPage() {
   };
 
   const handleSelectStoreFromModal = (targetStore) => {
-    const existingRoom = rooms.find((r) => r.store_id === targetStore.store_id);
+    const existingRoom = rooms.find(
+      (r) => String(r.store_id) === String(targetStore.store_id)
+    );
 
     if (existingRoom) {
       handleRoomSelect(existingRoom);
@@ -213,9 +285,12 @@ export default function ChatPage() {
         buyer_name: user.name,
         unread_count: 0,
         last_message: null,
+        last_messaged_at: new Date().toISOString(),
       };
       setSelectedRoom(tempRoom);
       setMessages([]);
+      setMessagesLoading(false);
+      setRooms((prev) => [tempRoom, ...prev]);
     }
     setShowModal(false);
   };
@@ -223,10 +298,9 @@ export default function ChatPage() {
   const handleTyping = (e) => {
     setNewMessage(e.target.value);
     if (!socket || !selectedRoom) return;
-
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
 
-    socket.emit("chat:typing", {
+    socket.emit("chat:userTyping", {
       storeId: selectedRoom.store_id,
       buyerId: selectedRoom.buyer_id,
       name: user.name,
@@ -245,11 +319,13 @@ export default function ChatPage() {
     e.preventDefault();
     if (!newMessage.trim() || !socket || !selectedRoom) return;
 
+    const msgContent = newMessage.trim();
+
     socket.emit("chat:sendMessage", {
       storeId: selectedRoom.store_id,
       buyerId: selectedRoom.buyer_id,
       messageType: "text",
-      content: newMessage.trim(),
+      content: msgContent,
     });
 
     socket.emit("chat:stopTyping", {
@@ -265,7 +341,6 @@ export default function ChatPage() {
   return (
     <div className="chat-page">
       <Navbar />
-
       <div className="chat-layout">
         {/* SIDEBAR */}
         <div className="chat-sidebar">
@@ -288,7 +363,8 @@ export default function ChatPage() {
                       d="M12 4v16m8-8H4"
                     />
                   </svg>
-                  Chat Baru
+                  Chat Baru{" "}
+                  {/* TODO: BIKIN INI BUAT SELLER, CEK SPEK LAGI APAKAH SELLER BUTUH INI */}
                 </button>
               )}
             </div>
@@ -344,6 +420,8 @@ export default function ChatPage() {
                   selectedRoom?.buyer_id === room.buyer_id;
                 const displayName =
                   user.role === "BUYER" ? room.store_name : room.buyer_name;
+                const displayAvatar =
+                  user.role === "BUYER" ? room.store_logo : room.buyer_avatar;
 
                 return (
                   <div
@@ -352,32 +430,28 @@ export default function ChatPage() {
                     onClick={() => handleRoomSelect(room)}
                   >
                     <div className="room-avatar">
-                      {room.store_logo || room.buyer_avatar ? (
-                        <img
-                          src={room.store_logo || room.buyer_avatar}
-                          alt="Avatar"
-                        />
+                      {displayAvatar ? (
+                        <img src={displayAvatar} alt="Avatar" />
                       ) : (
                         <span className="avatar-placeholder">
                           {displayName.charAt(0)}
                         </span>
                       )}
                     </div>
-
                     <div className="room-info">
                       <div className="room-header-row">
                         <span className="room-name">{displayName}</span>
-                        {room.last_message_at && (
+                        {room.last_messaged_at && (
                           <span className="room-time">
-                            {formatRelativeTime(room.last_message_at)}
+                            {formatRelativeTime(room.last_messaged_at)}
                           </span>
                         )}
                       </div>
                       <div className="room-preview-row">
                         <span className="last-message">
                           {room.last_message
-                            ? room.last_message.length > 25
-                              ? room.last_message.substring(0, 25) + "..."
+                            ? room.last_message.length > 50
+                              ? room.last_message.substring(0, 50) + "..."
                               : room.last_message
                             : "Mulai percakapan..."}
                         </span>
@@ -415,27 +489,11 @@ export default function ChatPage() {
               </div>
               <h3>Halo, {user.name}</h3>
               <p>Pilih percakapan dari daftar atau mulai chat baru</p>
-
               {user.role === "BUYER" && (
                 <button
                   className="btn btn-primary btn-start-chat"
                   onClick={handleOpenNewChat}
                 >
-                  <svg
-                    width="20"
-                    height="20"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    style={{ marginRight: "8px" }}
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-                    />
-                  </svg>
                   Mulai Chat Baru
                 </button>
               )}
@@ -446,10 +504,16 @@ export default function ChatPage() {
               <div className="chat-header">
                 <div className="header-info">
                   <div className="header-avatar">
-                    {selectedRoom.store_logo || selectedRoom.buyer_avatar ? (
+                    {(
+                      user.role === "BUYER"
+                        ? selectedRoom.store_logo
+                        : selectedRoom.buyer_avatar
+                    ) ? (
                       <img
                         src={
-                          selectedRoom.store_logo || selectedRoom.buyer_avatar
+                          user.role === "BUYER"
+                            ? selectedRoom.store_logo
+                            : selectedRoom.buyer_avatar
                         }
                         alt="Avatar"
                       />
@@ -468,13 +532,6 @@ export default function ChatPage() {
                         ? selectedRoom.store_name
                         : selectedRoom.buyer_name}
                     </h3>
-                    <span
-                      className={`status-indicator ${
-                        connected ? "online" : "offline"
-                      }`}
-                    >
-                      {connected ? "Online" : "Reconnecting..."}
-                    </span>
                   </div>
                 </div>
               </div>
@@ -499,7 +556,8 @@ export default function ChatPage() {
                     )}
 
                     {messages.map((msg, index) => {
-                      const isOwn = msg.sender_id === user.user_id;
+                      const isOwn =
+                        String(msg.sender_id) === String(user.user_id);
                       return (
                         <div
                           key={msg.message_id || index}
@@ -568,7 +626,7 @@ export default function ChatPage() {
         </div>
       </div>
 
-      {/* NEW CHAT MODAL */}
+      {/* MODAL */}
       {showModal && (
         <div className="modal active" onClick={() => setShowModal(false)}>
           <div
@@ -581,7 +639,6 @@ export default function ChatPage() {
                 &times;
               </button>
             </div>
-
             <div className="modal-search">
               <input
                 type="text"
@@ -590,7 +647,6 @@ export default function ChatPage() {
                 onChange={(e) => setStoreSearchQuery(e.target.value)}
               />
             </div>
-
             <div className="modal-body-scroll">
               {storesLoading ? (
                 <div className="loader-center">
@@ -619,11 +675,7 @@ export default function ChatPage() {
                     </div>
                     <div className="store-info">
                       <h4>{store.store_name}</h4>
-                      <p>
-                        {store.store_description
-                          ? store.store_description.substring(0, 40) + "..."
-                          : "Tidak ada deskripsi"}
-                      </p>
+                      <p>{store.store_description || "Tidak ada deskripsi"}</p>
                     </div>
                   </div>
                 ))
