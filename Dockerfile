@@ -1,5 +1,11 @@
 FROM php:8.3-apache
 
+RUN pecl install redis && docker-php-ext-enable redis
+
+RUN echo "session.save_handler = redis" >> /usr/local/etc/php/conf.d/docker-php-ext-redis.ini \
+    && echo "session.save_path = tcp://redis:6379" >> /usr/local/etc/php/conf.d/docker-php-ext-redis.ini \
+    && echo "session.serialize_handler = php_serialize" >> /usr/local/etc/php/conf.d/docker-php-ext-redis.ini
+
 ENV TZ=Asia/Jakarta
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
