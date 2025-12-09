@@ -1,26 +1,23 @@
 <?php
-// Include CORS headers
 require_once __DIR__ . '/../cors.php';
-
-// Start session
 session_start();
 
-// Set headers for JSON response
 header('Content-Type: application/json');
 
-// Include required files
-require_once __DIR__ . '/../../config/config.php';
-require_once __DIR__ . '/../../middleware/AuthMiddleware.php';
-
 try {
-    if (AuthMiddleware::isAuthenticated()) {
-        $user = AuthMiddleware::getCurrentUser();
-        
+    if (isset($_SESSION['user_id'])) {
         http_response_code(200);
         echo json_encode([
             'success' => true,
             'authenticated' => true,
-            'user' => $user
+            'user' => [
+                'user_id' => $_SESSION['user_id'],
+                'name' => $_SESSION['name'],
+                'email' => $_SESSION['email'],
+                'role' => $_SESSION['role'],
+                'balance' => $_SESSION['balance'] ?? 0,
+                'address' => $_SESSION['address'] ?? ''
+            ]
         ]);
     } else {
         http_response_code(200);
@@ -29,7 +26,6 @@ try {
             'authenticated' => false
         ]);
     }
-    
 } catch (Exception $e) {
     http_response_code(500);
     echo json_encode([
