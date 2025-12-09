@@ -1,40 +1,117 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useSocket } from "../../context/SocketContext";
 import { useAuth } from "../../context/AuthContext";
 import { nodeApi, phpApi } from "../../services/api";
 import Navbar from "../../components/common/Navbar";
 import "./ChatPage.css";
 
+const formatRelativeTime = (dateString) => {
+  if (!dateString) return "";
+  const date = new Date(dateString);
+  const now = new Date();
+  const diffInSeconds = Math.floor((now - date) / 1000);
+
+  if (diffInSeconds < 60) return "Baru saja";
+  if (diffInSeconds < 3600)
+    return `${Math.floor(diffInSeconds / 60)} menit lalu`;
+  if (diffInSeconds < 86400) {
+    const hours = Math.floor(diffInSeconds / 3600);
+    return `${hours} jam lalu`;
+  }
+  if (diffInSeconds < 172800) return "Kemarin";
+  return date.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+};
+
+const formatMessageTime = (dateString) => {
+  return new Date(dateString).toLocaleTimeString("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
 export default function ChatPage() {
   const { socket, connected } = useSocket();
   const { user, loading, isAuthenticated } = useAuth();
 
-  // Data Chat
+  const messagesEndRef = useRef(null);
+  const typingTimeoutRef = useRef(null);
+
+  // Chat States
   const [rooms, setRooms] = useState([]);
+  const [filteredRooms, setFilteredRooms] = useState([]);
   const [selectedRoom, setSelectedRoom] = useState(null);
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState("");
-  const [roomsLoading, setRoomsLoading] = useState(true);
-  const [showModal, setShowModal] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Modal & Store Search States
   const [storeList, setStoreList] = useState([]);
+  const [filteredStoreList, setFilteredStoreList] = useState([]);
+  const [storeSearchQuery, setStoreSearchQuery] = useState("");
+  const [showModal, setShowModal] = useState(false);
+
+  // Loading States
+  const [roomsLoading, setRoomsLoading] = useState(true);
+  const [messagesLoading, setMessagesLoading] = useState(false);
   const [storesLoading, setStoresLoading] = useState(false);
 
-  // Redirect if not authenticated
+  const [isTyping, setIsTyping] = useState(false);
+  const [typingUser, setTypingUser] = useState(null);
+
   useEffect(() => {
     if (!loading && !isAuthenticated) {
-      console.log("Not authenticated, redirecting to login...");
       window.location.href = "/login.php";
     }
   }, [loading, isAuthenticated]);
 
-  // Load chat rooms when authenticated
   useEffect(() => {
     if (isAuthenticated && user) {
       loadChatRooms();
     }
   }, [isAuthenticated, user]);
 
-  // Socket listeners
+  // Debounce Search Sidebar (Rooms)
+  useEffect(() => {
+    const delayDebounceFn = setTimeout(() => {
+      if (!searchQuery.trim()) {
+        setFilteredRooms(rooms);
+      } else {
+        const lowerQuery = searchQuery.toLowerCase();
+        const filtered = rooms.filter((room) => {
+          const name =
+            user.role === "BUYER" ? room.store_name : room.buyer_name;
+          return name.toLowerCase().includes(lowerQuery);
+        });
+        setFilteredRooms(filtered);
+      }
+    }, 300);
+    return () => clearTimeout(delayDebounceFn);
+  }, [searchQuery, rooms, user]);
+
+  // Debounce Search Modal (Stores)
+  useEffect(() => {
+    const delayDebounceFn = setTimeout(() => {
+      if (!storeSearchQuery.trim()) {
+        setFilteredStoreList(storeList);
+      } else {
+        const lowerQuery = storeSearchQuery.toLowerCase();
+        const filtered = storeList.filter((store) =>
+          store.store_name.toLowerCase().includes(lowerQuery)
+        );
+        setFilteredStoreList(filtered);
+      }
+    }, 300);
+    return () => clearTimeout(delayDebounceFn);
+  }, [storeSearchQuery, storeList]);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, isTyping]);
+
   useEffect(() => {
     if (!socket || !selectedRoom) return;
 
@@ -43,10 +120,28 @@ export default function ChatPage() {
       buyerId: selectedRoom.buyer_id,
     });
 
-    socket.on("chat:history", (history) => setMessages(history));
-    socket.on("chat:newMessage", (message) =>
-      setMessages((prev) => [...prev, message])
-    );
+    socket.on("chat:history", (history) => {
+      setMessages(history);
+      setMessagesLoading(false);
+      scrollToBottom();
+    });
+
+    socket.on("chat:newMessage", (message) => {
+      setMessages((prev) => [...prev, message]);
+      loadChatRooms();
+    });
+
+    socket.on("chat:typing", (data) => {
+      if (data.userId !== user.user_id) {
+        setTypingUser(data.name);
+        setIsTyping(true);
+      }
+    });
+
+    socket.on("chat:stopTyping", () => {
+      setIsTyping(false);
+      setTypingUser(null);
+    });
 
     return () => {
       socket.emit("chat:leave", {
@@ -55,40 +150,50 @@ export default function ChatPage() {
       });
       socket.off("chat:history");
       socket.off("chat:newMessage");
+      socket.off("chat:typing");
+      socket.off("chat:stopTyping");
     };
-  }, [socket, selectedRoom]);
+  }, [socket, selectedRoom, user]);
 
   const loadChatRooms = async () => {
     try {
-      setRoomsLoading(true);
       const response = await nodeApi.get("/chat/rooms");
-      setRooms(response.data.rooms);
+      const sortedRooms = response.data.rooms.sort((a, b) => {
+        return (
+          new Date(b.last_message_at || 0) - new Date(a.last_message_at || 0)
+        );
+      });
+      setRooms(sortedRooms);
+      setFilteredRooms(sortedRooms);
     } catch (error) {
       console.error("Failed load rooms:", error);
-      // If error is 401, session might be invalid
-      if (error.response?.status === 401) {
-        window.location.href = "/login.php";
-      }
     } finally {
       setRoomsLoading(false);
     }
   };
 
+  const handleRoomSelect = (room) => {
+    if (
+      selectedRoom?.store_id === room.store_id &&
+      selectedRoom?.buyer_id === room.buyer_id
+    )
+      return;
+    setSelectedRoom(room);
+    setMessagesLoading(true);
+    setMessages([]);
+    setIsTyping(false);
+  };
+
   const handleOpenNewChat = async () => {
     setShowModal(true);
     setStoresLoading(true);
+    setStoreSearchQuery("");
     try {
       const response = await phpApi.get("/stores/list");
-      console.log("Stores loaded:", response.data.data);
       setStoreList(response.data.data);
+      setFilteredStoreList(response.data.data);
     } catch (error) {
       console.error("Failed load stores:", error);
-      if (error.response?.status === 401) {
-        alert("Session expired. Please login again.");
-        window.location.href = "/login.php";
-      } else {
-        alert("Failed to load stores. Please try again.");
-      }
     } finally {
       setStoresLoading(false);
     }
@@ -98,21 +203,42 @@ export default function ChatPage() {
     const existingRoom = rooms.find((r) => r.store_id === targetStore.store_id);
 
     if (existingRoom) {
-      setSelectedRoom(existingRoom);
+      handleRoomSelect(existingRoom);
     } else {
-      // Create temp room (Optimistic UI)
       const tempRoom = {
         store_id: targetStore.store_id,
         store_name: targetStore.store_name,
+        store_logo: targetStore.store_logo_path,
         buyer_id: user.user_id,
         buyer_name: user.name,
         unread_count: 0,
+        last_message: null,
       };
       setSelectedRoom(tempRoom);
       setMessages([]);
     }
-
     setShowModal(false);
+  };
+
+  const handleTyping = (e) => {
+    setNewMessage(e.target.value);
+    if (!socket || !selectedRoom) return;
+
+    if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+
+    socket.emit("chat:typing", {
+      storeId: selectedRoom.store_id,
+      buyerId: selectedRoom.buyer_id,
+      name: user.name,
+      userId: user.user_id,
+    });
+
+    typingTimeoutRef.current = setTimeout(() => {
+      socket.emit("chat:stopTyping", {
+        storeId: selectedRoom.store_id,
+        buyerId: selectedRoom.buyer_id,
+      });
+    }, 3000);
   };
 
   const sendMessage = (e) => {
@@ -126,256 +252,378 @@ export default function ChatPage() {
       content: newMessage.trim(),
     });
 
-    // Refresh rooms list if this is a new chat
-    const isNewRoom = !rooms.find((r) => r.store_id === selectedRoom.store_id);
-    if (isNewRoom) {
-      setTimeout(() => loadChatRooms(), 1000);
-    }
+    socket.emit("chat:stopTyping", {
+      storeId: selectedRoom.store_id,
+      buyerId: selectedRoom.buyer_id,
+    });
 
     setNewMessage("");
   };
 
-  // Show loading while checking authentication
-  if (loading) {
-    return (
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          height: "100vh",
-          fontSize: "18px",
-        }}
-      >
-        Checking authentication...
-      </div>
-    );
-  }
-
-  // Don't render if not authenticated (will redirect)
-  if (!isAuthenticated || !user) {
-    return null;
-  }
-
-  if (roomsLoading) {
-    return (
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          height: "100vh",
-          fontSize: "18px",
-        }}
-      >
-        Loading chats...
-      </div>
-    );
-  }
+  if (loading || !isAuthenticated || !user) return null;
 
   return (
     <div className="chat-page">
       <Navbar />
 
-      <div className="chat-container">
+      <div className="chat-layout">
         {/* SIDEBAR */}
-        <div className="chat-rooms">
-          <div className="rooms-header">
-            <h2>Chats</h2>
-            {/* Show + button only for Buyer */}
-            {user.role === "BUYER" && (
-              <button
-                className="btn-new-chat"
-                onClick={handleOpenNewChat}
-                title="Mulai Chat Baru"
-              >
-                +
-              </button>
-            )}
-          </div>
-
-          {rooms.length === 0 ? (
-            <div className="empty-state-sidebar">
-              <p>Belum ada chat</p>
+        <div className="chat-sidebar">
+          <div className="sidebar-header">
+            <div className="sidebar-header-top">
+              <h2>Chat</h2>
               {user.role === "BUYER" && (
-                <button className="btn-link" onClick={handleOpenNewChat}>
-                  Cari Toko
+                <button className="btn-new-chat" onClick={handleOpenNewChat}>
+                  <svg
+                    width="18"
+                    height="18"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M12 4v16m8-8H4"
+                    />
+                  </svg>
+                  Chat Baru
                 </button>
               )}
             </div>
-          ) : (
-            <div className="rooms-list">
-              {rooms.map((room) => (
-                <div
-                  key={`${room.store_id}-${room.buyer_id}`}
-                  className={`chat-room-item ${
-                    selectedRoom?.store_id === room.store_id ? "active" : ""
-                  }`}
-                  onClick={() => setSelectedRoom(room)}
+            <div className="search-box">
+              <input
+                type="text"
+                placeholder="Cari chat..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              <span className="search-icon">
+                <svg
+                  width="16"
+                  height="16"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
                 >
-                  <div className="room-name">
-                    {user.role === "BUYER" ? room.store_name : room.buyer_name}
-                  </div>
-                  {room.unread_count > 0 && (
-                    <span className="unread-badge">{room.unread_count}</span>
-                  )}
-                </div>
-              ))}
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+              </span>
             </div>
-          )}
+          </div>
+
+          <div className="rooms-list-container">
+            {roomsLoading ? (
+              [1, 2, 3].map((i) => (
+                <div key={i} className="room-skeleton">
+                  <div className="sk-avatar"></div>
+                  <div className="sk-info">
+                    <div className="sk-line w-60"></div>
+                    <div className="sk-line w-40"></div>
+                  </div>
+                </div>
+              ))
+            ) : filteredRooms.length === 0 ? (
+              <div className="empty-state-sidebar">
+                <p>
+                  {searchQuery.trim()
+                    ? "Percakapan tidak ditemukan"
+                    : "Belum ada percakapan"}
+                </p>
+              </div>
+            ) : (
+              filteredRooms.map((room) => {
+                const isActive =
+                  selectedRoom?.store_id === room.store_id &&
+                  selectedRoom?.buyer_id === room.buyer_id;
+                const displayName =
+                  user.role === "BUYER" ? room.store_name : room.buyer_name;
+
+                return (
+                  <div
+                    key={`${room.store_id}-${room.buyer_id}`}
+                    className={`room-card ${isActive ? "active" : ""}`}
+                    onClick={() => handleRoomSelect(room)}
+                  >
+                    <div className="room-avatar">
+                      {room.store_logo || room.buyer_avatar ? (
+                        <img
+                          src={room.store_logo || room.buyer_avatar}
+                          alt="Avatar"
+                        />
+                      ) : (
+                        <span className="avatar-placeholder">
+                          {displayName.charAt(0)}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="room-info">
+                      <div className="room-header-row">
+                        <span className="room-name">{displayName}</span>
+                        {room.last_message_at && (
+                          <span className="room-time">
+                            {formatRelativeTime(room.last_message_at)}
+                          </span>
+                        )}
+                      </div>
+                      <div className="room-preview-row">
+                        <span className="last-message">
+                          {room.last_message
+                            ? room.last_message.length > 25
+                              ? room.last_message.substring(0, 25) + "..."
+                              : room.last_message
+                            : "Mulai percakapan..."}
+                        </span>
+                        {room.unread_count > 0 && (
+                          <span className="unread-badge">
+                            {room.unread_count}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
         </div>
 
         {/* MAIN PANEL */}
-        <div className="chat-messages">
+        <div className="chat-main">
           {!selectedRoom ? (
             <div className="no-chat-selected">
-              <p>Pilih chat atau mulai percakapan baru</p>
+              <div className="empty-illustration">
+                <svg
+                  width="100"
+                  height="100"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                </svg>
+              </div>
+              <h3>Halo, {user.name}</h3>
+              <p>Pilih percakapan dari daftar atau mulai chat baru</p>
+
               {user.role === "BUYER" && (
-                <button className="btn-primary" onClick={handleOpenNewChat}>
+                <button
+                  className="btn btn-primary btn-start-chat"
+                  onClick={handleOpenNewChat}
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    style={{ marginRight: "8px" }}
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+                    />
+                  </svg>
                   Mulai Chat Baru
                 </button>
               )}
             </div>
           ) : (
             <>
+              {/* Chat Header */}
               <div className="chat-header">
-                <h3>
-                  {user.role === "BUYER"
-                    ? selectedRoom.store_name
-                    : selectedRoom.buyer_name}
-                </h3>
-                <span
-                  className={`connection-status ${
-                    connected ? "connected" : "disconnected"
-                  }`}
-                >
-                  {connected ? "● Connected" : "○ Disconnected"}
-                </span>
-              </div>
-
-              <div className="messages-container">
-                {messages.length === 0 && (
-                  <div className="empty-messages-placeholder">
-                    <p>
-                      Mulai percakapan dengan{" "}
+                <div className="header-info">
+                  <div className="header-avatar">
+                    {selectedRoom.store_logo || selectedRoom.buyer_avatar ? (
+                      <img
+                        src={
+                          selectedRoom.store_logo || selectedRoom.buyer_avatar
+                        }
+                        alt="Avatar"
+                      />
+                    ) : (
+                      <span>
+                        {(user.role === "BUYER"
+                          ? selectedRoom.store_name
+                          : selectedRoom.buyer_name
+                        ).charAt(0)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="header-text">
+                    <h3>
                       {user.role === "BUYER"
                         ? selectedRoom.store_name
                         : selectedRoom.buyer_name}
-                    </p>
+                    </h3>
+                    <span
+                      className={`status-indicator ${
+                        connected ? "online" : "offline"
+                      }`}
+                    >
+                      {connected ? "Online" : "Reconnecting..."}
+                    </span>
                   </div>
-                )}
-                {messages.map((msg) => (
-                  <div
-                    key={msg.message_id || Math.random()}
-                    className={`message ${
-                      msg.sender_id === user.user_id ? "sent" : "received"
-                    }`}
-                  >
-                    <div className="message-content">
-                      <p>{msg.content}</p>
-                    </div>
-                    <div className="message-time">
-                      {msg.created_at
-                        ? new Date(msg.created_at).toLocaleTimeString()
-                        : "Just now"}
-                    </div>
-                  </div>
-                ))}
+                </div>
               </div>
 
-              <form className="message-input" onSubmit={sendMessage}>
-                <input
-                  type="text"
-                  value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
-                  placeholder="Ketik pesan..."
-                  disabled={!connected}
-                />
-                <button
-                  type="submit"
-                  disabled={!connected || !newMessage.trim()}
-                >
-                  Kirim
-                </button>
-              </form>
+              {/* Messages Area */}
+              <div className="messages-area">
+                {messagesLoading ? (
+                  <div className="loading-spinner-container">
+                    <div className="loading-spinner"></div>
+                  </div>
+                ) : (
+                  <>
+                    {messages.length === 0 && (
+                      <div className="start-conversation-notice">
+                        <p>
+                          Mulai percakapan dengan{" "}
+                          {user.role === "BUYER"
+                            ? selectedRoom.store_name
+                            : selectedRoom.buyer_name}
+                        </p>
+                      </div>
+                    )}
+
+                    {messages.map((msg, index) => {
+                      const isOwn = msg.sender_id === user.user_id;
+                      return (
+                        <div
+                          key={msg.message_id || index}
+                          className={`message-row ${isOwn ? "own" : "other"}`}
+                        >
+                          <div className="message-bubble">
+                            <p>{msg.content}</p>
+                            <div className="message-meta">
+                              <span className="time">
+                                {formatMessageTime(
+                                  msg.created_at || new Date()
+                                )}
+                              </span>
+                              {isOwn && <span className="status-tick">✓✓</span>}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    {isTyping && (
+                      <div className="message-row other typing-indicator-row">
+                        <div className="typing-bubble">
+                          <div className="dot"></div>
+                          <div className="dot"></div>
+                          <div className="dot"></div>
+                        </div>
+                        <span className="typing-text">
+                          {typingUser} sedang mengetik...
+                        </span>
+                      </div>
+                    )}
+                    <div ref={messagesEndRef} />
+                  </>
+                )}
+              </div>
+
+              {/* Input Area */}
+              <div className="chat-input-area">
+                <form onSubmit={sendMessage}>
+                  <input
+                    type="text"
+                    value={newMessage}
+                    onChange={handleTyping}
+                    placeholder="Tulis pesan..."
+                    disabled={!connected}
+                  />
+                  <button
+                    type="submit"
+                    className="btn-send"
+                    disabled={!newMessage.trim() || !connected}
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="20"
+                      height="20"
+                      fill="currentColor"
+                    >
+                      <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                    </svg>
+                  </button>
+                </form>
+              </div>
             </>
           )}
         </div>
       </div>
 
-      {/* MODAL */}
+      {/* NEW CHAT MODAL */}
       {showModal && (
-        <div className="modal-overlay" onClick={() => setShowModal(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+        <div className="modal active" onClick={() => setShowModal(false)}>
+          <div
+            className="modal-content store-select-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="modal-header">
-              <h3>Pilih Toko</h3>
+              <h3>Mulai Chat Baru</h3>
               <button className="btn-close" onClick={() => setShowModal(false)}>
                 &times;
               </button>
             </div>
 
-            <div className="store-list">
+            <div className="modal-search">
+              <input
+                type="text"
+                placeholder="Cari toko..."
+                value={storeSearchQuery}
+                onChange={(e) => setStoreSearchQuery(e.target.value)}
+              />
+            </div>
+
+            <div className="modal-body-scroll">
               {storesLoading ? (
-                <p style={{ textAlign: "center", padding: "20px" }}>
-                  Loading stores...
-                </p>
-              ) : storeList.length === 0 ? (
-                <p style={{ textAlign: "center", padding: "20px" }}>
-                  Tidak ada toko ditemukan
+                <div className="loader-center">
+                  <div className="loading-spinner"></div>
+                </div>
+              ) : filteredStoreList.length === 0 ? (
+                <p className="text-muted text-center py-4">
+                  Toko tidak ditemukan
                 </p>
               ) : (
-                storeList.map((store) => (
+                filteredStoreList.map((store) => (
                   <div
                     key={store.store_id}
-                    className="store-item"
+                    className="store-item-row"
                     onClick={() => handleSelectStoreFromModal(store)}
                   >
-                    <div className="store-avatar-placeholder">
+                    <div className="store-avatar-small">
                       {store.store_logo_path ? (
                         <img
                           src={store.store_logo_path}
                           alt={store.store_name}
-                          style={{
-                            width: "100%",
-                            height: "100%",
-                            objectFit: "cover",
-                            borderRadius: "50%",
-                          }}
                         />
                       ) : (
-                        <div
-                          style={{
-                            width: "100%",
-                            height: "100%",
-                            backgroundColor: "#e0e0e0",
-                            borderRadius: "50%",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            fontSize: "20px",
-                            fontWeight: "bold",
-                            color: "#666",
-                          }}
-                        >
-                          {store.store_name.charAt(0).toUpperCase()}
-                        </div>
+                        <span>{store.store_name.charAt(0)}</span>
                       )}
                     </div>
-                    <div>
-                      <strong>{store.store_name}</strong>
-                      {store.store_description && (
-                        <p
-                          style={{
-                            margin: "4px 0 0 0",
-                            fontSize: "12px",
-                            color: "#666",
-                          }}
-                        >
-                          {store.store_description.length > 50
-                            ? store.store_description.substring(0, 50) + "..."
-                            : store.store_description}
-                        </p>
-                      )}
+                    <div className="store-info">
+                      <h4>{store.store_name}</h4>
+                      <p>
+                        {store.store_description
+                          ? store.store_description.substring(0, 40) + "..."
+                          : "Tidak ada deskripsi"}
+                      </p>
                     </div>
                   </div>
                 ))
