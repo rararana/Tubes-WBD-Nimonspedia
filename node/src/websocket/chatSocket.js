@@ -30,6 +30,9 @@ function handleChatEvents(io, socket) {
 
       // Mark messages as read
       await markMessagesAsRead(storeId, buyerId, socket.userId);
+      socket.to(roomName).emit("chat:messageStatus", {
+        status: "read",
+      });
 
       console.log(`User ${socket.userId} joined chat room ${roomName}`);
     } catch (error) {
@@ -64,8 +67,9 @@ function handleChatEvents(io, socket) {
         productId,
       });
 
+      socket.emit("chat:messageSent", message);
       const roomName = `chat:${storeId}:${buyerId}`;
-      io.to(roomName).emit("chat:newMessage", message);
+      io.to(roomName).emit("chat:newMessage", { ...message, status: "sent" });
 
       const isSenderBuyer = String(socket.userId) === String(buyerId);
       let recipientId;
@@ -89,6 +93,23 @@ function handleChatEvents(io, socket) {
       console.error("Chat error:", error);
       socket.emit("chat:error", { message: error.message });
     }
+  });
+
+  socket.on("chat:delivered", ({ messageId, storeId, buyerId }) => {
+    const room = `chat:${storeId}:${buyerId}`;
+    socket.to(room).emit("chat:messageStatus", {
+      messageId,
+      status: "delivered",
+    });
+  });
+
+  socket.on("chat:read", async ({ storeId, buyerId }) => {
+    await markMessagesAsRead(storeId, buyerId, socket.userId);
+
+    const room = `chat:${storeId}:${buyerId}`;
+    socket.to(room).emit("chat:messageStatus", {
+      status: "read",
+    });
   });
 
   socket.on("chat:userTyping", (data) => {

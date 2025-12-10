@@ -112,6 +112,16 @@ export default function ChatPage() {
     if (!socket || !user) return;
 
     const handleNewMessage = (message) => {
+      const isOwnMessage = String(message.sender_id) === String(user.user_id);
+
+      if (!isOwnMessage) {
+        socket.emit("chat:delivered", {
+          messageId: message.message_id,
+          storeId: message.store_id,
+          buyerId: message.buyer_id,
+        });
+      }
+
       const isCurrentChat =
         selectedRoom &&
         String(selectedRoom.store_id) === String(message.store_id) &&
@@ -119,11 +129,28 @@ export default function ChatPage() {
 
       // If chat is opened
       if (isCurrentChat) {
+        socket.emit("chat:read", {
+          storeId: message.store_id,
+          buyerId: message.buyer_id,
+        });
+
         setMessages((prev) => {
           const exists = prev.some((m) => m.message_id === message.message_id);
           if (exists) return prev;
-          return [...prev, message];
+          let initialStatus;
+          if (isOwnMessage) {
+            initialStatus = "sent";
+          } else {
+            initialStatus = "read";
+          }
+          return [...prev, { ...message, status }];
         });
+
+        if (isOwnMessage) {
+          setTimeout(() => {
+            updateMessageStatus(message.message_id, "delivered");
+          }, 1500);
+        }
       }
 
       setRooms((prevRooms) => {
@@ -182,15 +209,30 @@ export default function ChatPage() {
       });
     }
 
-    socket.on("chat:history", (history) => {
-      setMessages(history);
-      setMessagesLoading(false);
-      setTimeout(scrollToBottom, 100);
-    });
-
     socket.on("chat:newMessage", handleNewMessage);
     socket.on("chat:userTyping", handleTyping);
     socket.on("chat:stopTyping", handleStopTyping);
+    socket.on("chat:messageStatus", ({ messageId, status }) => {
+      if (status === "read") {
+        setMessages((prevMessages) =>
+          prevMessages.map((msg) => ({ ...msg, status: "read" }))
+        );
+      }
+    });
+
+    socket.on("chat:history", (history) => {
+      const formattedHistory = history.map((msg) => {
+        const isRead = msg.is_read === true;
+
+        return {
+          ...msg,
+          status: isRead ? "read" : "delivered",
+        };
+      });
+      setMessages(formattedHistory);
+      setMessagesLoading(false);
+      setTimeout(scrollToBottom, 100);
+    });
 
     return () => {
       // Leave room
@@ -205,6 +247,7 @@ export default function ChatPage() {
       socket.off("chat:newMessage", handleNewMessage);
       socket.off("chat:userTyping", handleTyping);
       socket.off("chat:stopTyping", handleStopTyping);
+      socket.off("chat:messageStatus");
     };
   }, [socket, selectedRoom, user]);
 
@@ -214,6 +257,14 @@ export default function ChatPage() {
       setFilteredRooms(rooms);
     }
   }, [rooms, searchQuery]);
+
+  const updateMessageStatus = (messageId, status) => {
+    setMessages((prevMessages) =>
+      prevMessages.map((msg) =>
+        msg.message_id === messageId ? { ...msg, status } : msg
+      )
+    );
+  };
 
   const loadChatRooms = async () => {
     try {
@@ -311,7 +362,7 @@ export default function ChatPage() {
         storeId: selectedRoom.store_id,
         buyerId: selectedRoom.buyer_id,
       });
-    }, 3000);
+    }, 2000);
   };
 
   const sendMessage = (e) => {
@@ -569,7 +620,18 @@ export default function ChatPage() {
                                   msg.created_at || new Date()
                                 )}
                               </span>
-                              {isOwn && <span className="status-tick">✓✓</span>}
+                              {isOwn && (
+                                <span
+                                  className={`status-tick ${
+                                    msg.status === "read" ? "read" : ""
+                                  }`}
+                                >
+                                  {msg.status === "read" ||
+                                  msg.status === "delivered"
+                                    ? "✔✔"
+                                    : "✔"}
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>
