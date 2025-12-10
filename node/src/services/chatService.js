@@ -28,19 +28,24 @@ async function saveMessage({
   return result.rows[0];
 }
 
-async function getChatHistory(storeId, buyerId, limit = 100) {
-  const result = await pool.query(
-    `SELECT cm.*, u.name as sender_name, p.product_name
-     FROM chat_messages cm
-     JOIN users u ON cm.sender_id = u.user_id
-     LEFT JOIN products p ON cm.product_id = p.product_id
-     WHERE cm.store_id = $1 AND cm.buyer_id = $2
-     ORDER BY cm.created_at DESC
-     LIMIT $3`,
-    [storeId, buyerId, limit]
-  );
+async function getChatHistory(storeId, buyerId, limit = 50, beforeId = null) {
+  let query = `
+  SELECT cm.*, u.name as sender_name, p.product_name
+  FROM chat_messages cm
+  JOIN users u ON cm.sender_id = u.user_id
+  LEFT JOIN products p ON cm.product_id = p.product_id
+  WHERE cm.store_id = $1 AND cm.buyer_id = $2
+`;
+  const params = [storeId, buyerId, limit];
 
-  return result.rows.reverse(); // Return in chronological order
+  if (beforeId) {
+    query += ` AND cm.message_id < $4`;
+    params.push(beforeId);
+  }
+  query += ` ORDER BY cm.message_id DESC LIMIT $3`;
+  const result = await pool.query(query, params);
+
+  return result.rows.reverse();
 }
 
 async function markMessagesAsRead(storeId, buyerId, userId) {

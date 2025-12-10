@@ -51,9 +51,13 @@ export default function ChatPage() {
   const [roomsLoading, setRoomsLoading] = useState(true);
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [storesLoading, setStoresLoading] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const messagesContainerRef = useRef(null);
 
   const [isTyping, setIsTyping] = useState(false);
   const [typingUser, setTypingUser] = useState(null);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
 
   useEffect(() => {
     if (!loading && !isAuthenticated) {
@@ -104,10 +108,12 @@ export default function ChatPage() {
   };
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages, isTyping]);
+    if (messagesEndRef.current && isInitialLoad && messages.length > 0) {
+      scrollToBottom();
+      setIsInitialLoad(false);
+    }
+  }, [messages, isInitialLoad]);
 
-  // SOCKET HANDLERS
   useEffect(() => {
     if (!socket || !user) return;
 
@@ -127,7 +133,6 @@ export default function ChatPage() {
         String(selectedRoom.store_id) === String(message.store_id) &&
         String(selectedRoom.buyer_id) === String(message.buyer_id);
 
-      // If chat is opened
       if (isCurrentChat) {
         socket.emit("chat:read", {
           storeId: message.store_id,
@@ -137,14 +142,20 @@ export default function ChatPage() {
         setMessages((prev) => {
           const exists = prev.some((m) => m.message_id === message.message_id);
           if (exists) return prev;
-          let initialStatus;
-          if (isOwnMessage) {
-            initialStatus = "sent";
-          } else {
-            initialStatus = "read";
-          }
-          return [...prev, { ...message, status }];
+          const initialStatus = isOwnMessage ? "sent" : "read";
+          return [...prev, { ...message, status: initialStatus }];
         });
+
+        const container = messagesContainerRef.current;
+        if (container) {
+          const isAtBottom =
+            container.scrollHeight - container.scrollTop <=
+            container.clientHeight + 150;
+
+          if (isAtBottom || isOwnMessage) {
+            setTimeout(scrollToBottom, 100);
+          }
+        }
 
         if (isOwnMessage) {
           setTimeout(() => {
@@ -161,24 +172,20 @@ export default function ChatPage() {
         );
 
         if (roomIndex === -1) {
-          // Refresh chatroom to show new chat
           loadChatRooms();
           return prevRooms;
         }
 
-        // Update old chatroom
         const targetRoom = { ...prevRooms[roomIndex] };
         targetRoom.last_message = message.content;
         targetRoom.last_messaged_at = new Date().toISOString();
 
-        // Badge handling
         if (!isCurrentChat) {
           targetRoom.unread_count = (Number(targetRoom.unread_count) || 0) + 1;
         } else {
           targetRoom.unread_count = 0;
         }
 
-        // Reorder
         const otherRooms = prevRooms.filter((_, idx) => idx !== roomIndex);
         return [targetRoom, ...otherRooms];
       });
@@ -193,6 +200,15 @@ export default function ChatPage() {
       ) {
         setTypingUser(data.name);
         setIsTyping(true);
+
+        const container = messagesContainerRef.current;
+        if (
+          container &&
+          container.scrollHeight - container.scrollTop <=
+            container.clientHeight + 100
+        ) {
+          scrollToBottom();
+        }
       }
     };
 
@@ -201,7 +217,6 @@ export default function ChatPage() {
       setTypingUser(null);
     };
 
-    // Join selected room
     if (selectedRoom) {
       socket.emit("chat:join", {
         storeId: selectedRoom.store_id,
@@ -223,7 +238,6 @@ export default function ChatPage() {
     socket.on("chat:history", (history) => {
       const formattedHistory = history.map((msg) => {
         const isRead = msg.is_read === true;
-
         return {
           ...msg,
           status: isRead ? "read" : "delivered",
@@ -231,11 +245,10 @@ export default function ChatPage() {
       });
       setMessages(formattedHistory);
       setMessagesLoading(false);
-      setTimeout(scrollToBottom, 100);
+      setHasMore(history.length === 50);
     });
 
     return () => {
-      // Leave room
       if (selectedRoom) {
         socket.emit("chat:leave", {
           storeId: selectedRoom.store_id,
@@ -251,12 +264,59 @@ export default function ChatPage() {
     };
   }, [socket, selectedRoom, user]);
 
-  // Sync rooms state
   useEffect(() => {
     if (!searchQuery) {
       setFilteredRooms(rooms);
     }
   }, [rooms, searchQuery]);
+
+  useEffect(() => {
+    const container = messagesContainerRef.current;
+    if (!container) return;
+
+    const handleScroll = async () => {
+      const { scrollTop } = container;
+      if (scrollTop === 0 && hasMore && !loadingMore && messages.length > 0) {
+        setLoadingMore(true);
+        const oldScrollHeight = container.scrollHeight;
+
+        try {
+          const oldestMessageId = messages[0].message_id;
+          const response = await nodeApi.get("/chat/messages", {
+            params: {
+              storeId: selectedRoom.store_id,
+              buyerId: selectedRoom.buyer_id,
+              beforeId: oldestMessageId,
+            },
+          });
+
+          const newMessages = response.data.messages;
+          if (newMessages.length < 50) {
+            setHasMore(false);
+          }
+
+          if (newMessages.length > 0) {
+            const formattedNew = newMessages.map((m) => ({
+              ...m,
+              status: "read",
+            }));
+            setMessages((prev) => [...formattedNew, ...prev]);
+            requestAnimationFrame(() => {
+              const newScrollHeight = container.scrollHeight;
+              container.scrollTop = newScrollHeight - oldScrollHeight;
+            });
+          }
+        } catch (error) {
+          console.error("Failed load more:", error);
+        } finally {
+          setLoadingMore(false);
+        }
+      }
+    };
+
+    container.addEventListener("scroll", handleScroll);
+    return () => container.removeEventListener("scroll", handleScroll);
+  }, [hasMore, loadingMore, messages, selectedRoom]);
 
   const updateMessageStatus = (messageId, status) => {
     setMessages((prevMessages) =>
@@ -302,6 +362,8 @@ export default function ChatPage() {
     setMessagesLoading(true);
     setMessages([]);
     setIsTyping(false);
+    setHasMore(true);
+    setIsInitialLoad(true);
   };
 
   const handleOpenNewChat = async () => {
@@ -362,7 +424,7 @@ export default function ChatPage() {
         storeId: selectedRoom.store_id,
         buyerId: selectedRoom.buyer_id,
       });
-    }, 2000);
+    }, 3000);
   };
 
   const sendMessage = (e) => {
@@ -392,7 +454,6 @@ export default function ChatPage() {
     <div className="chat-page">
       <Navbar />
       <div className="chat-layout">
-        {/* SIDEBAR */}
         <div className="chat-sidebar">
           <div className="sidebar-header">
             <div className="sidebar-header-top">
@@ -518,7 +579,6 @@ export default function ChatPage() {
           </div>
         </div>
 
-        {/* MAIN PANEL */}
         <div className="chat-main">
           {!selectedRoom ? (
             <div className="no-chat-selected">
@@ -549,7 +609,6 @@ export default function ChatPage() {
             </div>
           ) : (
             <>
-              {/* Chat Header */}
               <div className="chat-header">
                 <div className="header-info">
                   <div className="header-avatar">
@@ -585,14 +644,21 @@ export default function ChatPage() {
                 </div>
               </div>
 
-              {/* Messages Area */}
-              <div className="messages-area">
+              <div className="messages-area" ref={messagesContainerRef}>
                 {messagesLoading ? (
                   <div className="loading-spinner-container">
                     <div className="loading-spinner"></div>
                   </div>
                 ) : (
                   <>
+                    {loadingMore && (
+                      <div
+                        className="loading-more-spinner"
+                        style={{ textAlign: "center", padding: "10px" }}
+                      >
+                        <small>Memuat pesan lama...</small>
+                      </div>
+                    )}
                     {messages.length === 0 && (
                       <div className="start-conversation-notice">
                         <p>
@@ -655,7 +721,6 @@ export default function ChatPage() {
                 )}
               </div>
 
-              {/* Input Area */}
               <div className="chat-input-area">
                 <form onSubmit={sendMessage}>
                   <input
@@ -686,7 +751,6 @@ export default function ChatPage() {
         </div>
       </div>
 
-      {/* MODAL */}
       {showModal && (
         <div className="modal active" onClick={() => setShowModal(false)}>
           <div
