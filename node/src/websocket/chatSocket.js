@@ -91,15 +91,25 @@ function handleChatEvents(io, socket) {
     }
   });
 
-  // Typing indicator -> TODO: still not working
   socket.on("chat:userTyping", (data) => {
-    const { storeId, buyerId, isTyping } = data;
+    const { storeId, buyerId } = data;
     const roomName = `chat:${storeId}:${buyerId}`;
 
     socket.to(roomName).emit("chat:userTyping", {
+      storeId,
+      buyerId,
       userId: socket.userId,
-      userName: socket.userName,
-      isTyping,
+      name: socket.userName,
+    });
+  });
+
+  socket.on("chat:stopTyping", (data) => {
+    const { storeId, buyerId } = data;
+    const roomName = `chat:${storeId}:${buyerId}`;
+
+    socket.to(roomName).emit("chat:stopTyping", {
+      storeId,
+      buyerId,
     });
   });
 }

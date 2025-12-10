@@ -78,6 +78,7 @@ async function getChatRoomsForUser(userId, userRole) {
     // Seller - get rooms for their store
     query = `
       SELECT cr.*, u.name as buyer_name,
+              ${lastMessageSubquery},
              (SELECT COUNT(*) FROM chat_messages 
               WHERE store_id = cr.store_id AND buyer_id = cr.buyer_id 
               AND sender_id != $1 AND is_read = false) as unread_count

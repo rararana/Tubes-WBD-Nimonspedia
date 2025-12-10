@@ -157,7 +157,6 @@ export default function ChatPage() {
       });
     };
 
-    // TODO: TYPING
     const handleTyping = (data) => {
       if (
         selectedRoom &&
@@ -364,7 +363,6 @@ export default function ChatPage() {
                     />
                   </svg>
                   Chat Baru{" "}
-                  {/* TODO: BIKIN INI BUAT SELLER, CEK SPEK LAGI APAKAH SELLER BUTUH INI */}
                 </button>
               )}
             </div>
