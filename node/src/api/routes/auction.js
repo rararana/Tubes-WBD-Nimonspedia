@@ -3,6 +3,7 @@ const router = express.Router();
 const { getAuctionDetails } = require("../../services/auctionService");
 const { broadcastAuctionCreated } = require("../../websocket/auctionSocket");
 const { pool } = require("../../config/database");
+const { requireAuth } = require("../../middleware/authMiddleware");
 
 // Get all auctions
 router.get("/", async (req, res) => {
@@ -92,10 +93,10 @@ router.get("/:id/bids", async (req, res) => {
 });
 
 // Cancel auction (seller only, no bids yet)
-router.post("/:id/cancel", async (req, res) => {
+router.post("/:id/cancel", requireAuth, async (req, res) => {
   try {
     const { cancelAuction } = require("../../services/auctionService");
-    const sellerId = req.userId; // From auth middleware
+    const sellerId = req.user.user_id; // From auth middleware
 
     if (!sellerId) {
       return res.status(401).json({ error: "Unauthorized" });
@@ -120,10 +121,10 @@ router.post("/:id/cancel", async (req, res) => {
 });
 
 // Stop auction (seller only, ends auction immediately)
-router.post("/:id/stop", async (req, res) => {
+router.post("/:id/stop", requireAuth, async (req, res) => {
   try {
     const { stopAuction } = require("../../services/auctionService");
-    const sellerId = req.userId; // From auth middleware
+    const sellerId = req.user.user_id; // From auth middleware
 
     if (!sellerId) {
       return res.status(401).json({ error: "Unauthorized" });

@@ -17,6 +17,9 @@ export default function AuctionDetail() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [timeUntilStart, setTimeUntilStart] = useState(null);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [actionLoading, setActionLoading] = useState(false);
 
   const [currentTime, setCurrentTime] = useState(null);
   const [endTime, setEndTime] = useState(null);
@@ -308,6 +311,56 @@ export default function AuctionDetail() {
     }
   };
 
+  const handleCancelAuction = async () => {
+    setError("");
+    setSuccess("");
+    setActionLoading(true);
+
+    try {
+      await nodeApi.post(`/auction/${auction.auction_id}/cancel`, {
+        reason: cancelReason || "Cancelled by seller",
+      });
+
+      setSuccess("Auction cancelled successfully");
+      setShowCancelModal(false);
+      setCancelReason("");
+
+      // Reload auction details to reflect new status
+      setTimeout(() => {
+        loadAuctionDetails();
+      }, 1000);
+    } catch (error) {
+      setError(error.response?.data?.error || "Failed to cancel auction");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleStopAuction = async () => {
+    if (!window.confirm("Hentikan lelang sekarang? Pemenang akan ditentukan berdasarkan bid tertinggi saat ini.")) {
+      return;
+    }
+
+    setError("");
+    setSuccess("");
+    setActionLoading(true);
+
+    try {
+      await nodeApi.post(`/auction/${auction.auction_id}/stop`);
+
+      setSuccess("Auction stopped successfully. Winner has been determined.");
+
+      // Reload auction details to reflect new status
+      setTimeout(() => {
+        loadAuctionDetails();
+      }, 1000);
+    } catch (error) {
+      setError(error.response?.data?.error || "Failed to stop auction");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const placeBid = (e) => {
     e.preventDefault();
     setError("");
@@ -394,7 +447,7 @@ export default function AuctionDetail() {
   }
 
   const minBid = Number(auction.current_price) + Number(auction.min_increment);
-  const isSeller = user?.user_id === auction.seller_user_id;
+  const isSeller = user?.user_id === parseInt(auction.seller_user_id);
   const canBid = user?.role === "BUYER" && auction.status === "active" && !isSeller;
   const activeRemainingTime = calculateRemainingTime();
 
@@ -512,6 +565,20 @@ export default function AuctionDetail() {
               </div>
             )}
 
+            {isSeller && (auction.status === "scheduled" || auction.status === "active") && (
+              <div className="seller-actions">
+                {auction.bid_count === 0 ? (
+                  <button className="btn-cancel" onClick={() => setShowCancelModal(true)} disabled={actionLoading}>
+                    Cancel Lelang
+                  </button>
+                ) : (
+                  <button className="btn-stop" onClick={handleStopAuction} disabled={actionLoading}>
+                    Hentikan Lelang
+                  </button>
+                )}
+              </div>
+            )}
+
             {error && <div className="error-message">{error}</div>}
             {success && <div className="success-message">{success}</div>}
 
@@ -536,6 +603,40 @@ export default function AuctionDetail() {
           )}
         </div>
       </div>
+
+      {/* Cancel Confirmation Modal */}
+      {showCancelModal && (
+        <div className="modal-overlay" onClick={() => setShowCancelModal(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <h2>Cancel Auction</h2>
+            <p>Are you sure you want to cancel this auction? This action cannot be undone.</p>
+            <div className="modal-form">
+              <label>Reason (optional):</label>
+              <textarea
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                placeholder="Enter reason for cancellation..."
+                rows="4"
+              />
+            </div>
+            <div className="modal-actions">
+              <button
+                className="btn-secondary"
+                onClick={() => {
+                  setShowCancelModal(false);
+                  setCancelReason("");
+                }}
+                disabled={actionLoading}
+              >
+                Batal
+              </button>
+              <button className="btn-danger" onClick={handleCancelAuction} disabled={actionLoading}>
+                {actionLoading ? "Cancelling..." : "Ya, Cancel Lelang"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

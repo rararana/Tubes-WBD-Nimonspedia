@@ -217,7 +217,7 @@ async function placeBid(auctionId, bidderId, bidAmount) {
 async function getAuctionDetails(auctionId) {
   const result = await pool.query(
     `SELECT a.*, p.product_name, p.description, p.main_image_path,
-            s.store_name, u.name as winner_name,
+            s.store_name, s.user_id as seller_user_id, u.name as winner_name,
             (SELECT COUNT(*) FROM auction_bids WHERE auction_id = a.auction_id) as bid_count,
             (SELECT MAX(bid_time) FROM auction_bids WHERE auction_id = a.auction_id) as last_bid_time,
             EXTRACT(EPOCH FROM (NOW() - COALESCE(
@@ -395,8 +395,15 @@ async function cancelAuction(auctionId, sellerId, reason = "Cancelled by seller"
 
     const auction = auctionResult.rows[0];
 
-    // Verify seller ownership
-    if (auction.seller_user_id !== sellerId) {
+    // Verify seller ownership (convert both to numbers for comparison)
+    const auctionSellerId = Number(auction.seller_user_id);
+    const requestSellerId = Number(sellerId);
+
+    console.log(
+      `[AUCTION] Verifying seller: auction seller_id=${auctionSellerId} (${typeof auction.seller_user_id}), request seller_id=${requestSellerId} (${typeof sellerId})`
+    );
+
+    if (auctionSellerId !== requestSellerId) {
       throw new Error("Unauthorized: Not your auction");
     }
 
@@ -467,8 +474,15 @@ async function stopAuction(auctionId, sellerId, io) {
 
     const auction = auctionResult.rows[0];
 
-    // Verify seller ownership
-    if (auction.seller_user_id !== sellerId) {
+    // Verify seller ownership (convert both to numbers for comparison)
+    const auctionSellerId = Number(auction.seller_user_id);
+    const requestSellerId = Number(sellerId);
+
+    console.log(
+      `[AUCTION] Verifying seller for stop: auction seller_id=${auctionSellerId} (${typeof auction.seller_user_id}), request seller_id=${requestSellerId} (${typeof sellerId})`
+    );
+
+    if (auctionSellerId !== requestSellerId) {
       throw new Error("Unauthorized: Not your auction");
     }
 
