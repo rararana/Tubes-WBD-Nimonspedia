@@ -66,6 +66,22 @@ export default function AuctionDetail() {
       if (state.remaining_seconds !== undefined) {
         setRemainingTime(state.remaining_seconds);
       }
+      
+      // Update timer data when auction becomes active
+      if (state.status === 'active') {
+        if (state.server_time) {
+          setServerTime(state.server_time);
+          setCurrentTime(new Date(state.server_time));
+        } else {
+          const now = new Date().toISOString();
+          setServerTime(now);
+          setCurrentTime(new Date(now));
+        }
+        
+        if (state.end_time) {
+          setEndTime(new Date(state.end_time));
+        }
+      }
     };
 
     // Listen for new bids

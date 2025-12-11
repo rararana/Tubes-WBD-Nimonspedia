@@ -289,10 +289,10 @@ async function createOrderFromAuction(client, auction) {
 
   const address = userResult.rows[0].address;
 
-  // Create order
+  // Auto accept order
   const orderResult = await client.query(
     `INSERT INTO orders (buyer_id, store_id, total_price, shipping_address, status)
-     VALUES ($1, $2, $3, $4, 'waiting_approval')
+     VALUES ($1, $2, $3, $4, 'approved')
      RETURNING order_id`,
     [auction.winner_id, storeId, auction.current_price * auction.quantity, address]
   );
