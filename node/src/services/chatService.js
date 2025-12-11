@@ -60,12 +60,17 @@ async function markMessagesAsRead(storeId, buyerId, userId) {
 
 async function getChatRoomsForUser(userId, userRole) {
   let query;
-
   const lastMessageSubquery = `
-    (SELECT content 
-     FROM chat_messages 
-     WHERE store_id = cr.store_id AND buyer_id = cr.buyer_id 
-     ORDER BY created_at DESC 
+    (SELECT 
+       CASE 
+         WHEN message_type = 'image' THEN '📷 Foto'
+         WHEN message_type = 'item_preview' THEN CONCAT('📦 ', product_name)
+         ELSE content 
+       END
+     FROM chat_messages cm2
+     LEFT JOIN products p ON cm2.product_id = p.product_id
+     WHERE cm2.store_id = cr.store_id AND cm2.buyer_id = cr.buyer_id 
+     ORDER BY cm2.created_at DESC 
      LIMIT 1) as last_message
   `;
 

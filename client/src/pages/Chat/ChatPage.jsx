@@ -6,6 +6,8 @@ import Navbar from "../../components/common/Navbar";
 import "./ChatPage.css";
 import ProductAttachment from "../../components/common/ProductAttachment";
 import ProductMessage from "../../components/common/ProductMessage";
+import ImageAttachment from "../../components/common/ImageAttachment";
+import ImageMessage from "../../components/common/ImageMessage";
 
 // --- Helper Functions ---
 const formatRelativeTime = (dateString) => {
@@ -39,6 +41,7 @@ export default function ChatPage() {
   const messagesEndRef = useRef(null);
   const typingTimeoutRef = useRef(null);
   const messagesContainerRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   // --- State Management ---
   const [rooms, setRooms] = useState([]);
@@ -63,6 +66,7 @@ export default function ChatPage() {
   const [typingUser, setTypingUser] = useState(null);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [attachedProduct, setAttachedProduct] = useState(null);
+  const [attachedImage, setAttachedImage] = useState(null);
 
   useEffect(() => {
     if (!loading && !isAuthenticated) {
@@ -149,6 +153,7 @@ export default function ChatPage() {
         setIsTyping(false);
         setHasMore(true);
         setIsInitialLoad(true);
+        setAttachedImage(null);
 
         const updatedRooms = rooms.map((r) => {
           if (
@@ -241,9 +246,11 @@ export default function ChatPage() {
   };
 
   useEffect(() => {
-    if (messagesEndRef.current && isInitialLoad && messages.length > 0) {
-      scrollToBottom();
-      setIsInitialLoad(false);
+    if (isInitialLoad && messages.length > 0) {
+      setTimeout(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "instant" });
+        setIsInitialLoad(false);
+      }, 200);
     }
   }, [messages, isInitialLoad]);
 
@@ -359,12 +366,50 @@ export default function ChatPage() {
         }
 
         const targetRoom = { ...prevRooms[roomIndex] };
-        targetRoom.last_message = message.content;
+        targetRoom.last_message =
+          message.preview_content || message.content || "";
         targetRoom.last_messaged_at = new Date().toISOString();
 
         if (!isCurrentChat) {
           targetRoom.unread_count = (Number(targetRoom.unread_count) || 0) + 1;
         } else {
+          targetRoom.unread_count = 0;
+        }
+
+        const otherRooms = prevRooms.filter((_, idx) => idx !== roomIndex);
+
+        return [targetRoom, ...otherRooms];
+      });
+    };
+
+    const handleRoomUpdate = (data) => {
+      const { storeId, buyerId, lastMessage, lastMessagedAt, incrementUnread } =
+        data;
+
+      setRooms((prevRooms) => {
+        const roomIndex = prevRooms.findIndex(
+          (r) =>
+            String(r.store_id) === String(storeId) &&
+            String(r.buyer_id) === String(buyerId)
+        );
+
+        if (roomIndex === -1) {
+          loadChatRooms();
+          return prevRooms;
+        }
+
+        const targetRoom = { ...prevRooms[roomIndex] };
+        targetRoom.last_message = lastMessage;
+        targetRoom.last_messaged_at = lastMessagedAt;
+
+        const isCurrentChat =
+          selectedRoom &&
+          String(selectedRoom.store_id) === String(storeId) &&
+          String(selectedRoom.buyer_id) === String(buyerId);
+
+        if (incrementUnread && !isCurrentChat) {
+          targetRoom.unread_count = (Number(targetRoom.unread_count) || 0) + 1;
+        } else if (isCurrentChat) {
           targetRoom.unread_count = 0;
         }
 
@@ -407,21 +452,21 @@ export default function ChatPage() {
     }
 
     socket.on("chat:newMessage", handleNewMessage);
+    socket.on("chat:roomUpdate", handleRoomUpdate);
     socket.on("chat:userTyping", handleTyping);
     socket.on("chat:stopTyping", handleStopTyping);
     socket.on("chat:messageStatus", ({ messageId, status }) => {
       if (status === "read") {
         setMessages((prevMessages) =>
-          prevMessages.map((msg) => ({ ...msg, status: "read" }))
+          prevMessages.map((message) => ({ ...message, status: "read" }))
         );
       }
     });
-
     socket.on("chat:history", (history) => {
-      const formattedHistory = history.map((msg) => {
-        const isRead = msg.is_read === true;
+      const formattedHistory = history.map((message) => {
+        const isRead = message.is_read === true;
         return {
-          ...msg,
+          ...message,
           status: isRead ? "read" : "delivered",
         };
       });
@@ -440,6 +485,7 @@ export default function ChatPage() {
 
       socket.off("chat:history");
       socket.off("chat:newMessage", handleNewMessage);
+      socket.off("chat:roomUpdate", handleRoomUpdate);
       socket.off("chat:userTyping", handleTyping);
       socket.off("chat:stopTyping", handleStopTyping);
       socket.off("chat:messageStatus");
@@ -448,8 +494,8 @@ export default function ChatPage() {
 
   const updateMessageStatus = (messageId, status) => {
     setMessages((prevMessages) =>
-      prevMessages.map((msg) =>
-        msg.message_id === messageId ? { ...msg, status } : msg
+      prevMessages.map((message) =>
+        message.message_id === messageId ? { ...message, status } : message
       )
     );
   };
@@ -492,6 +538,7 @@ export default function ChatPage() {
     setIsTyping(false);
     setHasMore(true);
     setIsInitialLoad(true);
+    setAttachedImage(null);
 
     // Reset attachment when switching room
     // if (!keepAttachment) {
@@ -540,6 +587,53 @@ export default function ChatPage() {
     setShowModal(false);
   };
 
+  const handleFileClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      if (!file.type.startsWith("image/")) {
+        alert("Mohon pilih file gambar.");
+        return;
+      }
+      if (file.size > 15 * 1024 * 1024) {
+        alert("Ukuran file maksimal 15MB.");
+        return;
+      }
+      setAttachedImage(file);
+      setAttachedProduct(null);
+    }
+    e.target.value = null;
+  };
+
+  const fileToBase64 = (file) => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = (error) => reject(error);
+    });
+  };
+
+  const uploadImage = async (file) => {
+    try {
+      const base64String = await fileToBase64(file);
+      const payload = {
+        image: base64String,
+        fileName: file.name,
+      };
+
+      const response = await nodeApi.post("/chat/upload", payload);
+      return response.data.path;
+    } catch (error) {
+      console.error("Upload failed", error);
+      alert("Gagal mengupload gambar");
+      return null;
+    }
+  };
+
   const handleTyping = (e) => {
     setNewMessage(e.target.value);
     if (!socket || !selectedRoom) return;
@@ -560,14 +654,31 @@ export default function ChatPage() {
     }, 3000);
   };
 
-  const sendMessage = (e) => {
+  const sendMessage = async (e) => {
     e.preventDefault();
-    if ((!newMessage.trim() && !attachedProduct) || !socket || !selectedRoom)
+    if (
+      (!newMessage.trim() && !attachedProduct && !attachedImage) ||
+      !socket ||
+      !selectedRoom
+    )
       return;
 
     if (attachedProduct) {
       sendProductMessage(attachedProduct);
       setAttachedProduct(null);
+    }
+
+    if (attachedImage) {
+      const imagePath = await uploadImage(attachedImage);
+      if (imagePath) {
+        socket.emit("chat:sendMessage", {
+          storeId: selectedRoom.store_id,
+          buyerId: selectedRoom.buyer_id,
+          messageType: "image",
+          content: imagePath,
+        });
+      }
+      setAttachedImage(null);
     }
 
     if (newMessage.trim()) {
@@ -823,43 +934,49 @@ export default function ChatPage() {
                       </div>
                     )}
 
-                    {messages.map((msg, index) => {
+                    {messages.map((message, index) => {
                       const isOwn =
-                        String(msg.sender_id) === String(user.user_id);
+                        String(message.sender_id) === String(user.user_id);
                       return (
                         <div
-                          key={msg.message_id || index}
+                          key={message.message_id || index}
                           className={`message-row ${isOwn ? "own" : "other"}`}
                         >
                           <div className="message-bubble">
-                            {msg.message_type === "item_preview" &&
-                            msg.product_id ? (
+                            {message.message_type === "image" ? (
+                              <ImageMessage
+                                imagePath={message.content}
+                                isOwn={isOwn}
+                              />
+                            ) : message.message_type === "item_preview" &&
+                              message.product_id ? (
                               <ProductMessage
                                 product={{
-                                  product_id: msg.product_id,
-                                  product_name: msg.product_name,
-                                  main_image_path: msg.main_image_path,
-                                  price: msg.price,
-                                  stock: msg.stock || 0,
+                                  product_id: message.product_id,
+                                  product_name: message.product_name,
+                                  main_image_path: message.main_image_path,
+                                  price: message.price,
+                                  stock: message.stock || 0,
                                 }}
+                                role={user.role}
                               />
                             ) : (
-                              <p>{msg.content}</p>
+                              <p>{message.content}</p>
                             )}
                             <div className="message-meta">
                               <span className="time">
                                 {formatMessageTime(
-                                  msg.created_at || new Date()
+                                  message.created_at || new Date()
                                 )}
                               </span>
                               {isOwn && (
                                 <span
                                   className={`status-tick ${
-                                    msg.status === "read" ? "read" : ""
+                                    message.status === "read" ? "read" : ""
                                   }`}
                                 >
-                                  {msg.status === "read" ||
-                                  msg.status === "delivered"
+                                  {message.status === "read" ||
+                                  message.status === "delivered"
                                     ? "✔✔"
                                     : "✔"}
                                 </span>
@@ -894,7 +1011,53 @@ export default function ChatPage() {
                     onClose={() => setAttachedProduct(null)}
                   />
                 )}
+
+                {attachedImage && (
+                  <ImageAttachment
+                    imageFile={attachedImage}
+                    onClose={() => {
+                      setAttachedImage(null);
+                      if (fileInputRef.current) fileInputRef.current.value = "";
+                    }}
+                  />
+                )}
+
                 <form onSubmit={sendMessage}>
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileChange}
+                    accept="image/*"
+                    style={{ display: "none" }}
+                  />
+                  <button
+                    type="button"
+                    className="btn-attach"
+                    onClick={handleFileClick}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      cursor: "pointer",
+                      color: "#666",
+                      marginRight: "8px",
+                    }}
+                    title="Kirim Gambar"
+                  >
+                    <svg
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                      />
+                    </svg>
+                  </button>
                   <input
                     type="text"
                     value={newMessage}
@@ -905,7 +1068,12 @@ export default function ChatPage() {
                   <button
                     type="submit"
                     className="btn-send"
-                    disabled={!newMessage.trim() || !connected}
+                    disabled={
+                      (!newMessage.trim() &&
+                        !attachedProduct &&
+                        !attachedImage) ||
+                      !connected
+                    }
                   >
                     <svg
                       viewBox="0 0 24 24"

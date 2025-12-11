@@ -1,9 +1,13 @@
 import React from "react";
 import "./Product.css";
 
-const ProductMessage = ({ product }) => {
+const ProductMessage = ({ product, role }) => {
   const handleClick = () => {
-    window.location.href = `/product-detail.php?id=${product.product_id}`;
+    if (role === "SELLER") {
+      window.location.href = `/seller-product-management.php`;
+    } else {
+      window.location.href = `/product-detail.php?id=${product.product_id}`;
+    }
   };
 
   return (
