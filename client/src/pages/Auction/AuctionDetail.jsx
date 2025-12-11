@@ -115,7 +115,7 @@ export default function AuctionDetail() {
       setAuction((prev) => ({
         ...prev,
         current_price: Number(bid.currentPrice || bid.bid_amount),
-        bid_count: (prev.bid_count || 0) + 1,
+        bid_count: bid.bidderCount !== undefined ? bid.bidderCount : prev.bid_count, // Use server unique bidder count
       }));
 
       // Reset end_time to 15 seconds from now on new bid
