@@ -163,7 +163,9 @@ export default function ChatPage() {
       } else {
         console.log("Room not found, creating new room for store:", storeId);
 
-        const storeResponse = await phpApi.get(`/stores/stores/${storeId}`);
+        const storeResponse = await phpApi.get(`/stores/store-data`, {
+          params: { id: storeId },
+        });
         const targetStoreData = storeResponse.data.data;
 
         const tempRoom = {
