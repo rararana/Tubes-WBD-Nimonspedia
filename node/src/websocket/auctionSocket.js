@@ -39,7 +39,7 @@ function handleAuctionEvents(io, socket) {
   socket.on("auctionList:join", (status) => {
     const roomName = `auction_list:${status}`; // e.g., "auction_list:active" or "auction_list:scheduled"
     socket.join(roomName);
-    console.log(`[AUCTION LIST] User ${socket.userId} joined ${roomName}`);
+    console.log(`[AUCTION LIST] ✓ User ${socket.userId} joined ${roomName}`);
   });
 
   // Leave auction list room
@@ -77,6 +77,9 @@ function handleAuctionEvents(io, socket) {
       const result = await placeBid(auctionId, socket.userId, bidAmount);
       console.log(`[AUCTION:BID] ✓ Bid placed successfully - New price: ${result.currentPrice}`);
 
+      // Send balance update to the bidder
+      socket.emit("balance:updated", { newBalance: result.newBalance });
+
       // Broadcast new bid to all users in auction room with timer reset
       const bidData = {
         auctionId,
@@ -108,6 +111,10 @@ function handleAuctionEvents(io, socket) {
 
 // Broadcast auction list updates
 function broadcastAuctionStarted(io, auctionId) {
+  console.log(
+    `[BROADCAST] 📢 Broadcasting auction ${auctionId} started to auction_list:active and auction_list:scheduled`
+  );
+
   io.to("auction_list:active").emit("auction_list:update", {
     type: "STATUS_CHANGE",
     auctionId: auctionId,

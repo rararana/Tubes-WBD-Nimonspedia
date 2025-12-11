@@ -325,6 +325,7 @@ class Auction {
                     p.price as product_price,
                     p.stock,
                     p.store_id,
+                    p.main_image_path,
                     s.store_name,
                     u.name as seller_username
                 FROM auctions a

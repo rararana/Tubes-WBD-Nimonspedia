@@ -22,54 +22,82 @@ function verifyJWT(token) {
 // Verify session via HTTP (Fallback/Legacy)
 async function verifySessionToken(sessionId) {
   try {
-    const phpUrl =
-      process.env.PHP_SESSION_VALIDATION_URL ||
-      "http://php/api/auth/session.php";
+    const phpUrl = process.env.PHP_SESSION_VALIDATION_URL || "http://php/api/auth/session.php";
     const response = await axios.get(phpUrl, {
       headers: { Cookie: `PHPSESSID=${sessionId}` },
     });
-    return response.data && response.data.authenticated
-      ? response.data.user
-      : null;
+    return response.data && response.data.authenticated ? response.data.user : null;
   } catch (error) {
     return null;
   }
 }
 
-// WebSocket Auth via Redis
+// WebSocket Auth via PHP Session Validation
 async function socketAuthMiddleware(socket, next) {
   try {
     const rawCookies = socket.handshake.headers.cookie;
-    if (!rawCookies) return next(new Error("Authentication error: No cookie"));
+    if (!rawCookies) {
+      console.log("[WEBSOCKET AUTH] ✗ No cookie in handshake");
+      return next(new Error("Authentication error: No cookie"));
+    }
 
     const parsedCookies = cookie.parse(rawCookies);
     const sessionId = parsedCookies.PHPSESSID;
-    if (!sessionId)
-      return next(new Error("Authentication error: No session ID"));
 
+    if (!sessionId) {
+      console.log("[WEBSOCKET AUTH] ✗ No PHPSESSID in cookies");
+      return next(new Error("Authentication error: No session ID"));
+    }
+
+    console.log(`[WEBSOCKET AUTH] Validating session: ${sessionId.substring(0, 8)}...`);
+
+    // Try Redis first (for future compatibility)
     const redisKey = `PHPREDIS_SESSION:${sessionId}`;
     const rawData = await redis.get(redisKey);
-    if (!rawData)
-      return next(new Error("Authentication error: Session expired"));
 
-    const sessionData = PHPUnserialize.unserialize(rawData);
-    if (!sessionData.user_id)
-      return next(new Error("Authentication error: Not logged in"));
+    if (rawData) {
+      // Redis session found
+      const sessionData = PHPUnserialize.unserialize(rawData);
+
+      if (!sessionData.user_id) {
+        console.log("[WEBSOCKET AUTH] ✗ No user_id in Redis session");
+        return next(new Error("Authentication error: Not logged in"));
+      }
+
+      socket.user = {
+        user_id: sessionData.user_id,
+        name: sessionData.name,
+        role: sessionData.role,
+        email: sessionData.email,
+      };
+
+      console.log(`[WEBSOCKET AUTH] ✓ Authenticated via Redis: user ${sessionData.user_id} (${sessionData.role})`);
+      return next();
+    }
+
+    // Fallback to HTTP session validation
+    console.log("[WEBSOCKET AUTH] Redis session not found, trying HTTP validation...");
+    const user = await verifySessionToken(sessionId);
+
+    if (!user) {
+      console.log("[WEBSOCKET AUTH] ✗ Session validation failed");
+      return next(new Error("Authentication error: Session expired"));
+    }
+
     socket.user = {
-      user_id: sessionData.user_id,
-      name: sessionData.name,
-      role: sessionData.role,
-      email: sessionData.email,
+      user_id: user.user_id,
+      name: user.name,
+      role: user.role,
+      email: user.email,
     };
 
+    console.log(`[WEBSOCKET AUTH] ✓ Authenticated via HTTP: user ${user.user_id} (${user.role})`);
     next();
   } catch (err) {
-    console.error("Redis Auth Error:", err.message);
-    next(new Error("Internal Server Error"));
+    console.error("[WEBSOCKET AUTH] ✗ Error:", err.message);
+    next(new Error("Authentication error: Internal error"));
   }
-}
-
-// Admin Middleware (HTTP)
+} // Admin Middleware (HTTP)
 function requireAdmin(req, res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith("Bearer ")) {

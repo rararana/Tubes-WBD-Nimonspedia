@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, useRef } from "react";
 import { io } from "socket.io-client";
 import { useAuth } from "./AuthContext";
 
@@ -8,53 +8,120 @@ export function SocketProvider({ children }) {
   const [socket, setSocket] = useState(null);
   const [connected, setConnected] = useState(false);
   const { user } = useAuth();
+  const socketRef = useRef(null);
+  const userIdRef = useRef(null);
 
   useEffect(() => {
+    const currentUserId = user?.user_id; // FIX: Should be user_id, not id
+
+    // If user logs out
     if (!user) {
-      if (socket) {
-        socket.disconnect();
+      console.log("[SocketContext] User logged out, disconnecting socket");
+      if (socketRef.current) {
+        socketRef.current.disconnect();
+        socketRef.current = null;
         setSocket(null);
         setConnected(false);
       }
+      userIdRef.current = null;
       return;
     }
 
-    // Get session token (PHPSESSID cookie)
-    const sessionToken = document.cookie
-      .split("; ")
-      .find((row) => row.startsWith("PHPSESSID="))
-      ?.split("=")[1];
+    // If same user ID and socket exists, ensure state is set
+    if (currentUserId === userIdRef.current && socketRef.current) {
+      console.log("[SocketContext] Same user, socket already exists. Connected:", socketRef.current.connected);
+      if (!socket) {
+        console.log("[SocketContext] Re-setting socket state");
+        setSocket(socketRef.current);
+      }
+      // Ensure connected state is accurate
+      setConnected(socketRef.current.connected);
+      return;
+    }
 
-    if (!sessionToken) return;
+    // Clean up old socket if user changed
+    if (socketRef.current && currentUserId !== userIdRef.current) {
+      console.log("[SocketContext] User changed, cleaning up old socket");
+      socketRef.current.disconnect();
+      socketRef.current = null;
+    }
+
+    console.log("[SocketContext] Creating WebSocket for user:", currentUserId);
+    userIdRef.current = currentUserId;
 
     const newSocket = io(import.meta.env.VITE_WS_URL || "http://localhost:80", {
       path: "/ws/socket.io",
-      auth: {
-        token: sessionToken,
-      },
       withCredentials: true,
+      reconnection: true,
+      reconnectionAttempts: 5,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+      timeout: 10000,
     });
 
+    socketRef.current = newSocket;
+
     newSocket.on("connect", () => {
-      console.log("WebSocket connected");
+      console.log("[SocketContext] ✓ WebSocket connected, ID:", newSocket.id);
       setConnected(true);
     });
 
-    newSocket.on("disconnect", () => {
-      console.log("WebSocket disconnected");
+    newSocket.on("authenticated", (data) => {
+      console.log("[SocketContext] ✓ Authenticated as:", data.userName, `(${data.role})`);
+    });
+
+    newSocket.on("disconnect", (reason) => {
+      console.log("[SocketContext] ✗ WebSocket disconnected, reason:", reason);
+      setConnected(false);
+
+      // Auto-reconnect on certain disconnect reasons
+      if (reason === "io server disconnect") {
+        // Server disconnected the socket, try to reconnect
+        console.log("[SocketContext] ⟳ Attempting to reconnect...");
+        newSocket.connect();
+      }
+    });
+
+    newSocket.on("reconnect", (attemptNumber) => {
+      console.log("[SocketContext] ✓ Reconnected after", attemptNumber, "attempts");
+      setConnected(true);
+    });
+
+    newSocket.on("reconnect_attempt", (attemptNumber) => {
+      console.log("[SocketContext] ⟳ Reconnection attempt", attemptNumber);
+    });
+
+    newSocket.on("reconnect_error", (error) => {
+      console.error("[SocketContext] ✗ Reconnection error:", error.message);
+    });
+
+    newSocket.on("reconnect_failed", () => {
+      console.error("[SocketContext] ✗ Reconnection failed after all attempts");
       setConnected(false);
     });
 
     newSocket.on("connect_error", (error) => {
-      console.error("WebSocket connection error:", error);
+      console.error("[SocketContext] ✗ WebSocket connection error:", error.message);
+      setConnected(false);
     });
 
+    // Handle heartbeat/ping-pong for keep-alive
+    newSocket.on("ping", (data) => {
+      // Respond to server ping to keep connection alive
+      newSocket.emit("pong", { timestamp: Date.now() });
+    });
+
+    console.log("[SocketContext] Setting socket state, socket ID:", newSocket.id);
     setSocket(newSocket);
 
     return () => {
-      newSocket.disconnect();
+      console.log("[SocketContext] Component unmounting, cleanup socket");
+      if (socketRef.current) {
+        socketRef.current.disconnect();
+        socketRef.current = null;
+      }
     };
-  }, [user]);
+  }, [user?.user_id]); // Only reconnect when user ID changes
 
   const value = {
     socket,

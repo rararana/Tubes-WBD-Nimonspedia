@@ -118,6 +118,11 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const updateBalance = (newBalance) => {
+    setUser((prev) => (prev ? { ...prev, balance: newBalance } : null));
+    console.log("Balance updated to:", newBalance);
+  };
+
   const value = {
     user,
     adminUser,
@@ -128,6 +133,7 @@ export function AuthProvider({ children }) {
     adminLogout,
     logout,
     checkAuth,
+    updateBalance,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

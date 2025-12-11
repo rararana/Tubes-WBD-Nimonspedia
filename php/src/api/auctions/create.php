@@ -164,19 +164,42 @@ try {
         ]);
     }
     
-    // 5. Create auction (end_time will be NULL initially)
-    $result = $auctionModel->create([
-        'product_id' => $productId,
-        'starting_price' => $startingPrice,
-        'min_increment' => $minIncrement,
-        'quantity' => $quantity,
-        'start_time' => $startTimeUTC
-    ]);
+    // 5. Reserve stock by reducing it
+    $db = Database::getInstance()->getConnection();
+    $db->beginTransaction();
     
-    if (!$result['success']) {
+    try {
+        // Reduce stock
+        $stmt = $db->prepare(
+            "UPDATE products SET stock = stock - ?, updated_at = NOW() 
+             WHERE product_id = ? AND stock >= ?"
+        );
+        $stmt->execute([$quantity, $productId, $quantity]);
+        
+        if ($stmt->rowCount() === 0) {
+            throw new Exception('Insufficient stock or product not found');
+        }
+        
+        // Create auction (end_time will be NULL initially)
+        $result = $auctionModel->create([
+            'product_id' => $productId,
+            'starting_price' => $startingPrice,
+            'min_increment' => $minIncrement,
+            'quantity' => $quantity,
+            'start_time' => $startTimeUTC
+        ]);
+        
+        if (!$result['success']) {
+            throw new Exception($result['message']);
+        }
+        
+        $db->commit();
+        
+    } catch (Exception $e) {
+        $db->rollBack();
         send_json(500, [
             'success' => false,
-            'message' => $result['message']
+            'message' => 'Failed to create auction: ' . $e->getMessage()
         ]);
     }
     
