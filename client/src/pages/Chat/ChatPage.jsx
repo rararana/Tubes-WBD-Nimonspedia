@@ -4,7 +4,10 @@ import { useAuth } from "../../context/AuthContext";
 import { nodeApi, phpApi } from "../../services/api";
 import Navbar from "../../components/common/Navbar";
 import "./ChatPage.css";
+import ProductAttachment from "../../components/common/ProductAttachment";
+import ProductMessage from "../../components/common/ProductMessage";
 
+// --- Helper Functions ---
 const formatRelativeTime = (dateString) => {
   if (!dateString) return "";
   const date = new Date(dateString);
@@ -35,7 +38,9 @@ export default function ChatPage() {
 
   const messagesEndRef = useRef(null);
   const typingTimeoutRef = useRef(null);
+  const messagesContainerRef = useRef(null);
 
+  // --- State Management ---
   const [rooms, setRooms] = useState([]);
   const [filteredRooms, setFilteredRooms] = useState([]);
   const [selectedRoom, setSelectedRoom] = useState(null);
@@ -53,11 +58,11 @@ export default function ChatPage() {
   const [storesLoading, setStoresLoading] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const messagesContainerRef = useRef(null);
 
   const [isTyping, setIsTyping] = useState(false);
   const [typingUser, setTypingUser] = useState(null);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [attachedProduct, setAttachedProduct] = useState(null);
 
   useEffect(() => {
     if (!loading && !isAuthenticated) {
@@ -70,6 +75,132 @@ export default function ChatPage() {
       loadChatRooms();
     }
   }, [isAuthenticated, user]);
+
+  useEffect(() => {
+    if (isAuthenticated && user && !roomsLoading) {
+      handleURLParameters();
+    }
+  }, [isAuthenticated, user, roomsLoading]);
+
+  const handleURLParameters = async () => {
+    const params = new URLSearchParams(window.location.search);
+    const storeId = params.get("storeId");
+    const productId = params.get("productId");
+
+    console.log("URL Parameters:", { storeId, productId });
+
+    if (!storeId || user.role !== "BUYER") {
+      console.log("Skipping URL handler:", { storeId, role: user.role });
+      return;
+    }
+
+    if (
+      selectedRoom &&
+      String(selectedRoom.store_id) === String(storeId) &&
+      productId &&
+      attachedProduct
+    ) {
+      console.log("Already handled, skipping");
+      return;
+    }
+
+    let fetchedProduct = null;
+    if (productId) {
+      try {
+        console.log("Fetching product detail for ID:", productId);
+
+        const productResponse = await phpApi.get(`/products/detail`, {
+          params: { id: productId },
+        });
+
+        console.log("Full API Response:", productResponse);
+        console.log("Response data:", productResponse.data);
+
+        if (productResponse.data && productResponse.data.success) {
+          fetchedProduct = productResponse.data.data;
+          console.log("Product successfully fetched:", fetchedProduct);
+
+          if (!fetchedProduct || !fetchedProduct.product_id) {
+            console.error("Invalid product data structure:", fetchedProduct);
+            fetchedProduct = null;
+          }
+        } else {
+          console.error(
+            "API returned unsuccessful response:",
+            productResponse.data
+          );
+        }
+      } catch (err) {
+        console.error("Failed to load product from URL:", err);
+        console.error("Error details:", err.response?.data || err.message);
+      }
+    }
+
+    try {
+      const existingRoom = rooms.find(
+        (r) => String(r.store_id) === String(storeId)
+      );
+
+      if (existingRoom) {
+        console.log("Room exists, selecting:", existingRoom);
+        setSelectedRoom(existingRoom);
+        setMessagesLoading(true);
+        setMessages([]);
+        setIsTyping(false);
+        setHasMore(true);
+        setIsInitialLoad(true);
+
+        const updatedRooms = rooms.map((r) => {
+          if (
+            r.store_id === existingRoom.store_id &&
+            r.buyer_id === existingRoom.buyer_id
+          ) {
+            return { ...r, unread_count: 0 };
+          }
+          return r;
+        });
+        setRooms(updatedRooms);
+      } else {
+        console.log("Room not found, creating new room for store:", storeId);
+
+        const storeResponse = await phpApi.get(`/stores/stores/${storeId}`);
+        const targetStoreData = storeResponse.data.data;
+
+        const tempRoom = {
+          store_id: targetStoreData.store_id,
+          store_name: targetStoreData.store_name,
+          store_logo: targetStoreData.store_logo_path,
+          buyer_id: user.user_id,
+          buyer_name: user.name,
+          unread_count: 0,
+          last_message: null,
+          last_messaged_at: new Date().toISOString(),
+        };
+
+        setSelectedRoom(tempRoom);
+        setMessages([]);
+        setMessagesLoading(false);
+        setRooms((prev) => [tempRoom, ...prev]);
+      }
+
+      // Set attachment and clean url
+      if (fetchedProduct) {
+        console.log("Setting attached product:", fetchedProduct);
+        setAttachedProduct(fetchedProduct);
+
+        const newUrl =
+          window.location.protocol +
+          "//" +
+          window.location.host +
+          window.location.pathname +
+          `?storeId=${storeId}`;
+        window.history.replaceState({ path: newUrl }, "", newUrl);
+      }
+    } catch (error) {
+      console.error("Failed to open chat from URL:", error);
+      console.error("Error details:", error.response?.data || error.message);
+    }
+  };
 
   useEffect(() => {
     const delayDebounceFn = setTimeout(() => {
@@ -113,6 +244,55 @@ export default function ChatPage() {
       setIsInitialLoad(false);
     }
   }, [messages, isInitialLoad]);
+
+  // -Message scroll logic--
+  useEffect(() => {
+    const container = messagesContainerRef.current;
+    if (!container) return;
+
+    const handleScroll = async () => {
+      const { scrollTop } = container;
+      if (scrollTop === 0 && hasMore && !loadingMore && messages.length > 0) {
+        setLoadingMore(true);
+        const oldScrollHeight = container.scrollHeight;
+
+        try {
+          const oldestMessageId = messages[0].message_id;
+          const response = await nodeApi.get("/chat/messages", {
+            params: {
+              storeId: selectedRoom.store_id,
+              buyerId: selectedRoom.buyer_id,
+              beforeId: oldestMessageId,
+            },
+          });
+
+          const newMessages = response.data.messages;
+          if (newMessages.length < 50) {
+            setHasMore(false);
+          }
+
+          if (newMessages.length > 0) {
+            const formattedNew = newMessages.map((m) => ({
+              ...m,
+              status: "read",
+            }));
+            setMessages((prev) => [...formattedNew, ...prev]);
+            requestAnimationFrame(() => {
+              const newScrollHeight = container.scrollHeight;
+              container.scrollTop = newScrollHeight - oldScrollHeight;
+            });
+          }
+        } catch (error) {
+          console.error("Failed load more:", error);
+        } finally {
+          setLoadingMore(false);
+        }
+      }
+    };
+
+    container.addEventListener("scroll", handleScroll);
+    return () => container.removeEventListener("scroll", handleScroll);
+  }, [hasMore, loadingMore, messages, selectedRoom]);
 
   useEffect(() => {
     if (!socket || !user) return;
@@ -264,60 +444,6 @@ export default function ChatPage() {
     };
   }, [socket, selectedRoom, user]);
 
-  useEffect(() => {
-    if (!searchQuery) {
-      setFilteredRooms(rooms);
-    }
-  }, [rooms, searchQuery]);
-
-  useEffect(() => {
-    const container = messagesContainerRef.current;
-    if (!container) return;
-
-    const handleScroll = async () => {
-      const { scrollTop } = container;
-      if (scrollTop === 0 && hasMore && !loadingMore && messages.length > 0) {
-        setLoadingMore(true);
-        const oldScrollHeight = container.scrollHeight;
-
-        try {
-          const oldestMessageId = messages[0].message_id;
-          const response = await nodeApi.get("/chat/messages", {
-            params: {
-              storeId: selectedRoom.store_id,
-              buyerId: selectedRoom.buyer_id,
-              beforeId: oldestMessageId,
-            },
-          });
-
-          const newMessages = response.data.messages;
-          if (newMessages.length < 50) {
-            setHasMore(false);
-          }
-
-          if (newMessages.length > 0) {
-            const formattedNew = newMessages.map((m) => ({
-              ...m,
-              status: "read",
-            }));
-            setMessages((prev) => [...formattedNew, ...prev]);
-            requestAnimationFrame(() => {
-              const newScrollHeight = container.scrollHeight;
-              container.scrollTop = newScrollHeight - oldScrollHeight;
-            });
-          }
-        } catch (error) {
-          console.error("Failed load more:", error);
-        } finally {
-          setLoadingMore(false);
-        }
-      }
-    };
-
-    container.addEventListener("scroll", handleScroll);
-    return () => container.removeEventListener("scroll", handleScroll);
-  }, [hasMore, loadingMore, messages, selectedRoom]);
-
   const updateMessageStatus = (messageId, status) => {
     setMessages((prevMessages) =>
       prevMessages.map((msg) =>
@@ -343,7 +469,7 @@ export default function ChatPage() {
     }
   };
 
-  const handleRoomSelect = (room) => {
+  const handleRoomSelect = (room, keepAttachment = false) => {
     if (
       selectedRoom?.store_id === room.store_id &&
       selectedRoom?.buyer_id === room.buyer_id
@@ -364,6 +490,11 @@ export default function ChatPage() {
     setIsTyping(false);
     setHasMore(true);
     setIsInitialLoad(true);
+
+    // Reset attachment when switching room
+    // if (!keepAttachment) {
+    //   setAttachedProduct(null);
+    // }
   };
 
   const handleOpenNewChat = async () => {
@@ -429,23 +560,43 @@ export default function ChatPage() {
 
   const sendMessage = (e) => {
     e.preventDefault();
-    if (!newMessage.trim() || !socket || !selectedRoom) return;
+    if ((!newMessage.trim() && !attachedProduct) || !socket || !selectedRoom)
+      return;
 
-    const msgContent = newMessage.trim();
+    if (attachedProduct) {
+      sendProductMessage(attachedProduct);
+      setAttachedProduct(null);
+    }
 
-    socket.emit("chat:sendMessage", {
-      storeId: selectedRoom.store_id,
-      buyerId: selectedRoom.buyer_id,
-      messageType: "text",
-      content: msgContent,
-    });
+    if (newMessage.trim()) {
+      setTimeout(() => {
+        socket.emit("chat:sendMessage", {
+          storeId: selectedRoom.store_id,
+          buyerId: selectedRoom.buyer_id,
+          messageType: "text",
+          content: newMessage.trim(),
+        });
+        setNewMessage("");
+      }, 100);
+      setNewMessage("");
+    }
 
     socket.emit("chat:stopTyping", {
       storeId: selectedRoom.store_id,
       buyerId: selectedRoom.buyer_id,
     });
+  };
 
-    setNewMessage("");
+  const sendProductMessage = (product) => {
+    if (!socket || !selectedRoom) return;
+
+    socket.emit("chat:sendMessage", {
+      storeId: selectedRoom.store_id,
+      buyerId: selectedRoom.buyer_id,
+      messageType: "item_preview",
+      content: `Produk: ${product.product_name}`,
+      productId: product.product_id,
+    });
   };
 
   if (loading || !isAuthenticated || !user) return null;
@@ -679,7 +830,20 @@ export default function ChatPage() {
                           className={`message-row ${isOwn ? "own" : "other"}`}
                         >
                           <div className="message-bubble">
-                            <p>{msg.content}</p>
+                            {msg.message_type === "item_preview" &&
+                            msg.product_id ? (
+                              <ProductMessage
+                                product={{
+                                  product_id: msg.product_id,
+                                  product_name: msg.product_name,
+                                  main_image_path: msg.main_image_path,
+                                  price: msg.price,
+                                  stock: msg.stock || 0,
+                                }}
+                              />
+                            ) : (
+                              <p>{msg.content}</p>
+                            )}
                             <div className="message-meta">
                               <span className="time">
                                 {formatMessageTime(
@@ -722,6 +886,12 @@ export default function ChatPage() {
               </div>
 
               <div className="chat-input-area">
+                {attachedProduct && (
+                  <ProductAttachment
+                    product={attachedProduct}
+                    onClose={() => setAttachedProduct(null)}
+                  />
+                )}
                 <form onSubmit={sendMessage}>
                   <input
                     type="text"

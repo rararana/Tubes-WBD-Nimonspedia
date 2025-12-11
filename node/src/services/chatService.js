@@ -22,7 +22,7 @@ async function saveMessage({
      (store_id, buyer_id, sender_id, message_type, content, product_id)
      VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING *`,
-    [storeId, buyerId, senderId, messageType, content, productId]
+    [storeId, buyerId, senderId, messageType, content, productId || null]
   );
 
   return result.rows[0];
@@ -30,7 +30,8 @@ async function saveMessage({
 
 async function getChatHistory(storeId, buyerId, limit = 50, beforeId = null) {
   let query = `
-  SELECT cm.*, u.name as sender_name, p.product_name
+  SELECT cm.*, u.name as sender_name, 
+         p.product_name, p.product_id, p.main_image_path, p.price
   FROM chat_messages cm
   JOIN users u ON cm.sender_id = u.user_id
   LEFT JOIN products p ON cm.product_id = p.product_id
@@ -98,9 +99,20 @@ async function getChatRoomsForUser(userId, userRole) {
   return result.rows;
 }
 
+async function getProductDetails(productId) {
+  const result = await pool.query(
+    `SELECT product_id, product_name, main_image_path, price, stock
+     FROM products 
+     WHERE product_id = $1 AND deleted_at IS NULL`,
+    [productId]
+  );
+  return result.rows[0] || null;
+}
+
 module.exports = {
   saveMessage,
   getChatHistory,
   markMessagesAsRead,
   getChatRoomsForUser,
+  getProductDetails,
 };

@@ -543,6 +543,7 @@
   border-top: 1px solid var(--border-color);
   background: var(--white);
   flex-shrink: 0;
+  position: relative !important;
 }
 
 .chat-input-area form {

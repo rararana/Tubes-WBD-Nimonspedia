@@ -870,4 +870,24 @@ class Product {
             die("Error mengambil kategori: " . $e->getMessage());
         }
     }
+
+    public function getProductAndStore($productId){
+        try {
+            $sql = "SELECT p.*, s.store_name, s.store_id, s.store_logo_path
+                    FROM products p 
+                    JOIN stores s ON p.store_id = s.store_id 
+                    WHERE p.product_id = :id 
+                    AND p.deleted_at IS NULL
+                    LIMIT 1";
+
+            $stmt = $this->db->prepare($sql);
+            $stmt->bindParam(':id', $productId, PDO::PARAM_INT);
+            $stmt->execute();
+  
+            return $stmt->fetch(PDO::FETCH_ASSOC);
+
+        } catch (PDOException $e) {
+            die("Error mengambil produk dan toko: " . $e->getMessage());
+        }
+    }
 }

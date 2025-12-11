@@ -2,6 +2,7 @@ const {
   saveMessage,
   getChatHistory,
   markMessagesAsRead,
+  getProductDetails, // TAMBAHKAN INI
 } = require("../services/chatService");
 const { checkFeatureAccess } = require("../services/featureFlagService");
 const { sendPushNotification } = require("../services/pushService");
@@ -15,11 +16,6 @@ function handleChatEvents(io, socket) {
   socket.on("chat:join", async (data) => {
     try {
       const { storeId, buyerId } = data;
-
-      // Validate access
-      // if (socket.userRole === "BUYER" && socket.userId !== parseInt(buyerId)) {
-      //   return socket.emit("chat:error", { message: "Unauthorized access" });
-      // }
 
       const roomName = `chat:${storeId}:${buyerId}`;
       socket.join(roomName);
@@ -57,8 +53,8 @@ function handleChatEvents(io, socket) {
         return socket.emit("chat:error", { message: "Chat disabled" });
       }
 
-      // Save Message
-      const message = await saveMessage({
+      // 1. Save Message ke Database
+      let message = await saveMessage({
         storeId,
         buyerId,
         senderId: socket.userId,
@@ -67,10 +63,35 @@ function handleChatEvents(io, socket) {
         productId,
       });
 
-      socket.emit("chat:messageSent", message);
-      const roomName = `chat:${storeId}:${buyerId}`;
-      io.to(roomName).emit("chat:newMessage", { ...message, status: "sent" });
+      // 2. Fetch Detail Produk jika tipe pesan adalah product
+      if (messageType === "item_preview" && productId) {
+        console.log("Fetching product details for ID:", productId);
 
+        const productDetails = await getProductDetails(productId);
+
+        if (productDetails) {
+          console.log("Product details fetched:", productDetails);
+          // Gabungkan data pesan dengan data produk lengkap
+          message = {
+            ...message,
+            product_name: productDetails.product_name,
+            main_image_path: productDetails.main_image_path,
+            price: productDetails.price,
+            stock: productDetails.stock,
+          };
+        } else {
+          console.warn("Product not found for ID:", productId);
+        }
+      }
+
+      console.log("Final message to be sent:", message);
+
+      const roomName = `chat:${storeId}:${buyerId}`;
+      io.to(roomName).emit("chat:newMessage", {
+        ...message,
+        status: "sent",
+      });
+      // 4. Push notification logic
       const isSenderBuyer = String(socket.userId) === String(buyerId);
       let recipientId;
 
@@ -82,12 +103,28 @@ function handleChatEvents(io, socket) {
 
       // Send notif
       if (recipientId) {
-        io.to(`user:${recipientId}`).emit("chat:newMessage", message);
-        await sendPushNotification(recipientId, {
-          title: `Pesan baru dari ${socket.userName || "Seseorang"}`,
-          body: messageType === "text" ? content : "Mengirim gambar",
-          data: { type: "chat", storeId, buyerId },
-        });
+        const recipientSockets = await io.in(roomName).fetchSockets();
+        const isRecipientInRoom = recipientSockets.some(
+          (s) => s.userId === recipientId
+        );
+
+        if (!isRecipientInRoom) {
+          const senderName = socket.userName || "Someone";
+          const notificationContent =
+            messageType === "item_preview"
+              ? `${senderName} mengirim produk`
+              : content;
+
+          await sendPushNotification(recipientId, {
+            title: `Pesan baru dari ${senderName}`,
+            body: notificationContent,
+            data: {
+              type: "chat",
+              storeId: String(storeId),
+              buyerId: String(buyerId),
+            },
+          });
+        }
       }
     } catch (error) {
       console.error("Chat error:", error);

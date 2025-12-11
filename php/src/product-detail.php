@@ -181,10 +181,10 @@ require_once __DIR__ . '/components/header.php';
                                 <button type="submit" class="btn btn-primary" id="add-to-cart-btn">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="20.5" r="1"/><circle cx="18" cy="20.5" r="1"/><path d="M2.5 2.5h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6l1.6-8.4H7.1"/></svg>
                                 </button>
-                                <a href="/auction.php" class="btn-auction"><!-- TODO: GANTI LINK -->
+                                <a href="/auction.php" class="btn-auction">
                                     Pergi ke Lelang
                                 </a>
-                                <a href="#" class="btn-chat" title="Chat Penjual"> <!-- TODO: GANTI LINK -->
+                                <a href="/chat?storeId=<?= $product['store_id'] ?>&productId=<?= $product['product_id'] ?>" class="btn-chat" title="Chat Penjual">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
                                 </a>
                             </div>
