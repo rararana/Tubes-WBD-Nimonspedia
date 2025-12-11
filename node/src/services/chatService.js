@@ -22,25 +22,31 @@ async function saveMessage({
      (store_id, buyer_id, sender_id, message_type, content, product_id)
      VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING *`,
-    [storeId, buyerId, senderId, messageType, content, productId]
+    [storeId, buyerId, senderId, messageType, content, productId || null]
   );
 
   return result.rows[0];
 }
 
-async function getChatHistory(storeId, buyerId, limit = 100) {
-  const result = await pool.query(
-    `SELECT cm.*, u.name as sender_name, p.product_name
-     FROM chat_messages cm
-     JOIN users u ON cm.sender_id = u.user_id
-     LEFT JOIN products p ON cm.product_id = p.product_id
-     WHERE cm.store_id = $1 AND cm.buyer_id = $2
-     ORDER BY cm.created_at DESC
-     LIMIT $3`,
-    [storeId, buyerId, limit]
-  );
+async function getChatHistory(storeId, buyerId, limit = 50, beforeId = null) {
+  let query = `
+  SELECT cm.*, u.name as sender_name, 
+         p.product_name, p.product_id, p.main_image_path, p.price
+  FROM chat_messages cm
+  JOIN users u ON cm.sender_id = u.user_id
+  LEFT JOIN products p ON cm.product_id = p.product_id
+  WHERE cm.store_id = $1 AND cm.buyer_id = $2
+`;
+  const params = [storeId, buyerId, limit];
 
-  return result.rows.reverse(); // Return in chronological order
+  if (beforeId) {
+    query += ` AND cm.message_id < $4`;
+    params.push(beforeId);
+  }
+  query += ` ORDER BY cm.message_id DESC LIMIT $3`;
+  const result = await pool.query(query, params);
+
+  return result.rows.reverse();
 }
 
 async function markMessagesAsRead(storeId, buyerId, userId) {
@@ -54,12 +60,17 @@ async function markMessagesAsRead(storeId, buyerId, userId) {
 
 async function getChatRoomsForUser(userId, userRole) {
   let query;
-
   const lastMessageSubquery = `
-    (SELECT content 
-     FROM chat_messages 
-     WHERE store_id = cr.store_id AND buyer_id = cr.buyer_id 
-     ORDER BY created_at DESC 
+    (SELECT 
+       CASE 
+         WHEN message_type = 'image' THEN '📷 Foto'
+         WHEN message_type = 'item_preview' THEN CONCAT('📦 ', product_name)
+         ELSE content 
+       END
+     FROM chat_messages cm2
+     LEFT JOIN products p ON cm2.product_id = p.product_id
+     WHERE cm2.store_id = cr.store_id AND cm2.buyer_id = cr.buyer_id 
+     ORDER BY cm2.created_at DESC 
      LIMIT 1) as last_message
   `;
 
@@ -78,6 +89,7 @@ async function getChatRoomsForUser(userId, userRole) {
     // Seller - get rooms for their store
     query = `
       SELECT cr.*, u.name as buyer_name,
+              ${lastMessageSubquery},
              (SELECT COUNT(*) FROM chat_messages 
               WHERE store_id = cr.store_id AND buyer_id = cr.buyer_id 
               AND sender_id != $1 AND is_read = false) as unread_count
@@ -92,9 +104,20 @@ async function getChatRoomsForUser(userId, userRole) {
   return result.rows;
 }
 
+async function getProductDetails(productId) {
+  const result = await pool.query(
+    `SELECT product_id, product_name, main_image_path, price, stock
+     FROM products 
+     WHERE product_id = $1 AND deleted_at IS NULL`,
+    [productId]
+  );
+  return result.rows[0] || null;
+}
+
 module.exports = {
   saveMessage,
   getChatHistory,
   markMessagesAsRead,
   getChatRoomsForUser,
+  getProductDetails,
 };

@@ -73,6 +73,7 @@ services:
       - "3000"
     volumes:
       - ./node/src:/app/src # Hot reload for Node.js (remove :ro)
+      - ./php/public/images:/app/public/images
     networks:
       - nimon-network
 

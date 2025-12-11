@@ -483,6 +483,10 @@
   font-size: 11px;
 }
 
+.status-tick.read {
+  color: rgb(85, 190, 255);
+}
+
 /* Typing Indicator */
 .typing-indicator-row {
   align-items: center;
@@ -539,6 +543,7 @@
   border-top: 1px solid var(--border-color);
   background: var(--white);
   flex-shrink: 0;
+  position: relative !important;
 }
 
 .chat-input-area form {
