@@ -1,43 +1,41 @@
-const { verifySessionToken } = require("../middleware/authMiddleware");
+const { socketAuthMiddleware } = require("../middleware/authMiddleware");
 const { handleAuctionEvents } = require("./auctionSocket");
 const { handleChatEvents } = require("./chatSocket");
 
 function initSocket(io) {
   console.log("[WEBSOCKET] Initializing WebSocket server...");
 
-  // Authentication middleware for socket connections
-  io.use(async (socket, next) => {
-    try {
-      const token = socket.handshake.auth.token;
-
-      if (!token) {
-        console.log("[WEBSOCKET AUTH] ✗ No token provided");
-        return next(new Error("Authentication token required"));
-      }
-
-      const user = await verifySessionToken(token);
-
-      if (!user) {
-        console.log("[WEBSOCKET AUTH] ✗ Invalid token");
-        return next(new Error("Invalid authentication token"));
-      }
-
-      socket.userId = user.user_id;
-      socket.userRole = user.role;
-      socket.userName = user.name;
-
-      next();
-    } catch (error) {
-      console.error("[WEBSOCKET AUTH ERROR]", error);
-      next(new Error("Authentication failed"));
-    }
-  });
+  // Use Redis-based authentication middleware
+  io.use(socketAuthMiddleware);
 
   io.on("connection", (socket) => {
-    console.log(`[WEBSOCKET] User ${socket.userId} (${socket.userRole}) connected | Total: ${io.engine.clientsCount}`);
+    console.log(
+      `[WEBSOCKET] ✓ User ${socket.user.user_id} (${socket.user.role}) connected | Total: ${io.engine.clientsCount}`
+    );
+
+    // Set socket user properties for easy access
+    socket.userId = socket.user.user_id;
+    socket.userRole = socket.user.role;
+    socket.userName = socket.user.name;
 
     // Join user to their personal room
     socket.join(`user:${socket.userId}`);
+
+    // Send connection confirmation
+    socket.emit("authenticated", {
+      userId: socket.userId,
+      userName: socket.userName,
+      role: socket.userRole,
+    });
+
+    // Heartbeat/ping-pong mechanism for keep-alive
+    let heartbeatInterval = setInterval(() => {
+      socket.emit("ping", { timestamp: Date.now() });
+    }, 25000); // Send ping every 25 seconds
+
+    socket.on("pong", () => {
+      // Client responded to ping - connection is alive
+    });
 
     // Handle auction events
     handleAuctionEvents(io, socket);
@@ -46,8 +44,9 @@ function initSocket(io) {
     handleChatEvents(io, socket);
 
     // Handle disconnection
-    socket.on("disconnect", () => {
-      console.log(`[WEBSOCKET] User ${socket.userId} disconnected | Total: ${io.engine.clientsCount}`);
+    socket.on("disconnect", (reason) => {
+      clearInterval(heartbeatInterval);
+      console.log(`[WEBSOCKET] ✗ User ${socket.userId} disconnected (${reason}) | Total: ${io.engine.clientsCount}`);
     });
 
     // Handle errors

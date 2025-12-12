@@ -40,8 +40,22 @@ function App() {
             />
 
             {/* Auction routes */}
-            <Route path="/auctions" element={<AuctionList />} />
-            <Route path="/auctions/:id" element={<AuctionDetail />} />
+            <Route
+              path="/auctions"
+              element={
+                <ProtectedRoute>
+                  <AuctionList />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/auctions/:id"
+              element={
+                <ProtectedRoute>
+                  <AuctionDetail />
+                </ProtectedRoute>
+              }
+            />
 
             {/* 404 */}
             <Route path="*" element={<div>404 - Page Not Found</div>} />

@@ -7,14 +7,8 @@ const { Server } = require("socket.io");
 const cron = require("node-cron");
 const { initDatabase } = require("./config/database");
 const { initSocket } = require("./websocket/socketHandler");
-const {
-  checkAndEndAuctions,
-  checkAndStartAuctions,
-} = require("./services/auctionService");
-const {
-  checkAndSendEndingSoonNotifications,
-  cleanupEndingSoonTracking,
-} = require("./services/endingSoonService");
+const { checkAndEndAuctions, checkAndStartAuctions } = require("./services/auctionService");
+const { checkAndSendEndingSoonNotifications, cleanupEndingSoonTracking } = require("./services/endingSoonService");
 
 // Import Middleware
 const { socketAuthMiddleware } = require("./middleware/authMiddleware");
@@ -71,9 +65,7 @@ app.get("/health", (req, res) => {
 
 app.use((err, req, res, next) => {
   console.error("Error Log:", err);
-  res
-    .status(err.status || 500)
-    .json({ error: err.message || "Internal server error" });
+  res.status(err.status || 500).json({ error: err.message || "Internal server error" });
 });
 
 cron.schedule("* * * * * *", async () => {
@@ -105,12 +97,13 @@ cron.schedule("*/5 * * * *", async () => {
 });
 
 const PORT = process.env.PORT || 3000;
+const HOST = process.env.HOST || "0.0.0.0";
 
 console.log("[SERVER] Initializing...");
 initDatabase()
   .then(() => {
-    server.listen(PORT, () => {
-      console.log(`[SERVER] Running on port ${PORT}`);
+    server.listen(PORT, HOST, () => {
+      console.log(`[SERVER] Running on ${HOST}:${PORT}`);
     });
   })
   .catch((err) => {

@@ -39,7 +39,7 @@ function handleAuctionEvents(io, socket) {
   socket.on("auctionList:join", (status) => {
     const roomName = `auction_list:${status}`; // e.g., "auction_list:active" or "auction_list:scheduled"
     socket.join(roomName);
-    console.log(`[AUCTION LIST] User ${socket.userId} joined ${roomName}`);
+    console.log(`[AUCTION LIST] ✓ User ${socket.userId} joined ${roomName}`);
   });
 
   // Leave auction list room
@@ -77,6 +77,17 @@ function handleAuctionEvents(io, socket) {
       const result = await placeBid(auctionId, socket.userId, bidAmount);
       console.log(`[AUCTION:BID] ✓ Bid placed successfully - New price: ${result.currentPrice}`);
 
+      // Send balance update to the bidder
+      socket.emit("balance:updated", { newBalance: result.newBalance });
+
+      // Get updated unique bidder count
+      const { pool } = require("../config/database");
+      const bidCountResult = await pool.query(
+        `SELECT COUNT(DISTINCT bidder_id) as bidder_count FROM auction_bids WHERE auction_id = $1`,
+        [auctionId]
+      );
+      const bidderCount = parseInt(bidCountResult.rows[0].bidder_count);
+
       // Broadcast new bid to all users in auction room with timer reset
       const bidData = {
         auctionId,
@@ -86,6 +97,7 @@ function handleAuctionEvents(io, socket) {
         currentPrice: result.currentPrice,
         timestamp: new Date(),
         remainingSeconds: 15, // Timer resets to 15 seconds after bid
+        bidderCount: bidderCount, // Number of unique bidders
       };
 
       io.to(`auction:${auctionId}`).emit("auction:newBid", bidData);
@@ -93,7 +105,9 @@ function handleAuctionEvents(io, socket) {
       // Also broadcast to auction list room so list page updates
       io.to("auction_list:active").emit("auction:newBid", bidData);
 
-      console.log(`[AUCTION:BID] ✓ Broadcasted new bid to auction:${auctionId} and auction_list:active`);
+      console.log(
+        `[AUCTION:BID] ✓ Broadcasted new bid to auction:${auctionId} and auction_list:active, bidderCount: ${bidderCount}, remainingSeconds: 15`
+      );
     } catch (error) {
       console.error(`[AUCTION:BID ERROR] User ${socket.userId}, Auction ${data.auctionId}:`, error.message);
       socket.emit("auction:error", { message: error.message });
@@ -108,6 +122,10 @@ function handleAuctionEvents(io, socket) {
 
 // Broadcast auction list updates
 function broadcastAuctionStarted(io, auctionId) {
+  console.log(
+    `[BROADCAST] 📢 Broadcasting auction ${auctionId} started to auction_list:active and auction_list:scheduled`
+  );
+
   io.to("auction_list:active").emit("auction_list:update", {
     type: "STATUS_CHANGE",
     auctionId: auctionId,

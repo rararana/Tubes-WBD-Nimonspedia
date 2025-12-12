@@ -317,7 +317,7 @@ class Auction {
             $countStmt->execute($params);
             $totalCount = $countStmt->fetch(PDO::FETCH_ASSOC)['total'];
 
-            // Get auctions
+            // Get auctions with bidder count
             $stmt = $this->db->prepare("
                 SELECT 
                     a.*,
@@ -325,13 +325,17 @@ class Auction {
                     p.price as product_price,
                     p.stock,
                     p.store_id,
+                    p.main_image_path,
                     s.store_name,
-                    u.name as seller_username
+                    u.name as seller_username,
+                    COUNT(DISTINCT ab.bidder_id) as bidder_count
                 FROM auctions a
                 JOIN products p ON a.product_id = p.product_id
                 JOIN stores s ON p.store_id = s.store_id
                 JOIN users u ON s.user_id = u.user_id
+                LEFT JOIN auction_bids ab ON a.auction_id = ab.auction_id
                 $whereClause
+                GROUP BY a.auction_id, p.product_name, p.price, p.stock, p.store_id, p.main_image_path, s.store_name, u.name
                 ORDER BY a.created_at DESC
                 LIMIT ? OFFSET ?
             ");

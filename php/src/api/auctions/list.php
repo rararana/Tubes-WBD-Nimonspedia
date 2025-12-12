@@ -94,7 +94,8 @@ try {
             'quantity' => (int)$auction['quantity'],
             'start_time' => $startTime,
             'end_time' => $endTime,
-            'seller_username' => $auction['seller_username']
+            'seller_username' => $auction['seller_username'],
+            'bidder_count' => (int)($auction['bidder_count'] ?? 0)
         ];
     }, $result['auctions']);
     

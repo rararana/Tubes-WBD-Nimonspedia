@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { phpApi } from "../../services/api";
 import { auctionService } from "../../services/auction";
@@ -18,11 +18,18 @@ export default function AuctionList() {
   const [currentTime, setCurrentTime] = useState(null);
   const [featureEnabled, setFeatureEnabled] = useState(true);
   const [featureReason, setFeatureReason] = useState("");
-  const [auctionTimers, setAuctionTimers] = useState({}); // Track remaining time for auto-end auctions
+  const [auctionTimers, setAuctionTimers] = useState({}); // Track end time for auto-end auctions (timestamp)
+  const [timerTick, setTimerTick] = useState(0); // Increments every second to trigger re-renders
 
   const searchDebounceTimer = useRef(null);
+  const activeTabRef = useRef(activeTab); // Keep ref to current active tab
   const { socket, connected } = useSocket();
   const navigate = useNavigate();
+
+  // Update ref when activeTab changes
+  useEffect(() => {
+    activeTabRef.current = activeTab;
+  }, [activeTab]);
 
   // Initialize current time based on server time
   useEffect(() => {
@@ -31,27 +38,11 @@ export default function AuctionList() {
     }
   }, [serverTime]);
 
-  // Update auto-end timers every second for active auctions
+  // Update timer tick every second to trigger re-renders for countdown display
   useEffect(() => {
     const interval = setInterval(() => {
-      setAuctionTimers((prev) => {
-        const updated = { ...prev };
-        let hasChanges = false;
-
-        Object.keys(updated).forEach((auctionId) => {
-          if (updated[auctionId] > 0) {
-            updated[auctionId] -= 1;
-            hasChanges = true;
-          } else if (updated[auctionId] === 0) {
-            // Timer expired, remove from list
-            setAuctions((prevAuctions) => prevAuctions.filter((a) => a.auction_id !== parseInt(auctionId)));
-            delete updated[auctionId];
-            hasChanges = true;
-          }
-        });
-
-        return hasChanges ? updated : prev;
-      });
+      setTimerTick((prev) => prev + 1);
+      // Note: Don't remove auctions when timer expires - wait for server confirmation via WebSocket
     }, 1000);
 
     return () => clearInterval(interval);
@@ -64,13 +55,16 @@ export default function AuctionList() {
         // Calculate remaining time based on server's seconds_since_activity
         const elapsed = Math.floor(auction.seconds_since_activity || 0);
         const remaining = Math.max(0, 15 - elapsed);
+        const endTime = Date.now() + remaining * 1000;
         console.log(
-          `Initializing timer for auction ${auction.auction_id}: ${remaining}s remaining (elapsed: ${elapsed}s)`
+          `Initializing timer for auction ${auction.auction_id}: ${remaining}s remaining (ends at ${new Date(
+            endTime
+          ).toLocaleTimeString()})`
         );
-        setAuctionTimers((prev) => ({ ...prev, [auction.auction_id]: remaining }));
+        setAuctionTimers((prev) => ({ ...prev, [auction.auction_id]: endTime }));
       }
     });
-  }, [auctions]);
+  }, [auctions, auctionTimers]);
 
   // Update current time every second
   useEffect(() => {
@@ -95,15 +89,21 @@ export default function AuctionList() {
 
   // Join/leave auction list room based on active tab
   useEffect(() => {
-    if (!socket || !connected) return;
+    if (!socket || !connected) {
+      console.log("[AUCTION LIST] Cannot join room:", { socket: !!socket, connected, activeTab });
+      return;
+    }
 
     // Join the appropriate room
     socket.emit("auctionList:join", activeTab);
-    console.log(`Joined auction list room: ${activeTab}`);
+    console.log(`[AUCTION LIST] Joined auction list room: ${activeTab}`);
 
     return () => {
       // Leave room on cleanup
-      socket.emit("auctionList:leave", activeTab);
+      if (socket && socket.connected) {
+        socket.emit("auctionList:leave", activeTab);
+        console.log(`[AUCTION LIST] Left auction list room: ${activeTab}`);
+      }
     };
   }, [socket, connected, activeTab]);
 
@@ -112,13 +112,16 @@ export default function AuctionList() {
     if (!socket || !connected) return;
 
     const handleAuctionUpdate = (data) => {
-      console.log("Auction update received:", data);
+      const currentTab = activeTabRef.current;
+      console.log("[AUCTION LIST] Auction update received:", data, "Current tab:", currentTab);
 
       if (data.type === "NEW") {
         // Add new auction to list if it matches current filter
         const auctionStatus = data.auction?.status || data.newStatus || "scheduled";
-        if (auctionStatus === activeTab) {
+        console.log(`[AUCTION LIST] NEW auction, status: ${auctionStatus}, activeTab: ${currentTab}`);
+        if (auctionStatus === currentTab) {
           // Reload to get full auction data from API
+          console.log("[AUCTION LIST] Reloading auctions for NEW event");
           loadAuctions();
         }
       } else if (data.type === "UPDATE") {
@@ -127,20 +130,34 @@ export default function AuctionList() {
           prev.map((a) => (a.auction_id === data.auction.auction_id ? { ...a, ...data.auction } : a))
         );
       } else if (data.type === "STATUS_CHANGE") {
+        const currentTab = activeTabRef.current;
+        console.log(
+          `[AUCTION LIST] STATUS_CHANGE: auction ${data.auctionId} -> ${data.newStatus}, Current tab: ${currentTab}`
+        );
+
         if (data.newStatus === "active") {
-          if (activeTab === "active") {
-            // Auction just started - reload active tab to get full auction data
+          // Auction just started
+          if (currentTab === "active") {
+            // On active tab - reload to show the new active auction
+            console.log("[AUCTION LIST] On active tab, reloading to show new auction");
             loadAuctions();
-          } else if (activeTab === "scheduled") {
-            // Remove from scheduled tab since it became active
+          } else if (currentTab === "scheduled") {
+            // On scheduled tab - remove it since it's no longer scheduled
+            console.log("[AUCTION LIST] On scheduled tab, removing auction that became active");
             setAuctions((prev) => prev.filter((a) => a.auction_id !== data.auctionId));
           }
         } else if (data.newStatus === "ended") {
           // Remove ended auction from any tab
-          setAuctions((prev) => prev.filter((a) => a.auction_id !== data.auctionId));
+          const endedAuctionId = parseInt(data.auctionId); // Ensure number comparison
+          console.log("[AUCTION LIST] Auction ended, removing from list. ID:", endedAuctionId);
+          setAuctions((prev) => {
+            const filtered = prev.filter((a) => a.auction_id !== endedAuctionId);
+            console.log("[AUCTION LIST] Auctions before:", prev.length, "after:", filtered.length);
+            return filtered;
+          });
           setAuctionTimers((prev) => {
             const updated = { ...prev };
-            delete updated[data.auctionId];
+            delete updated[endedAuctionId];
             return updated;
           });
         }
@@ -151,36 +168,73 @@ export default function AuctionList() {
     };
 
     const handleAuctionEnded = (data) => {
-      console.log("Auction ended:", data);
+      const endedAuctionId = parseInt(data.auctionId); // Ensure number comparison
+      console.log("[AUCTION LIST] Auction ended event received. ID:", endedAuctionId);
       // Remove ended auction from list
-      setAuctions((prev) => prev.filter((a) => a.auction_id !== data.auctionId));
+      setAuctions((prev) => {
+        const filtered = prev.filter((a) => a.auction_id !== endedAuctionId);
+        console.log("[AUCTION LIST] handleAuctionEnded - Auctions before:", prev.length, "after:", filtered.length);
+        return filtered;
+      });
       // Clean up timer
       setAuctionTimers((prev) => {
         const updated = { ...prev };
-        delete updated[data.auctionId];
+        delete updated[endedAuctionId];
         return updated;
       });
     };
 
     const handleNewBid = (data) => {
-      console.log("New bid received:", data);
+      console.log("[AUCTION LIST] New bid received:", data);
+      console.log(
+        "[AUCTION LIST] Bid data - auctionId:",
+        data.auctionId,
+        "bidderCount:",
+        data.bidderCount,
+        "remainingSeconds:",
+        data.remainingSeconds
+      );
+
+      // Only update if we're on the active tab
+      if (activeTabRef.current !== "active") {
+        console.log("[AUCTION LIST] Not on active tab, ignoring bid update");
+        return;
+      }
+
       // Update auction with new bid information
-      setAuctions((prev) =>
-        prev.map((a) =>
-          a.auction_id === data.auctionId
+      setAuctions((prev) => {
+        const auctionId = parseInt(data.auctionId); // Ensure number comparison
+        const updated = prev.map((a) =>
+          a.auction_id === auctionId
             ? {
                 ...a,
                 current_price: data.currentPrice,
                 winner_id: data.bidderId,
-                bidder_count: (a.bidder_count || 0) + 1,
+                bidder_count: data.bidderCount !== undefined ? data.bidderCount : a.bidder_count, // Use server count
               }
             : a
-        )
-      );
+        );
+        console.log(
+          "[AUCTION LIST] Updated auctions after bid:",
+          updated.find((a) => a.auction_id === auctionId)
+        );
+        return updated;
+      });
 
-      // Reset timer based on server's remaining seconds
+      // Reset timer to 15 seconds from now for this auction
       const remainingSeconds = data.remainingSeconds || 15;
-      setAuctionTimers((prev) => ({ ...prev, [data.auctionId]: remainingSeconds }));
+      const auctionId = parseInt(data.auctionId); // Ensure number for timer key
+      const endTime = Date.now() + remainingSeconds * 1000;
+      console.log(
+        `[AUCTION LIST] Resetting timer for auction ${auctionId} to ${remainingSeconds}s (ends at ${new Date(
+          endTime
+        ).toLocaleTimeString()})`
+      );
+      setAuctionTimers((prev) => {
+        const newTimers = { ...prev, [auctionId]: endTime };
+        console.log("[AUCTION LIST] New timers state:", newTimers);
+        return newTimers;
+      });
     };
 
     // Listen to multiple events
@@ -193,7 +247,7 @@ export default function AuctionList() {
       socket.off("auction:ended", handleAuctionEnded);
       socket.off("auction:newBid", handleNewBid);
     };
-  }, [socket, connected, activeTab]);
+  }, [socket, connected, activeTab]); // Need activeTab to refresh handlers with updated loadAuctions closure
 
   const checkFeatureFlag = async () => {
     try {
@@ -285,11 +339,13 @@ export default function AuctionList() {
   };
 
   const calculateRemainingTime = (auction) => {
-    if (!currentTime) return null;
-
     // For active auctions with null end_time (15-second auto-end), use local timer
-    if (auction.status === "active" && !auction.end_time) {
-      const remainingSeconds = auctionTimers[auction.auction_id] || 15;
+    if (auction.status === "active" && auctionTimers[auction.auction_id]) {
+      const endTime = auctionTimers[auction.auction_id];
+      const now = Date.now();
+      const diff = endTime - now;
+      const remainingSeconds = Math.max(0, Math.floor(diff / 1000));
+
       return {
         expired: remainingSeconds === 0,
         hours: 0,
@@ -300,12 +356,13 @@ export default function AuctionList() {
     }
 
     // For scheduled auctions or active with explicit end_time
+    if (!currentTime) return null;
     const targetTime = auction.status === "active" ? new Date(auction.end_time) : new Date(auction.start_time);
 
     const diff = targetTime.getTime() - currentTime.getTime();
 
     if (diff <= 0) {
-      setAuctions((prev) => prev.filter((a) => a.auction_id !== auction.auction_id));
+      // Don't remove auction - let server handle via WebSocket event
       return { expired: true, hours: 0, minutes: 0, seconds: 0 };
     }
 
@@ -439,7 +496,7 @@ export default function AuctionList() {
           </div>
         ) : (
           <>
-            <div className="auction-grid">
+            <div className="auction-grid" data-tick={timerTick}>
               {auctions.map((auction) => {
                 const remainingTime = calculateRemainingTime(auction);
 

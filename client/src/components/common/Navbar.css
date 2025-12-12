@@ -102,12 +102,8 @@
 
 .nav-cart-link span:not(.cart-badge),
 a[href*="chat"] span,
-.btn-topup span {
+.btn-topup span { 
   display: none !important;
-}
-
-.nav-link span {
-  display: inline-block !important;
 }
 
 @media (max-width: 1200px) and (min-width: 993px) {
