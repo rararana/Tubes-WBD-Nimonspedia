@@ -104,6 +104,12 @@
   font-weight: 600;
 }
 
+.nav-cart-link span:not(.cart-badge),
+a[href*="chat"] span,
+.btn-topup span {
+  display: none;
+}
+
 .nav-cart-link {
   position: relative;
 }
@@ -111,16 +117,16 @@
   display: inline-block;
   background-color: var(--danger-color);
   color: white;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
-  padding: 2px 6px;
+  padding: 1px 4px;
   border-radius: 10px;
   min-width: 18px;
   text-align: center;
-  margin-left: -4px;
+  margin-left: -8px;
   position: absolute;
-  top: 2px;
-  right: 2px;
+  top: 1px;
+  right: 1px;
 }
 
 .cart-badge:empty {
@@ -209,6 +215,7 @@
   font-weight: 500;
   padding: 8px;
 }
+
 .btn-topup:hover {
   background-color: var(--c-light-bg);
   border-color: var(--c-accent);
@@ -216,7 +223,6 @@
 
 /* ======================================
 Modals (Topup & Logout)
-(Gaya disamakan dengan cart/checkout.css)
 ====================================== */
 .modal {
   display: none;
@@ -392,63 +398,78 @@ Navbar Responsive
     gap: 0;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
     border-top: 1px solid var(--border-color);
+    max-height: calc(100vh - 70px);
+    overflow-y: auto;
   }
 
   .nav-links.active {
     display: flex;
   }
 
-  .nav-link {
-    padding: 14px 20px;
+  .nav-link,
+  .btn-topup,
+  .btn-logout,
+  .nav-user-name,
+  .nav-balance {
+    padding: 14px 20px !important;
+    width: 100%;
     border-radius: 0;
+    border: none;
     border-bottom: 1px solid var(--border-color);
-  }
-  .nav-link:hover {
-    background-color: var(--light-gray);
-  }
-
-  .nav-actions-group {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    margin-left: 0;
-    padding-left: 0;
-    border-left: none;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: left;
+    gap: 12px;
+    font-size: 1rem;
+    font-weight: 500;
+    box-sizing: border-box;
+    background: transparent;
+    color: var(--text-secondary);
   }
 
+  .nav-cart-link span:not(.cart-badge),
+  a[href*="chat"] span,
+  .btn-topup span {
+    display: inline-block;
+  }
+
+  .nav-actions-group,
   .nav-user-info {
     flex-direction: column;
     align-items: stretch;
     gap: 0;
-    padding-left: 0;
     margin-left: 0;
+    padding-left: 0;
     border-left: none;
-    border-top: 1px solid var(--border-color);
   }
 
-  .nav-user-name {
-    padding: 14px 20px;
-    border-bottom: 1px solid var(--border-color);
-  }
-  .nav-user-name span {
-    max-width: none;
-  }
-
-  .nav-balance {
-    padding: 14px 20px;
-    border-bottom: 1px solid var(--border-color);
-  }
-
-  .btn-topup,
-  .btn-logout {
-    padding: 14px 20px;
-    border-radius: 0;
-    justify-content: center;
-    text-align: center;
-    margin: 0;
+  .nav-link:hover, .btn-topup:hover {
+    background-color: var(--light-gray);
   }
 
   .btn-topup {
-    border-bottom: 1px solid var(--border-color);
+    background-color: var(--c-light-bg-tint);
+    color: var(--c-primary);
+  }
+
+  .btn-logout {
+    background-color: var(--danger-color);
+    color: var(--white);
+    border-bottom: none; 
+  }
+
+  .nav-user-name span {
+    max-width: none;
+  }
+  
+  .cart-badge {
+    position: static;
+    margin-left: auto;
+    transform: none;
+    background-color: var(--danger-color);
+    color: white;
+    padding: 2px 8px;
+    border-radius: 12px;
   }
 }
