@@ -15,6 +15,7 @@ export default function Navbar() {
   const [cartCount, setCartCount] = useState(0);
   
   const location = useLocation();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isActive = (path) => location.pathname === path;
 
@@ -44,33 +45,76 @@ export default function Navbar() {
 
   const handleTopupSubmit = async (e) => {
     e.preventDefault();
+
+    if (isSubmitting) {
+      console.log("Submit already in progress");
+      return;
+    }
+
     const amount = parseInt(topupAmount);
+    
     if (amount < 10000) {
       setTopupMessage({ text: "Minimal top-up Rp 10.000", type: "error" });
       return;
     }
 
+    setIsSubmitting(true);
+    setTopupMessage({ text: "Memproses...", type: "success" });
+
     try {
-      const response = await fetch("/api/topup.php", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount }),
+      const response = await phpApi.post("/balance/balance", { 
+        action: "topup",
+        amount: amount
       });
 
-      const data = await response.json();
-      if (data.success) {
+      const data = response.data || response;
+      if (data.success === true) {
         setTopupMessage({ text: "Top-up berhasil!", type: "success" });
-        setBalance(data.newBalance);
+        const newBalance = data.newBalance;
+        setBalance(newBalance);
         setTopupAmount("");
+        
         setTimeout(() => {
           setTopupModalOpen(false);
           setTopupMessage({ text: "", type: "" });
-        }, 2000);
+          setIsSubmitting(false);
+        }, 1500);
       } else {
-        setTopupMessage({ text: data.message || "Gagal melakukan top-up", type: "error" });
+        setTopupMessage({ 
+          text: data.message || "Gagal melakukan top-up", 
+          type: "error" 
+        });
+        setIsSubmitting(false);
       }
     } catch (error) {
-      setTopupMessage({ text: "Terjadi kesalahan", type: "error" });
+      if (error.response && error.response.data) {
+        const errorData = error.response.data;
+
+        if (errorData.success === true) {
+          setTopupMessage({ text: "Top-up berhasil!", type: "success" });
+          setBalance(errorData.newBalance);
+          setTopupAmount("");
+          
+          setTimeout(() => {
+            setTopupModalOpen(false);
+            setTopupMessage({ text: "", type: "" });
+            setIsSubmitting(false);
+          }, 1500);
+          return;
+        }
+        
+        setTopupMessage({ 
+          text: errorData.message || "Terjadi kesalahan", 
+          type: "error" 
+        });
+      } else {
+        setTopupMessage({ 
+          text: "Tidak dapat terhubung ke server", 
+          type: "error" 
+        });
+      }
+      
+      setIsSubmitting(false);
     }
   };
 

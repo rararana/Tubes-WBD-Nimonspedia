@@ -7,6 +7,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const topupAmountInput = document.getElementById("topupAmount");
   const topupMessage = document.getElementById("topupMessage");
   const navBalanceEl = document.querySelector("#navbar-balance");
+  const submitBtn = topupForm?.querySelector('button[type="submit"]');
+
+  // Prevent double submit
+  let isSubmitting = false;
 
   const clearMessage = () => {
     topupMessage.textContent = "";
@@ -26,6 +30,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (modal) modal.classList.remove("active");
     if (topupForm) topupForm.reset();
     clearMessage();
+    isSubmitting = false;
+    if (submitBtn) submitBtn.disabled = false;
   };
 
   if (openModalBtn && closeModalBtn && modal && topupForm) {
@@ -35,6 +41,12 @@ document.addEventListener("DOMContentLoaded", () => {
     // Handle Form Submission
     topupForm.addEventListener("submit", function (e) {
       e.preventDefault();
+
+      if (isSubmitting) {
+        console.log("Submit already in progress");
+        return;
+      }
+
       const amount = topupAmountInput.value;
       clearMessage();
 
@@ -42,6 +54,9 @@ document.addEventListener("DOMContentLoaded", () => {
         showMessage("Masukkan jumlah minimal Rp 10.000.", "error");
         return;
       }
+
+      isSubmitting = true;
+      if (submitBtn) submitBtn.disabled = true;
 
       showMessage("Memproses top-up...", "success");
 
@@ -65,9 +80,15 @@ document.addEventListener("DOMContentLoaded", () => {
                   navBalanceEl.textContent = result.newBalanceFormatted;
                 }
 
-                setTimeout(closeModal, 2000);
+                topupAmountInput.value = "";
+                
+                setTimeout(() => {
+                  closeModal();
+                }, 1500);
               } else {
                 showMessage(result.message || "Terjadi kesalahan.", "error");
+                isSubmitting = false;
+                if (submitBtn) submitBtn.disabled = false;
               }
             } catch (parseError) {
               console.error("Parse error:", parseError);
@@ -75,9 +96,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 "Terjadi kesalahan saat memproses response.",
                 "error"
               );
+              isSubmitting = false;
+              if (submitBtn) submitBtn.disabled = false;
             }
           } else {
             showMessage("Terjadi kesalahan.", "error");
+            isSubmitting = false;
+            if (submitBtn) submitBtn.disabled = false;
           }
         };
 
@@ -85,6 +110,8 @@ document.addEventListener("DOMContentLoaded", () => {
         xhttp.onerror = function () {
           console.error("Error:", xhttp.statusText);
           showMessage("Tidak dapat terhubung ke server.", "error");
+          isSubmitting = false;
+          if (submitBtn) submitBtn.disabled = false;
         };
 
         // Prepare request data
@@ -101,6 +128,8 @@ document.addEventListener("DOMContentLoaded", () => {
       } catch (error) {
         console.error("Error:", error);
         showMessage("Tidak dapat terhubung ke server.", "error");
+        isSubmitting = false;
+        if (submitBtn) submitBtn.disabled = false;
       }
     });
   }

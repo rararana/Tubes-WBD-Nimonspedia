@@ -194,27 +194,6 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    const openTopupModalBtn = document.getElementById('openTopupModal');
-    const topupModal = document.getElementById('topup-modal');
-    const closeTopupModalBtn = document.getElementById('closeTopupModal');
-
-    if (openTopupModalBtn && topupModal && closeTopupModalBtn) {
-        openTopupModalBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            topupModal.classList.add('active');
-        });
-
-        closeTopupModalBtn.addEventListener('click', function() {
-            topupModal.classList.remove('active');
-        });
-        
-        topupModal.addEventListener('click', function(e) {
-            if (e.target === topupModal) {
-                topupModal.classList.remove('active');
-            }
-        });
-    }
-
     const openLogoutModalBtn = document.getElementById('openLogoutModal');
     const logoutModal = document.getElementById('logout-modal');
     const cancelLogoutBtn = document.getElementById('cancelLogout');
