@@ -3,21 +3,23 @@
  * Handles push events and notification clicks
  */
 
+const SW_VERSION = "v2.0.0"; // Increment this to force update
+
 // Install event
 self.addEventListener("install", (event) => {
-  console.log("[SW] Service Worker installing...");
+  console.log(`[SW] Service Worker ${SW_VERSION} installing...`);
   self.skipWaiting();
 });
 
 // Activate event
 self.addEventListener("activate", (event) => {
-  console.log("[SW] Service Worker activated");
+  console.log(`[SW] Service Worker ${SW_VERSION} activated`);
   event.waitUntil(self.clients.claim());
 });
 
 // Push event
 self.addEventListener("push", (event) => {
-  console.log("[SW] Push notification received");
+  console.log("[SW] 📬 Push notification received");
 
   let notificationData = {
     title: "Nimonspedia",
@@ -25,19 +27,24 @@ self.addEventListener("push", (event) => {
     icon: "/images/nimonspedia-logo2.png",
     badge: "/images/badge.png",
     data: {},
+    tag: "notification-" + Date.now(), // Default unique tag
   };
+
+  console.log(event);
 
   if (event.data) {
     try {
       const payload = event.data.json();
+      console.log("[SW] Push payload:", payload);
       notificationData = {
         title: payload.title || notificationData.title,
         body: payload.body || notificationData.body,
         icon: payload.icon || notificationData.icon,
         badge: payload.badge || notificationData.badge,
         data: payload.data || {},
-        tag: payload.data?.type || "notification", // Group similar notifications
-        requireInteraction: false, // Don't require user interaction to dismiss
+        // 🔥 CRITICAL CHANGE: Make tag unique so every message is a NEW popup
+        tag: (payload.data?.type || "notification") + "-" + Date.now(),
+        requireInteraction: false,
       };
     } catch (error) {
       console.error("[SW] Error parsing push payload:", error);
@@ -52,6 +59,7 @@ self.addEventListener("push", (event) => {
       data: notificationData.data,
       tag: notificationData.tag,
       requireInteraction: notificationData.requireInteraction,
+      renotify: true, // 🔥 Force a new alert/vibration even if tag exists
     })
   );
 });
@@ -66,13 +74,13 @@ self.addEventListener("notificationclick", (event) => {
   let targetUrl = "/";
 
   // Determine target URL based on notification type
-  if (data.type === "chat") {
+  if (data && data.type === "chat") {
     targetUrl = `/chat?store=${data.storeId}&buyer=${data.buyerId}`;
-  } else if (data.type === "auction") {
+  } else if (data && data.type === "auction") {
     targetUrl = `/auction/${data.auctionId}`;
-  } else if (data.type === "order") {
+  } else if (data && data.type === "order") {
     targetUrl = `/orders/${data.orderId}`;
-  } else if (data.url) {
+  } else if (data && data.url) {
     targetUrl = data.url;
   }
 
@@ -82,8 +90,12 @@ self.addEventListener("notificationclick", (event) => {
       // Check if there's already a window open
       for (let i = 0; i < clientList.length; i++) {
         const client = clientList[i];
+
+        // Safety check if client.url exists
+        if (!client.url) continue;
+
         const clientUrl = new URL(client.url);
-        const targetUrlObj = new URL(targetUrl, client.url);
+        const targetUrlObj = new URL(targetUrl, self.location.origin); // Fix relative URL issues
 
         // If the target URL is already open, focus it
         if (clientUrl.pathname === targetUrlObj.pathname) {
@@ -99,8 +111,7 @@ self.addEventListener("notificationclick", (event) => {
   );
 });
 
-// Background sync (optional - for offline notification queuing)
+// Background sync (optional)
 self.addEventListener("sync", (event) => {
   console.log("[SW] Background sync:", event.tag);
-  // Can be used to sync notifications when coming back online
 });

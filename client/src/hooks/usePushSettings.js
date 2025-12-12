@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
-
-const API_BASE_URL = import.meta.env.VITE_NODE_API_URL || "http://localhost:3000";
+import { nodeApi } from "../services/api";
 
 /**
  * Hook for managing push notification preferences
@@ -18,16 +17,8 @@ export function usePushSettings() {
   const fetchPreferences = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`${API_BASE_URL}/api/push/preferences`, {
-        credentials: "include",
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch preferences");
-      }
-
-      const data = await response.json();
-      setPreferences(data.preferences);
+      const response = await nodeApi.get("/push/preferences");
+      setPreferences(response.data.preferences);
       setError(null);
     } catch (err) {
       console.error("[Push] Error fetching preferences:", err);
@@ -41,19 +32,7 @@ export function usePushSettings() {
   const updatePreferences = async (newPreferences) => {
     try {
       setLoading(true);
-      const response = await fetch(`${API_BASE_URL}/api/push/preferences`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify(newPreferences),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to update preferences");
-      }
-
+      await nodeApi.put("/push/preferences", newPreferences);
       setPreferences(newPreferences);
       setError(null);
       return true;

@@ -1,5 +1,13 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import { phpApi, nodeApi } from "../services/api";
+import {
+  registerServiceWorker,
+  requestNotificationPermission,
+  subscribeToPush,
+  getExistingSubscription,
+  sendSubscriptionToServer,
+  isPushSupported,
+} from "../utils/pushNotifications";
 
 const AuthContext = createContext(null);
 
@@ -11,6 +19,61 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     checkAuth();
   }, []);
+
+  const initializePushNotifications = async () => {
+    try {
+      // Check if push is supported
+      if (!isPushSupported()) {
+        console.log("[Push] Push notifications not supported in this browser");
+        return;
+      }
+
+      // Request notification permission if not already granted
+      const permission = await requestNotificationPermission();
+      if (permission !== "granted") {
+        console.log("[Push] Notification permission not granted");
+        return;
+      }
+
+      // Register service worker
+      const registration = await registerServiceWorker();
+      
+      // Check if already subscribed
+      let subscription = await getExistingSubscription(registration);
+      
+      if (!subscription) {
+        // Get VAPID public key from server
+        const configResponse = await nodeApi.get("/push/vapid-public-key");
+        const vapidPublicKey = configResponse.data.publicKey;
+        
+        console.log("[Push] Subscribing with VAPID key:", vapidPublicKey.substring(0, 20) + "...");
+        
+        // Subscribe to push
+        subscription = await subscribeToPush(registration, vapidPublicKey);
+        console.log("[Push] New subscription created");
+      } else {
+        console.log("[Push] Using existing subscription");
+      }
+
+      // Send subscription to server
+      await sendSubscriptionToServer(subscription);
+      console.log("[Push] ✓ Push notifications initialized successfully");
+    } catch (error) {
+      console.error("[Push] Failed to initialize push notifications:", error);
+      console.error("[Push] Error details:", {
+        name: error.name,
+        message: error.message,
+        code: error.code
+      });
+      
+      // Show user-friendly message based on error
+      if (error.name === "AbortError" || error.message.includes("push service error")) {
+        console.warn("[Push] ⚠️  Push notifications are not available on localhost HTTP in some browsers.");
+        console.warn("[Push] ⚠️  This is expected behavior. Push notifications will work on HTTPS in production.");
+        console.warn("[Push] ⚠️  You can still test other features. Outbid notifications will work once deployed to HTTPS.");
+      }
+    }
+  };
 
   const checkAuth = async () => {
     try {
@@ -54,6 +117,9 @@ export function AuthProvider({ children }) {
         if (response.data.authenticated) {
           setUser(response.data.user);
           console.log("User authenticated:", response.data.user.name);
+          
+          // Initialize push notifications for authenticated user
+          initializePushNotifications();
         } else {
           setUser(null);
           console.log("No active PHP session");

@@ -17,8 +17,7 @@ const formatRelativeTime = (dateString) => {
   const diffInSeconds = Math.floor((now - date) / 1000);
 
   if (diffInSeconds < 60) return "Baru saja";
-  if (diffInSeconds < 3600)
-    return `${Math.floor(diffInSeconds / 60)} menit lalu`;
+  if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)} menit lalu`;
   if (diffInSeconds < 86400) {
     const hours = Math.floor(diffInSeconds / 3600);
     return `${hours} jam lalu`;
@@ -98,12 +97,7 @@ export default function ChatPage() {
       return;
     }
 
-    if (
-      selectedRoom &&
-      String(selectedRoom.store_id) === String(storeId) &&
-      productId &&
-      attachedProduct
-    ) {
+    if (selectedRoom && String(selectedRoom.store_id) === String(storeId) && productId && attachedProduct) {
       console.log("Already handled, skipping");
       return;
     }
@@ -129,10 +123,7 @@ export default function ChatPage() {
             fetchedProduct = null;
           }
         } else {
-          console.error(
-            "API returned unsuccessful response:",
-            productResponse.data
-          );
+          console.error("API returned unsuccessful response:", productResponse.data);
         }
       } catch (err) {
         console.error("Failed to load product from URL:", err);
@@ -141,9 +132,7 @@ export default function ChatPage() {
     }
 
     try {
-      const existingRoom = rooms.find(
-        (r) => String(r.store_id) === String(storeId)
-      );
+      const existingRoom = rooms.find((r) => String(r.store_id) === String(storeId));
 
       if (existingRoom) {
         console.log("Room exists, selecting:", existingRoom);
@@ -156,10 +145,7 @@ export default function ChatPage() {
         setAttachedImage(null);
 
         const updatedRooms = rooms.map((r) => {
-          if (
-            r.store_id === existingRoom.store_id &&
-            r.buyer_id === existingRoom.buyer_id
-          ) {
+          if (r.store_id === existingRoom.store_id && r.buyer_id === existingRoom.buyer_id) {
             return { ...r, unread_count: 0 };
           }
           return r;
@@ -196,11 +182,7 @@ export default function ChatPage() {
         setAttachedProduct(fetchedProduct);
 
         const newUrl =
-          window.location.protocol +
-          "//" +
-          window.location.host +
-          window.location.pathname +
-          `?storeId=${storeId}`;
+          window.location.protocol + "//" + window.location.host + window.location.pathname + `?storeId=${storeId}`;
         window.history.replaceState({ path: newUrl }, "", newUrl);
       }
     } catch (error) {
@@ -216,8 +198,7 @@ export default function ChatPage() {
       } else {
         const lowerQuery = searchQuery.toLowerCase();
         const filtered = rooms.filter((room) => {
-          const name =
-            user.role === "BUYER" ? room.store_name : room.buyer_name;
+          const name = user.role === "BUYER" ? room.store_name : room.buyer_name;
           return name.toLowerCase().includes(lowerQuery);
         });
         setFilteredRooms(filtered);
@@ -232,9 +213,7 @@ export default function ChatPage() {
         setFilteredStoreList(storeList);
       } else {
         const lowerQuery = storeSearchQuery.toLowerCase();
-        const filtered = storeList.filter((store) =>
-          store.store_name.toLowerCase().includes(lowerQuery)
-        );
+        const filtered = storeList.filter((store) => store.store_name.toLowerCase().includes(lowerQuery));
         setFilteredStoreList(filtered);
       }
     }, 300);
@@ -337,9 +316,7 @@ export default function ChatPage() {
 
         const container = messagesContainerRef.current;
         if (container) {
-          const isAtBottom =
-            container.scrollHeight - container.scrollTop <=
-            container.clientHeight + 150;
+          const isAtBottom = container.scrollHeight - container.scrollTop <= container.clientHeight + 150;
 
           if (isAtBottom || isOwnMessage) {
             setTimeout(scrollToBottom, 100);
@@ -355,9 +332,7 @@ export default function ChatPage() {
 
       setRooms((prevRooms) => {
         const roomIndex = prevRooms.findIndex(
-          (r) =>
-            String(r.store_id) === String(message.store_id) &&
-            String(r.buyer_id) === String(message.buyer_id)
+          (r) => String(r.store_id) === String(message.store_id) && String(r.buyer_id) === String(message.buyer_id)
         );
 
         if (roomIndex === -1) {
@@ -366,8 +341,7 @@ export default function ChatPage() {
         }
 
         const targetRoom = { ...prevRooms[roomIndex] };
-        targetRoom.last_message =
-          message.preview_content || message.content || "";
+        targetRoom.last_message = message.preview_content || message.content || "";
         targetRoom.last_messaged_at = new Date().toISOString();
 
         if (!isCurrentChat) {
@@ -383,14 +357,11 @@ export default function ChatPage() {
     };
 
     const handleRoomUpdate = (data) => {
-      const { storeId, buyerId, lastMessage, lastMessagedAt, incrementUnread } =
-        data;
+      const { storeId, buyerId, lastMessage, lastMessagedAt, incrementUnread } = data;
 
       setRooms((prevRooms) => {
         const roomIndex = prevRooms.findIndex(
-          (r) =>
-            String(r.store_id) === String(storeId) &&
-            String(r.buyer_id) === String(buyerId)
+          (r) => String(r.store_id) === String(storeId) && String(r.buyer_id) === String(buyerId)
         );
 
         if (roomIndex === -1) {
@@ -429,11 +400,7 @@ export default function ChatPage() {
         setIsTyping(true);
 
         const container = messagesContainerRef.current;
-        if (
-          container &&
-          container.scrollHeight - container.scrollTop <=
-            container.clientHeight + 100
-        ) {
+        if (container && container.scrollHeight - container.scrollTop <= container.clientHeight + 100) {
           scrollToBottom();
         }
       }
@@ -457,9 +424,7 @@ export default function ChatPage() {
     socket.on("chat:stopTyping", handleStopTyping);
     socket.on("chat:messageStatus", ({ messageId, status }) => {
       if (status === "read") {
-        setMessages((prevMessages) =>
-          prevMessages.map((message) => ({ ...message, status: "read" }))
-        );
+        setMessages((prevMessages) => prevMessages.map((message) => ({ ...message, status: "read" })));
       }
     });
     socket.on("chat:history", (history) => {
@@ -494,9 +459,7 @@ export default function ChatPage() {
 
   const updateMessageStatus = (messageId, status) => {
     setMessages((prevMessages) =>
-      prevMessages.map((message) =>
-        message.message_id === messageId ? { ...message, status } : message
-      )
+      prevMessages.map((message) => (message.message_id === messageId ? { ...message, status } : message))
     );
   };
 
@@ -504,9 +467,7 @@ export default function ChatPage() {
     try {
       const response = await nodeApi.get("/chat/rooms");
       const sortedRooms = response.data.rooms.sort((a, b) => {
-        return (
-          new Date(b.last_messaged_at || 0) - new Date(a.last_messaged_at || 0)
-        );
+        return new Date(b.last_messaged_at || 0) - new Date(a.last_messaged_at || 0);
       });
       setRooms(sortedRooms);
       setFilteredRooms(sortedRooms);
@@ -518,11 +479,7 @@ export default function ChatPage() {
   };
 
   const handleRoomSelect = (room, keepAttachment = false) => {
-    if (
-      selectedRoom?.store_id === room.store_id &&
-      selectedRoom?.buyer_id === room.buyer_id
-    )
-      return;
+    if (selectedRoom?.store_id === room.store_id && selectedRoom?.buyer_id === room.buyer_id) return;
 
     const updatedRooms = rooms.map((r) => {
       if (r.store_id === room.store_id && r.buyer_id === room.buyer_id) {
@@ -562,9 +519,7 @@ export default function ChatPage() {
   };
 
   const handleSelectStoreFromModal = (targetStore) => {
-    const existingRoom = rooms.find(
-      (r) => String(r.store_id) === String(targetStore.store_id)
-    );
+    const existingRoom = rooms.find((r) => String(r.store_id) === String(targetStore.store_id));
 
     if (existingRoom) {
       handleRoomSelect(existingRoom);
@@ -656,12 +611,18 @@ export default function ChatPage() {
 
   const sendMessage = async (e) => {
     e.preventDefault();
-    if (
-      (!newMessage.trim() && !attachedProduct && !attachedImage) ||
-      !socket ||
-      !selectedRoom
-    )
+    console.log("[CHAT] sendMessage called", {
+      hasMessage: !!newMessage.trim(),
+      hasProduct: !!attachedProduct,
+      hasImage: !!attachedImage,
+      hasSocket: !!socket,
+      hasRoom: !!selectedRoom,
+      connected,
+    });
+    if ((!newMessage.trim() && !attachedProduct && !attachedImage) || !socket || !selectedRoom) {
+      console.log("[CHAT] sendMessage blocked - missing requirements");
       return;
+    }
 
     if (attachedProduct) {
       sendProductMessage(attachedProduct);
@@ -682,13 +643,15 @@ export default function ChatPage() {
     }
 
     if (newMessage.trim()) {
+      const messageData = {
+        storeId: selectedRoom.store_id,
+        buyerId: selectedRoom.buyer_id,
+        messageType: "text",
+        content: newMessage.trim(),
+      };
+      console.log("[CHAT] Emitting text message:", messageData);
       setTimeout(() => {
-        socket.emit("chat:sendMessage", {
-          storeId: selectedRoom.store_id,
-          buyerId: selectedRoom.buyer_id,
-          messageType: "text",
-          content: newMessage.trim(),
-        });
+        socket.emit("chat:sendMessage", messageData);
         setNewMessage("");
       }, 100);
       setNewMessage("");
@@ -724,19 +687,8 @@ export default function ChatPage() {
               <h2>Chat</h2>
               {user.role === "BUYER" && (
                 <button className="btn-new-chat" onClick={handleOpenNewChat}>
-                  <svg
-                    width="18"
-                    height="18"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M12 4v16m8-8H4"
-                    />
+                  <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
                   </svg>
                   Chat Baru{" "}
                 </button>
@@ -750,13 +702,7 @@ export default function ChatPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
               <span className="search-icon">
-                <svg
-                  width="16"
-                  height="16"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
+                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -781,21 +727,13 @@ export default function ChatPage() {
               ))
             ) : filteredRooms.length === 0 ? (
               <div className="empty-state-sidebar">
-                <p>
-                  {searchQuery.trim()
-                    ? "Percakapan tidak ditemukan"
-                    : "Belum ada percakapan"}
-                </p>
+                <p>{searchQuery.trim() ? "Percakapan tidak ditemukan" : "Belum ada percakapan"}</p>
               </div>
             ) : (
               filteredRooms.map((room) => {
-                const isActive =
-                  selectedRoom?.store_id === room.store_id &&
-                  selectedRoom?.buyer_id === room.buyer_id;
-                const displayName =
-                  user.role === "BUYER" ? room.store_name : room.buyer_name;
-                const displayAvatar =
-                  user.role === "BUYER" ? room.store_logo : room.buyer_avatar;
+                const isActive = selectedRoom?.store_id === room.store_id && selectedRoom?.buyer_id === room.buyer_id;
+                const displayName = user.role === "BUYER" ? room.store_name : room.buyer_name;
+                const displayAvatar = user.role === "BUYER" ? room.store_logo : room.buyer_avatar;
 
                 return (
                   <div
@@ -807,18 +745,14 @@ export default function ChatPage() {
                       {displayAvatar ? (
                         <img src={displayAvatar} alt="Avatar" />
                       ) : (
-                        <span className="avatar-placeholder">
-                          {displayName.charAt(0)}
-                        </span>
+                        <span className="avatar-placeholder">{displayName.charAt(0)}</span>
                       )}
                     </div>
                     <div className="room-info">
                       <div className="room-header-row">
                         <span className="room-name">{displayName}</span>
                         {room.last_messaged_at && (
-                          <span className="room-time">
-                            {formatRelativeTime(room.last_messaged_at)}
-                          </span>
+                          <span className="room-time">{formatRelativeTime(room.last_messaged_at)}</span>
                         )}
                       </div>
                       <div className="room-preview-row">
@@ -829,11 +763,7 @@ export default function ChatPage() {
                               : room.last_message
                             : "Mulai percakapan..."}
                         </span>
-                        {room.unread_count > 0 && (
-                          <span className="unread-badge">
-                            {room.unread_count}
-                          </span>
-                        )}
+                        {room.unread_count > 0 && <span className="unread-badge">{room.unread_count}</span>}
                       </div>
                     </div>
                   </div>
@@ -863,10 +793,7 @@ export default function ChatPage() {
               <h3>Halo, {user.name}</h3>
               <p>Pilih percakapan dari daftar atau mulai chat baru</p>
               {user.role === "BUYER" && (
-                <button
-                  className="btn btn-primary btn-start-chat"
-                  onClick={handleOpenNewChat}
-                >
+                <button className="btn btn-primary btn-start-chat" onClick={handleOpenNewChat}>
                   Mulai Chat Baru
                 </button>
               )}
@@ -876,34 +803,19 @@ export default function ChatPage() {
               <div className="chat-header">
                 <div className="header-info">
                   <div className="header-avatar">
-                    {(
-                      user.role === "BUYER"
-                        ? selectedRoom.store_logo
-                        : selectedRoom.buyer_avatar
-                    ) ? (
+                    {(user.role === "BUYER" ? selectedRoom.store_logo : selectedRoom.buyer_avatar) ? (
                       <img
-                        src={
-                          user.role === "BUYER"
-                            ? selectedRoom.store_logo
-                            : selectedRoom.buyer_avatar
-                        }
+                        src={user.role === "BUYER" ? selectedRoom.store_logo : selectedRoom.buyer_avatar}
                         alt="Avatar"
                       />
                     ) : (
                       <span>
-                        {(user.role === "BUYER"
-                          ? selectedRoom.store_name
-                          : selectedRoom.buyer_name
-                        ).charAt(0)}
+                        {(user.role === "BUYER" ? selectedRoom.store_name : selectedRoom.buyer_name).charAt(0)}
                       </span>
                     )}
                   </div>
                   <div className="header-text">
-                    <h3>
-                      {user.role === "BUYER"
-                        ? selectedRoom.store_name
-                        : selectedRoom.buyer_name}
-                    </h3>
+                    <h3>{user.role === "BUYER" ? selectedRoom.store_name : selectedRoom.buyer_name}</h3>
                   </div>
                 </div>
               </div>
@@ -916,10 +828,7 @@ export default function ChatPage() {
                 ) : (
                   <>
                     {loadingMore && (
-                      <div
-                        className="loading-more-spinner"
-                        style={{ textAlign: "center", padding: "10px" }}
-                      >
+                      <div className="loading-more-spinner" style={{ textAlign: "center", padding: "10px" }}>
                         <small>Memuat pesan lama...</small>
                       </div>
                     )}
@@ -927,29 +836,19 @@ export default function ChatPage() {
                       <div className="start-conversation-notice">
                         <p>
                           Mulai percakapan dengan{" "}
-                          {user.role === "BUYER"
-                            ? selectedRoom.store_name
-                            : selectedRoom.buyer_name}
+                          {user.role === "BUYER" ? selectedRoom.store_name : selectedRoom.buyer_name}
                         </p>
                       </div>
                     )}
 
                     {messages.map((message, index) => {
-                      const isOwn =
-                        String(message.sender_id) === String(user.user_id);
+                      const isOwn = String(message.sender_id) === String(user.user_id);
                       return (
-                        <div
-                          key={message.message_id || index}
-                          className={`message-row ${isOwn ? "own" : "other"}`}
-                        >
+                        <div key={message.message_id || index} className={`message-row ${isOwn ? "own" : "other"}`}>
                           <div className="message-bubble">
                             {message.message_type === "image" ? (
-                              <ImageMessage
-                                imagePath={message.content}
-                                isOwn={isOwn}
-                              />
-                            ) : message.message_type === "item_preview" &&
-                              message.product_id ? (
+                              <ImageMessage imagePath={message.content} isOwn={isOwn} />
+                            ) : message.message_type === "item_preview" && message.product_id ? (
                               <ProductMessage
                                 product={{
                                   product_id: message.product_id,
@@ -964,21 +863,10 @@ export default function ChatPage() {
                               <p>{message.content}</p>
                             )}
                             <div className="message-meta">
-                              <span className="time">
-                                {formatMessageTime(
-                                  message.created_at || new Date()
-                                )}
-                              </span>
+                              <span className="time">{formatMessageTime(message.created_at || new Date())}</span>
                               {isOwn && (
-                                <span
-                                  className={`status-tick ${
-                                    message.status === "read" ? "read" : ""
-                                  }`}
-                                >
-                                  {message.status === "read" ||
-                                  message.status === "delivered"
-                                    ? "✔✔"
-                                    : "✔"}
+                                <span className={`status-tick ${message.status === "read" ? "read" : ""}`}>
+                                  {message.status === "read" || message.status === "delivered" ? "✔✔" : "✔"}
                                 </span>
                               )}
                             </div>
@@ -994,9 +882,7 @@ export default function ChatPage() {
                           <div className="dot"></div>
                           <div className="dot"></div>
                         </div>
-                        <span className="typing-text">
-                          {typingUser} sedang mengetik...
-                        </span>
+                        <span className="typing-text">{typingUser} sedang mengetik...</span>
                       </div>
                     )}
                     <div ref={messagesEndRef} />
@@ -1006,10 +892,7 @@ export default function ChatPage() {
 
               <div className="chat-input-area">
                 {attachedProduct && (
-                  <ProductAttachment
-                    product={attachedProduct}
-                    onClose={() => setAttachedProduct(null)}
-                  />
+                  <ProductAttachment product={attachedProduct} onClose={() => setAttachedProduct(null)} />
                 )}
 
                 {attachedImage && (
@@ -1043,14 +926,7 @@ export default function ChatPage() {
                     }}
                     title="Kirim Gambar"
                   >
-                    <svg
-                      width="24"
-                      height="24"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -1068,19 +944,9 @@ export default function ChatPage() {
                   <button
                     type="submit"
                     className="btn-send"
-                    disabled={
-                      (!newMessage.trim() &&
-                        !attachedProduct &&
-                        !attachedImage) ||
-                      !connected
-                    }
+                    disabled={(!newMessage.trim() && !attachedProduct && !attachedImage) || !connected}
                   >
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="20"
-                      height="20"
-                      fill="currentColor"
-                    >
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
                       <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
                     </svg>
                   </button>
@@ -1093,10 +959,7 @@ export default function ChatPage() {
 
       {showModal && (
         <div className="modal active" onClick={() => setShowModal(false)}>
-          <div
-            className="modal-content store-select-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="modal-content store-select-modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3>Mulai Chat Baru</h3>
               <button className="btn-close" onClick={() => setShowModal(false)}>
@@ -1117,9 +980,7 @@ export default function ChatPage() {
                   <div className="loading-spinner"></div>
                 </div>
               ) : filteredStoreList.length === 0 ? (
-                <p className="text-muted text-center py-4">
-                  Toko tidak ditemukan
-                </p>
+                <p className="text-muted text-center py-4">Toko tidak ditemukan</p>
               ) : (
                 filteredStoreList.map((store) => (
                   <div
@@ -1129,10 +990,7 @@ export default function ChatPage() {
                   >
                     <div className="store-avatar-small">
                       {store.store_logo_path ? (
-                        <img
-                          src={store.store_logo_path}
-                          alt={store.store_name}
-                        />
+                        <img src={store.store_logo_path} alt={store.store_name} />
                       ) : (
                         <span>{store.store_name.charAt(0)}</span>
                       )}

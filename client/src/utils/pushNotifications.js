@@ -2,7 +2,7 @@
  * Utility functions for registering and managing Web Push notifications
  */
 
-const API_BASE_URL = import.meta.env.VITE_NODE_API_URL || "http://localhost:3000";
+import { nodeApi } from "../services/api";
 
 /**
  * Convert VAPID public key to Uint8Array
@@ -38,11 +38,16 @@ export async function registerServiceWorker() {
   }
 
   try {
-    const registration = await navigator.serviceWorker.register("/service-worker.js", {
+    // Force update by adding version query parameter
+    const registration = await navigator.serviceWorker.register("/service-worker.js?v=2.0.0", {
       scope: "/",
     });
 
     console.log("[Push] Service Worker registered:", registration);
+
+    // Force immediate update check
+    registration.update();
+
     return registration;
   } catch (error) {
     console.error("[Push] Service Worker registration failed:", error);
@@ -115,20 +120,9 @@ export async function getExistingSubscription(registration) {
  */
 export async function sendSubscriptionToServer(subscription) {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/push/subscribe`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
-      body: JSON.stringify({
-        subscription: subscription.toJSON(),
-      }),
+    await nodeApi.post("/push/subscribe", {
+      subscription: subscription.toJSON(),
     });
-
-    if (!response.ok) {
-      throw new Error(`Failed to send subscription: ${response.statusText}`);
-    }
 
     console.log("[Push] Subscription sent to server");
     return true;
@@ -154,15 +148,8 @@ export async function unsubscribeFromPush(registration) {
       await subscription.unsubscribe();
 
       // Notify server
-      await fetch(`${API_BASE_URL}/api/push/unsubscribe`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({
-          endpoint: subscription.endpoint,
-        }),
+      await nodeApi.post("/push/unsubscribe", {
+        endpoint: subscription.endpoint,
       });
 
       console.log("[Push] Unsubscribed from push notifications");
@@ -182,14 +169,8 @@ export async function unsubscribeFromPush(registration) {
  */
 export async function getVapidPublicKey() {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/push/vapid-public-key`);
-
-    if (!response.ok) {
-      throw new Error("Failed to get VAPID public key");
-    }
-
-    const data = await response.json();
-    return data.publicKey;
+    const response = await nodeApi.get("/push/vapid-public-key");
+    return response.data.publicKey;
   } catch (error) {
     console.error("[Push] Error getting VAPID public key:", error);
     throw error;
