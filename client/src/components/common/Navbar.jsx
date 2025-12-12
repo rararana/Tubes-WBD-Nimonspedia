@@ -118,9 +118,15 @@ export default function Navbar() {
     }
   };
 
-  const handleLogout = () => {
-    logout();
-    window.location.href = "/";
+const handleLogout = async () => {
+    try {
+      await phpApi.post('/auth/logout');
+    } catch (error) {
+      console.error("Logout server error:", error);
+    } finally {
+      logout();
+      setLogoutModalOpen(false);
+    }
   };
 
   if (!user && !adminUser) return null;
