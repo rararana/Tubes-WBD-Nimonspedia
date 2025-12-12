@@ -1,0 +1,508 @@
+@font-face {
+  font-family: "BauhausRegular";
+  src: url("/fonts/BauhausRegular.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
+}
+
+:root {
+  --c-brand: #142c14;
+  --c-primary: #2d5128;
+  --c-primary-hover: #537b2f;
+  --c-accent: #8da750;
+  --c-light-bg: #e4eb9c;
+  --c-light-bg-tint: #f6f8ef;
+  --white: #ffffff;
+  --border-color: #e5e7eb;
+  --text-primary: #1f2937;
+  --text-secondary: #6b7281;
+  --light-gray: #f3f4f6;
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.07), 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --danger-color: #ef4444;
+}
+
+/* ======================================
+   Navbar
+   ====================================== */
+.navbar {
+  background-color: var(--white) !important;
+  box-shadow: var(--shadow-sm) !important;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 100 !important;
+  border-bottom: 1px solid var(--border-color) !important;
+}
+
+.nav-container {
+  max-width: 1200px !important;
+  margin: 0 auto !important;
+  padding: 0 20px !important;
+  display: flex !important;
+  align-items: center !important;
+  min-height: 70px !important;
+  position: relative !important;
+}
+
+.nav-brand a {
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  color: var(--c-brand) !important;
+  text-decoration: none !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+}
+
+.nav-logo {
+  height: 36px !important;
+  width: auto !important;
+}
+
+.nav-brand-text {
+  font-family: "BauhausRegular", sans-serif !important;
+  font-size: 26px !important;
+  font-weight: 600 !important;
+  color: var(--c-primary-hover) !important;
+  letter-spacing: 1.5px !important;
+}
+
+.nav-links {
+  display: flex !important;
+  gap: 6px !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  margin-left: auto !important;
+}
+
+.nav-link {
+  padding: 8px 10px !important;
+  color: var(--text-secondary) !important;
+  text-decoration: none !important;
+  border-radius: 6px !important;
+  transition: all 0.3s ease !important;
+  font-weight: 500 !important;
+  white-space: nowrap !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  border: none !important;
+  background: transparent !important;
+  cursor: pointer !important;
+  font-family: inherit !important;
+  font-size: inherit !important;
+}
+
+.nav-link svg {
+  width: 20px !important;
+  height: 20px !important;
+  stroke-width: 2px !important;
+  flex-shrink: 0 !important;
+}
+
+.nav-cart-link span:not(.cart-badge),
+a[href*="chat"] span,
+.btn-topup span { 
+  display: none !important;
+}
+
+@media (max-width: 1200px) and (min-width: 993px) {
+  .nav-link span {
+    display: none !important;
+  }
+  
+  .nav-link {
+    padding: 8px !important;
+    position: relative !important;
+  }
+  
+  .nav-link svg {
+    width: 22px !important;
+    height: 22px !important;
+  }
+  
+  .nav-balance,
+  .nav-user-name span {
+    display: none !important;
+  }
+}
+
+.nav-link:hover {
+  color: var(--c-primary) !important;
+  background-color: var(--c-light-bg-tint) !important;
+}
+
+.nav-link.active {
+  color: var(--c-primary) !important;
+  font-weight: 600 !important;
+}
+
+.nav-cart-link {
+  position: relative !important;
+}
+
+.cart-badge {
+  display: inline-block !important;
+  background-color: var(--danger-color) !important;
+  color: white !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  padding: 1px 4px !important;
+  border-radius: 10px !important;
+  min-width: 18px !important;
+  text-align: center !important;
+  margin-left: -8px !important;
+  position: absolute !important;
+  top: 1px !important;
+  right: 1px !important;
+}
+
+.cart-badge:empty {
+  display: none !important;
+}
+
+.btn-login {
+  color: var(--c-primary) !important;
+  border: 1px solid var(--c-primary) !important;
+  background-color: var(--white) !important;
+}
+
+.btn-login:hover {
+  background-color: var(--c-primary) !important;
+  color: var(--white) !important;
+}
+
+.btn-register {
+  background-color: var(--c-primary) !important;
+  color: var(--white) !important;
+  border: 1px solid var(--c-primary) !important;
+}
+
+.btn-register:hover {
+  background-color: var(--c-primary-hover) !important;
+  color: var(--white) !important;
+  border: 1px solid var(--c-primary-hover) !important;
+}
+
+.nav-link.btn-login.active {
+  background-color: var(--c-light-bg-tint) !important;
+  color: var(--c-primary) !important;
+}
+
+.nav-link.btn-register.active {
+  background-color: var(--c-primary-hover) !important;
+  border-color: var(--c-primary-hover) !important;
+  color: var(--white) !important;
+}
+
+.btn-logout {
+  background-color: var(--danger-color) !important;
+  color: var(--white) !important;
+}
+
+.btn-logout:hover {
+  background-color: #dc2626 !important;
+}
+
+.nav-actions-group {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-left: auto !important;
+  padding-left: 12px !important;
+  border-left: 1px solid var(--border-color) !important;
+}
+
+.nav-user-name {
+  color: var(--text-primary) !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+}
+
+.nav-user-name span {
+  max-width: 100px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.nav-balance {
+  font-size: 14px !important;
+  color: var(--text-secondary) !important;
+  white-space: nowrap !important;
+}
+
+.nav-balance strong {
+  color: var(--c-primary) !important;
+  font-weight: 600 !important;
+}
+
+.btn-topup {
+  background-color: var(--c-light-bg-tint) !important;
+  color: var(--c-primary) !important;
+  border: 1px solid var(--c-accent) !important;
+  cursor: pointer !important;
+  font-weight: 500 !important;
+  padding: 8px !important;
+}
+
+.btn-topup:hover {
+  background-color: var(--c-light-bg) !important;
+  border-color: var(--c-accent) !important;
+}
+
+/* ======================================
+   Modals (Topup & Logout)
+   ====================================== */
+.modal {
+  display: none !important;
+  position: fixed !important;
+  z-index: 9999 !important;
+  left: 0 !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: auto !important;
+  background-color: rgba(0, 0, 0, 0.5) !important;
+  justify-content: center !important;
+  align-items: center !important;
+}
+
+.modal.active {
+  display: flex !important;
+}
+
+.modal-content {
+  background-color: var(--white) !important;
+  margin: auto !important;
+  padding: 1.5rem !important;
+  border-radius: 12px !important;
+  box-shadow: var(--shadow-lg) !important;
+  max-width: 400px !important;
+  width: 90% !important;
+}
+
+.modal-content h3 {
+  font-size: 1.25rem !important;
+  font-weight: 600 !important;
+  color: var(--text-primary) !important;
+  margin: 0 0 8px 0 !important;
+}
+
+.modal-content p {
+  color: var(--text-secondary) !important;
+  margin: 0 0 1.5rem 0 !important;
+}
+
+.modal-actions {
+  display: flex !important;
+  justify-content: flex-end !important;
+  gap: 12px !important;
+  margin-top: 1.5rem !important;
+}
+
+.btn-cancel {
+  padding: 8px 16px !important;
+  background-color: var(--light-gray) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-color) !important;
+  border-radius: 8px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  font-family: "OpenSauce Sans", sans-serif !important;
+  text-decoration: none !important;
+  font-size: 0.9rem !important;
+}
+
+.btn-cancel:hover {
+  background-color: var(--border-color) !important;
+}
+
+.btn-confirm,
+.btn-confirm-topup {
+  padding: 8px 16px !important;
+  background-color: var(--c-primary) !important;
+  color: var(--white) !important;
+  border: none !important;
+  border-radius: 8px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  font-family: "OpenSauce Sans", sans-serif !important;
+  text-decoration: none !important;
+  font-size: 0.9rem !important;
+}
+
+.btn-confirm:hover,
+.btn-confirm-topup:hover {
+  background-color: var(--c-primary-hover) !important;
+}
+
+.btn-confirm.btn-danger {
+  background-color: var(--danger-color) !important;
+}
+
+.btn-confirm.btn-danger:hover {
+  background-color: #dc2626 !important;
+}
+
+.form-group {
+  margin-top: 1.5rem !important;
+  margin-bottom: 1rem !important;
+}
+
+.form-group label {
+  display: block !important;
+  margin-bottom: 8px !important;
+  font-weight: 500 !important;
+  font-size: 0.9rem !important;
+  color: var(--text-primary) !important;
+}
+
+.form-group input[type="number"] {
+  width: 100% !important;
+  padding: 10px 12px !important;
+  border: 1px solid var(--border-color) !important;
+  border-radius: 6px !important;
+  font-size: 1rem !important;
+  box-sizing: border-box !important;
+  font-family: "OpenSauce Sans", sans-serif !important;
+}
+
+.form-group input[type="number"]:focus {
+  border-color: var(--c-primary) !important;
+  box-shadow: 0 0 0 2px var(--c-light-bg) !important;
+  outline: none !important;
+}
+
+.modal-message {
+  margin-top: 16px !important;
+  font-size: 14px !important;
+  text-align: center !important;
+  padding: 10px !important;
+  border-radius: 6px !important;
+  display: none !important;
+}
+
+.modal-message.success {
+  color: #004d00 !important;
+  background-color: #d9f7d9 !important;
+  border: 1px solid #b3d9b3 !important;
+  display: block !important;
+}
+
+.modal-message.error {
+  color: #a80000 !important;
+  background-color: #ffe6e6 !important;
+  border: 1px solid #ffc2b3 !important;
+  display: block !important;
+}
+
+/* ======================================
+   Navbar Responsive
+   ====================================== */
+.nav-toggle {
+  display: none !important;
+  background: none !important;
+  border: none !important;
+  cursor: pointer !important;
+  padding: 8px !important;
+  z-index: 110 !important;
+}
+
+.nav-toggle svg {
+  color: var(--c-brand) !important;
+}
+
+@media (max-width: 992px) {
+  .nav-toggle {
+    display: block !important;
+    margin-left: auto !important;
+  }
+
+  .nav-links {
+    display: none !important;
+    position: absolute !important;
+    top: 70px !important;
+    left: 0 !important;
+    width: 100% !important;
+    background-color: var(--white) !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05) !important;
+    border-top: 1px solid var(--border-color) !important;
+    max-height: calc(100vh - 70px) !important;
+    overflow-y: auto !important;
+  }
+
+  .nav-links.active {
+    display: flex !important;
+  }
+
+  .nav-link,
+  .btn-topup,
+  .btn-logout,
+  .nav-user-name,
+  .nav-balance {
+    padding: 14px 20px !important;
+    width: 100% !important;
+    border-radius: 0 !important;
+    border: none !important;
+    border-bottom: 1px solid var(--border-color) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    gap: 12px !important;
+    font-size: 1rem !important;
+    font-weight: 500 !important;
+    box-sizing: border-box !important;
+    background: transparent !important;
+    color: var(--text-secondary) !important;
+  }
+
+  .nav-cart-link span:not(.cart-badge),
+  a[href*="chat"] span,
+  .btn-topup span {
+    display: inline-block !important;
+  }
+
+  .nav-actions-group,
+  .nav-user-info {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+    border-left: none !important;
+  }
+
+  .nav-link:hover, .btn-topup:hover {
+    background-color: var(--light-gray) !important;
+  }
+
+  .btn-topup {
+    background-color: var(--c-light-bg-tint) !important;
+    color: var(--c-primary) !important;
+  }
+  
+  .btn-logout {
+    background-color: var(--danger-color) !important;
+    color: var(--white) !important;
+    border-bottom: none !important;
+  }
+
+  .nav-user-name span {
+    max-width: none !important;
+  }
+  
+  .cart-badge {
+    position: static !important;
+    margin-left: auto !important;
+    transform: none !important;
+    background-color: var(--danger-color) !important;
+    color: white !important;
+    padding: 2px 8px !important;
+    border-radius: 12px !important;
+  }
+}
