@@ -22,6 +22,7 @@ if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
  */
 async function sendPushNotification(userId, payload) {
   try {
+    console.log(`[PUSH] 📤 Attempting to send notification to user ${userId}:`, payload.title);
     const notificationType = payload.data?.type;
 
     // 1. Check feature flags (global and user-specific)
@@ -33,9 +34,10 @@ async function sendPushNotification(userId, payload) {
     if (featureName) {
       const hasFeatureAccess = await checkFeatureAccess(userId, featureName);
       if (!hasFeatureAccess) {
-        console.log(`[PUSH] Feature ${featureName} disabled for user ${userId}, skipping notification`);
+        console.log(`[PUSH] ✗ Feature ${featureName} disabled for user ${userId}, skipping notification`);
         return;
       }
+      console.log(`[PUSH] ✓ Feature ${featureName} enabled for user ${userId}`);
     }
 
     // 2. Check user's push preferences
@@ -49,20 +51,29 @@ async function sendPushNotification(userId, payload) {
 
     // Check if notification type is enabled in preferences
     if (notificationType === "chat" && !prefs.chat_enabled) {
-      console.log(`[PUSH] Chat notifications disabled by user ${userId}`);
+      console.log(`[PUSH] ✗ Chat notifications disabled by user ${userId}`);
       return;
     }
     if (notificationType === "auction" && !prefs.auction_enabled) {
-      console.log(`[PUSH] Auction notifications disabled by user ${userId}`);
+      console.log(`[PUSH] ✗ Auction notifications disabled by user ${userId}`);
       return;
     }
     if (notificationType === "order" && !prefs.order_enabled) {
-      console.log(`[PUSH] Order notifications disabled by user ${userId}`);
+      console.log(`[PUSH] ✗ Order notifications disabled by user ${userId}`);
       return;
     }
 
+    console.log(`[PUSH] ✓ User ${userId} preferences allow ${notificationType} notifications`);
+
     // Get user's subscriptions
     const subResult = await pool.query("SELECT * FROM push_subscriptions WHERE user_id = $1", [userId]);
+
+    if (subResult.rows.length === 0) {
+      console.log(`[PUSH] ✗ No push subscriptions found for user ${userId}`);
+      return;
+    }
+
+    console.log(`[PUSH] Found ${subResult.rows.length} subscription(s) for user ${userId}`);
 
     const notificationPayload = JSON.stringify({
       title: payload.title,
@@ -73,7 +84,7 @@ async function sendPushNotification(userId, payload) {
     });
 
     // Send to all user's devices
-    const sendPromises = subResult.rows.map(async (sub) => {
+    const sendPromises = subResult.rows.map(async (sub, index) => {
       try {
         await webPush.sendNotification(
           {
@@ -85,16 +96,20 @@ async function sendPushNotification(userId, payload) {
           },
           notificationPayload
         );
+        console.log(`[PUSH] ✓ Notification sent successfully to subscription ${index + 1}`);
       } catch (error) {
         // If subscription is no longer valid, remove it
         if (error.statusCode === 410) {
+          console.log(`[PUSH] Subscription ${index + 1} no longer valid (410), removing from database`);
           await pool.query("DELETE FROM push_subscriptions WHERE subscription_id = $1", [sub.subscription_id]);
+        } else {
+          console.error(`[PUSH] ✗ Error sending to subscription ${index + 1}:`, error.message);
         }
-        console.error("Push notification error:", error);
       }
     });
 
     await Promise.all(sendPromises);
+    console.log(`[PUSH] ✓ Push notification delivery completed for user ${userId}`);
   } catch (error) {
     console.error("Send push notification error:", error);
   }
