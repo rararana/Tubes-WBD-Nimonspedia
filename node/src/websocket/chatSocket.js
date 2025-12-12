@@ -6,6 +6,7 @@ const {
 } = require("../services/chatService");
 const { checkFeatureAccess } = require("../services/featureFlagService");
 const { sendPushNotification } = require("../services/pushService");
+const { buildChatNotification } = require("../services/payloadBuilders");
 
 function handleChatEvents(io, socket) {
   if (socket.userId) {
@@ -123,22 +124,14 @@ function handleChatEvents(io, socket) {
 
         if (!isRecipientInRoom) {
           const senderName = socket.userName || "Someone";
-          const notificationContent =
-            messageType === "item_preview"
-              ? `${senderName} mengirim produk`
-              : messageType === "image"
-              ? `${senderName} mengirim foto`
-              : content;
+          const notificationPayload = buildChatNotification(
+            senderName,
+            previewContent,
+            storeId,
+            buyerId
+          );
 
-          await sendPushNotification(recipientId, {
-            title: `Pesan baru dari ${senderName}`,
-            body: notificationContent,
-            data: {
-              type: "chat",
-              storeId: String(storeId),
-              buyerId: String(buyerId),
-            },
-          });
+          await sendPushNotification(recipientId, notificationPayload);
         }
       }
     } catch (error) {

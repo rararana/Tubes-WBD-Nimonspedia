@@ -1,6 +1,8 @@
 const { pool } = require("../config/database");
 const { sendPushNotification } = require("./pushService");
+const { buildAuctionWinNotification, buildOutbidNotification } = require("./payloadBuilders");
 const { broadcastAuctionEnded } = require("../websocket/auctionSocket");
+const { clearEndingSoonTracking } = require("./endingSoonService");
 
 // Track auction timers: auctionId -> { timer, io }
 const auctionTimers = new Map();
@@ -78,18 +80,22 @@ async function endAuctionNow(auctionId, io) {
 
     console.log(`[TIMER] ✓ Ended auction ${auctionId}, winner: ${auction.winner_id || "none"}`);
 
+    // Clear ending soon tracking
+    clearEndingSoonTracking(auctionId);
+
     // If there's a winner, create order and notify
     if (auction.winner_id) {
       const orderClient = await pool.connect();
       try {
         await createOrderFromAuction(orderClient, auction);
 
-        // Notify winner
-        await sendPushNotification(auction.winner_id, {
-          title: "Auction Won!",
-          body: `Congratulations! You won the auction for ${auction.product_name}.`,
-          data: { type: "auction", auctionId: auction.auction_id },
-        });
+        // Notify winner with proper payload
+        const winPayload = buildAuctionWinNotification(
+          auction.product_name,
+          auction.current_price,
+          auction.auction_id
+        );
+        await sendPushNotification(auction.winner_id, winPayload);
       } finally {
         orderClient.release();
       }
@@ -115,8 +121,9 @@ async function placeBid(auctionId, bidderId, bidAmount) {
 
     // Get auction details with lock
     const auctionResult = await client.query(
-      `SELECT a.*
+      `SELECT a.*, p.product_name
        FROM auctions a
+       JOIN products p ON a.product_id = p.product_id
        WHERE a.auction_id = $1 AND a.status = 'active'
        FOR UPDATE`,
       [auctionId]
@@ -127,6 +134,7 @@ async function placeBid(auctionId, bidderId, bidAmount) {
     }
 
     const auction = auctionResult.rows[0];
+    const previousWinnerId = auction.winner_id; // Store for outbid notification
 
     // Get bidder balance separately
     const bidderResult = await client.query(`SELECT balance FROM users WHERE user_id = $1`, [bidderId]);
@@ -166,6 +174,17 @@ async function placeBid(auctionId, bidderId, bidAmount) {
     );
 
     await client.query("COMMIT");
+
+    // Send outbid notification to previous highest bidder
+    if (previousWinnerId && previousWinnerId !== bidderId) {
+      const outbidPayload = buildOutbidNotification(
+        auction.product_name,
+        bidAmount,
+        auctionId
+      );
+      await sendPushNotification(previousWinnerId, outbidPayload);
+      console.log(`[AUCTION] Sent outbid notification to user ${previousWinnerId}`);
+    }
 
     // Reset the 15-second timer for this auction
     const timerData = auctionTimers.get(auctionId);
@@ -221,16 +240,20 @@ async function checkAndEndAuctions(io) {
       // Clear any existing timer
       clearAuctionTimer(auction.auction_id);
 
+      // Clear ending soon tracking
+      clearEndingSoonTracking(auction.auction_id);
+
       if (auction.winner_id) {
         // Create order automatically
         await createOrderFromAuction(client, auction);
 
-        // Notify winner
-        await sendPushNotification(auction.winner_id, {
-          title: "Auction Won!",
-          body: `Congratulations! You won the auction.`,
-          data: { type: "auction", auctionId: auction.auction_id },
-        });
+        // Notify winner with proper payload
+        const winPayload = buildAuctionWinNotification(
+          "produk",
+          auction.current_price,
+          auction.auction_id
+        );
+        await sendPushNotification(auction.winner_id, winPayload);
       }
 
       // Broadcast auction end to all watchers

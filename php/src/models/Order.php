@@ -1,14 +1,17 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../utils/PushNotificationHelper.php';
 
 class Order
 {
     private $db;
+    private $pushHelper;
 
     public function __construct()
     {
         $this->db = Database::getInstance()->getConnection();
+        $this->pushHelper = new PushNotificationHelper();
     }
 
     /**
@@ -584,6 +587,25 @@ class Order
             $stmt->execute();
 
             $this->db->commit();
+
+            // Send push notification to buyer about order status change
+            // Get store name for context
+            $storeQuery = "SELECT s.store_name FROM stores s 
+                          INNER JOIN orders o ON s.store_id = o.store_id 
+                          WHERE o.order_id = :order_id";
+            $storeStmt = $this->db->prepare($storeQuery);
+            $storeStmt->bindParam(':order_id', $orderId, PDO::PARAM_INT);
+            $storeStmt->execute();
+            $storeData = $storeStmt->fetch(PDO::FETCH_ASSOC);
+            $storeName = $storeData['store_name'] ?? null;
+
+            // Send notification to buyer for all status changes
+            $this->pushHelper->sendOrderNotification(
+                $orderId,
+                $order['buyer_id'],
+                $newStatus,
+                $storeName
+            );
 
             return [
                 'success' => true,

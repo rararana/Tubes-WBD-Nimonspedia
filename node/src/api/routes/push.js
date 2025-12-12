@@ -2,6 +2,8 @@ const express = require("express");
 const router = express.Router();
 const { requireAuth } = require("../../middleware/authMiddleware");
 const { saveSubscription, removeSubscription, updatePreferences } = require("../../services/pushService");
+const { sendPushNotification } = require("../../services/pushService");
+const { buildOrderNotification } = require("../../services/payloadBuilders");
 const { pool } = require("../../config/database");
 
 // Get VAPID public key
@@ -59,6 +61,25 @@ router.put("/preferences", requireAuth, async (req, res) => {
     res.json({ message: "Preferences updated successfully" });
   } catch (error) {
     console.error("Update preferences error:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// Internal endpoint for order notifications (called from PHP)
+router.post("/send-order-notification", async (req, res) => {
+  try {
+    const { userId, orderId, status, storeName } = req.body;
+
+    if (!userId || !orderId || !status) {
+      return res.status(400).json({ error: "Missing required fields" });
+    }
+
+    const payload = buildOrderNotification(orderId, status, storeName);
+    await sendPushNotification(userId, payload);
+
+    res.json({ message: "Order notification sent" });
+  } catch (error) {
+    console.error("Send order notification error:", error);
     res.status(500).json({ error: "Internal server error" });
   }
 });

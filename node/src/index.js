@@ -11,6 +11,10 @@ const {
   checkAndEndAuctions,
   checkAndStartAuctions,
 } = require("./services/auctionService");
+const {
+  checkAndSendEndingSoonNotifications,
+  cleanupEndingSoonTracking,
+} = require("./services/endingSoonService");
 
 // Import Middleware
 const { socketAuthMiddleware } = require("./middleware/authMiddleware");
@@ -79,6 +83,24 @@ cron.schedule("* * * * * *", async () => {
     await checkAndEndAuctions(io);
   } catch (error) {
     console.error("[CRON] Error:", error.message);
+  }
+});
+
+// Check for ending soon auctions every 30 seconds
+cron.schedule("*/30 * * * * *", async () => {
+  try {
+    await checkAndSendEndingSoonNotifications();
+  } catch (error) {
+    console.error("[CRON] Ending Soon Error:", error.message);
+  }
+});
+
+// Cleanup ending soon tracking every 5 minutes
+cron.schedule("*/5 * * * *", async () => {
+  try {
+    await cleanupEndingSoonTracking();
+  } catch (error) {
+    console.error("[CRON] Cleanup Error:", error.message);
   }
 });
 

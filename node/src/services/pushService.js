@@ -1,5 +1,6 @@
 const webPush = require("web-push");
 const { pool } = require("../config/database");
+const { checkFeatureAccess } = require("./featureFlagService");
 
 // Configure VAPID keys
 if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
@@ -10,9 +11,34 @@ if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
   );
 }
 
+/**
+ * Send push notification to a user with proper feature flag and preference checks
+ * @param {number} userId - Target user ID
+ * @param {object} payload - Notification payload
+ * @param {string} payload.title - Notification title
+ * @param {string} payload.body - Notification body
+ * @param {object} payload.data - Additional data
+ * @param {string} payload.data.type - Notification type: 'chat', 'auction', or 'order'
+ */
 async function sendPushNotification(userId, payload) {
   try {
-    // Check user's push preferences
+    const notificationType = payload.data?.type;
+
+    // 1. Check feature flags (global and user-specific)
+    let featureName;
+    if (notificationType === "chat") featureName = "chat_enabled";
+    else if (notificationType === "auction") featureName = "auction_enabled";
+    else if (notificationType === "order") featureName = "checkout_enabled";
+
+    if (featureName) {
+      const hasFeatureAccess = await checkFeatureAccess(userId, featureName);
+      if (!hasFeatureAccess) {
+        console.log(`[PUSH] Feature ${featureName} disabled for user ${userId}, skipping notification`);
+        return;
+      }
+    }
+
+    // 2. Check user's push preferences
     const prefResult = await pool.query("SELECT * FROM push_preferences WHERE user_id = $1", [userId]);
 
     const prefs = prefResult.rows[0] || {
@@ -21,11 +47,19 @@ async function sendPushNotification(userId, payload) {
       order_enabled: true,
     };
 
-    // Check if notification type is enabled
-    const notificationType = payload.data?.type;
-    if (notificationType === "chat" && !prefs.chat_enabled) return;
-    if (notificationType === "auction" && !prefs.auction_enabled) return;
-    if (notificationType === "order" && !prefs.order_enabled) return;
+    // Check if notification type is enabled in preferences
+    if (notificationType === "chat" && !prefs.chat_enabled) {
+      console.log(`[PUSH] Chat notifications disabled by user ${userId}`);
+      return;
+    }
+    if (notificationType === "auction" && !prefs.auction_enabled) {
+      console.log(`[PUSH] Auction notifications disabled by user ${userId}`);
+      return;
+    }
+    if (notificationType === "order" && !prefs.order_enabled) {
+      console.log(`[PUSH] Order notifications disabled by user ${userId}`);
+      return;
+    }
 
     // Get user's subscriptions
     const subResult = await pool.query("SELECT * FROM push_subscriptions WHERE user_id = $1", [userId]);
